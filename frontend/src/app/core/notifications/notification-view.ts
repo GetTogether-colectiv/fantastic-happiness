@@ -1,5 +1,10 @@
 import { AppNotification } from '../models/notification.model';
 
+const CATEGORY = 'category';
+const EVENT_ID = 'eventId';
+const EVENT_TITLE = 'eventTitle';
+const REQUESTER_NAME = 'requesterName';
+
 export interface NotificationAction {
   label: string;
   commands: (string | number)[];
@@ -10,11 +15,11 @@ export function notificationText(notification: AppNotification): string {
   const { payload } = notification;
   switch (notification.type) {
     case 'NEW_EVENT':
-      return `New ${capitalize(text(payload['category']))} event: ${text(payload['eventTitle'])}`;
+      return `New ${capitalize(text(payload[CATEGORY]))} event: ${text(payload[EVENT_TITLE])}`;
     case 'RATE_EVENT':
-      return `How was ${text(payload['eventTitle'])}? Rate it`;
+      return `How was ${text(payload[EVENT_TITLE])}? Rate it`;
     case 'FRIEND_REQUEST':
-      return `${text(payload['requesterName'])} wants to be your friend`;
+      return `${text(payload[REQUESTER_NAME])} wants to be your friend`;
   }
 }
 
@@ -30,7 +35,7 @@ export function notificationIcon(notification: AppNotification): string {
 }
 
 export function notificationAction(notification: AppNotification): NotificationAction {
-  const eventId = Number(notification.payload['eventId']);
+  const eventId = Number(notification.payload[EVENT_ID]);
   switch (notification.type) {
     case 'NEW_EVENT':
       return { label: 'View', commands: ['/events', eventId] };

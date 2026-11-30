@@ -19,9 +19,6 @@ interface NotificationRepository extends JpaRepository<Notification, Long> {
 
     long countByUserIdAndReadAtIsNull(Long userId);
 
-    /**
-     * Returns 0 instead of failing when the user already has this notification (see the unique indexes).
-     */
     @Modifying
     @Query(value = """
             INSERT INTO notifications (user_id, type, payload)

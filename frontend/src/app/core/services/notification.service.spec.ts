@@ -57,7 +57,6 @@ describe('NotificationService', () => {
     service.dismiss(1);
     http.expectOne('/api/notifications/1/read').flush(null);
 
-    // The server still lists it if the read call had not finished yet.
     loadOnStart([notification(1)]);
 
     expect(service.toasts()).toEqual([]);

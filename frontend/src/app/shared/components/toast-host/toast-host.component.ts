@@ -23,7 +23,6 @@ export class ToastHostComponent {
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
-  // A toast under the pointer or with keyboard focus stays until the user moves away.
   private readonly holds = new Map<number, Set<HoldReason>>();
 
   protected readonly toasts = this.notifications.toasts;

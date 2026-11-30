@@ -50,7 +50,6 @@ export class AppShellComponent {
       onCleanup(() => request.unsubscribe());
     });
 
-    // Toasts appear right after login and when the app opens with a stored session.
     effect(() => {
       const signedIn = this.auth.session() !== null;
       untracked(() => (signedIn ? this.notifications.loadOnStart() : this.notifications.reset()));

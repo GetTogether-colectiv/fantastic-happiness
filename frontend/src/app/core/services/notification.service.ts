@@ -10,14 +10,14 @@ const NOTIFICATIONS_URL = `${API_BASE_URL}/notifications`;
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly http = inject(HttpClient);
-  // Every id that was ever shown as a toast in this session, so the same notification never pops up twice.
+  // Ids already shown as toasts, so none pops up twice.
   private readonly shown = new Set<number>();
   private startRequest: Subscription | undefined;
   private countRequest: Subscription | undefined;
-  // Toast "read" calls still on their way. While any is pending the server count is out of date.
+  // While toast "read" calls are pending, the server count is out of date.
   private pendingReads = 0;
   private countOutdated = false;
-  // Changes on reset, so answers meant for the previous user are ignored.
+  // Changes on reset, so answers for the previous user are ignored.
   private session = 0;
 
   readonly toasts = signal<AppNotification[]>([]);
@@ -25,7 +25,6 @@ export class NotificationService {
   /** Unread notifications that are not currently on screen as toasts. */
   readonly badgeCount = computed(() => Math.max(0, this.unreadCount() - this.toasts().length));
 
-  /** Shows the first unread notifications as toasts; call it after login and when the app opens. */
   loadOnStart(): void {
     this.startRequest?.unsubscribe();
     const params = new HttpParams().set('unreadOnly', true);
@@ -43,7 +42,7 @@ export class NotificationService {
 
   refreshUnreadCount(): void {
     if (this.pendingReads > 0) {
-      // The answer would still count notifications that were just read; ask again once the calls finish.
+      // Would still count notifications that were just read; ask again once the calls finish.
       this.countOutdated = true;
       return;
     }
@@ -58,14 +57,13 @@ export class NotificationService {
     return this.http.get<AppNotification[]>(NOTIFICATIONS_URL);
   }
 
-  /** Closes a toast and marks its notification as read. */
   dismiss(id: number): void {
     if (!this.toasts().some((toast) => toast.id === id)) return;
     this.toasts.update((toasts) => toasts.filter((toast) => toast.id !== id));
     this.unreadCount.update((count) => Math.max(0, count - 1));
     this.pendingReads++;
     if (this.countRequest && !this.countRequest.closed) {
-      // It was sent before this notification was read, so its answer would be too high.
+      // Sent before this notification was read, so its answer would be too high.
       this.countRequest.unsubscribe();
       this.countOutdated = true;
     }
@@ -79,7 +77,7 @@ export class NotificationService {
   markRead(id: number): Observable<void> {
     return this.http.post<void>(`${NOTIFICATIONS_URL}/${id}/read`, null).pipe(
       tap(() => {
-        // Already read, so it must not stay on screen (closing it would count it as read a second time).
+        // Closing the toast later would count it as read a second time.
         this.toasts.update((toasts) => toasts.filter((toast) => toast.id !== id));
         this.refreshUnreadCount();
       }),
@@ -95,7 +93,6 @@ export class NotificationService {
     );
   }
 
-  /** Forgets everything about the previous user. */
   reset(): void {
     this.startRequest?.unsubscribe();
     this.countRequest?.unsubscribe();

@@ -13,10 +13,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.Map;
 
-/**
- * Rows are created with {@link NotificationRepository#insertIfAbsent}, which keeps the unique indexes
- * from turning a repeated insert into an error, so this entity is only ever read.
- */
+/** Read-only: rows are inserted by {@link NotificationRepository#insertIfAbsent}. */
 @Entity
 @Table(name = "notifications")
 class Notification {

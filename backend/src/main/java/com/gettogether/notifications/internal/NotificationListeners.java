@@ -14,10 +14,13 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Listeners run after the publishing transaction commits. A failure leaves the event in the publication registry,
- * so it can be delivered again.
- */
+import static com.gettogether.notifications.internal.NotificationPayload.CATEGORY;
+import static com.gettogether.notifications.internal.NotificationPayload.EVENT_ID;
+import static com.gettogether.notifications.internal.NotificationPayload.EVENT_TITLE;
+import static com.gettogether.notifications.internal.NotificationPayload.REQUESTER_ID;
+import static com.gettogether.notifications.internal.NotificationPayload.REQUESTER_NAME;
+import static com.gettogether.notifications.internal.NotificationPayload.REQUEST_ID;
+
 @Component
 class NotificationListeners {
 
@@ -38,9 +41,9 @@ class NotificationListeners {
             return;
         }
         Map<String, Object> payload = Map.of(
-                "eventId", event.eventId(),
-                "eventTitle", created.get().title(),
-                "category", event.category());
+                EVENT_ID, event.eventId(),
+                EVENT_TITLE, created.get().title(),
+                CATEGORY, event.category());
         usersApi.usersPreferring(EventCategory.valueOf(event.category())).stream()
                 .filter(userId -> !userId.equals(event.organizerId()))
                 .forEach(userId -> notificationService.create(userId, NotificationType.NEW_EVENT, payload));
@@ -52,9 +55,9 @@ class NotificationListeners {
                 .map(UserSummary::displayName)
                 .orElse("Someone");
         notificationService.create(request.addresseeId(), NotificationType.FRIEND_REQUEST, Map.of(
-                "requestId", request.requestId(),
-                "requesterId", request.requesterId(),
-                "requesterName", requesterName));
+                REQUEST_ID, request.requestId(),
+                REQUESTER_ID, request.requesterId(),
+                REQUESTER_NAME, requesterName));
     }
 
     @ApplicationModuleListener

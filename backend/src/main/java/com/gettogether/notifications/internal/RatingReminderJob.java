@@ -20,7 +20,7 @@ class RatingReminderJob {
         this.notificationService = notificationService;
     }
 
-    // Its own scheduler, so a slow run cannot hold up the chat scheduler (the only other TaskScheduler in the app).
+    // Separate from the chat scheduler so a slow run cannot delay it.
     @Bean(SCHEDULER)
     static ThreadPoolTaskScheduler notificationScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();

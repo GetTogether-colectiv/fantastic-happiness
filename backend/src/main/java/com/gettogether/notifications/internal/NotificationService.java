@@ -7,9 +7,9 @@ import com.gettogether.posts.PostsApi;
 import com.gettogether.shared.NotFoundException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -17,6 +17,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static com.gettogether.notifications.internal.NotificationPayload.EVENT_ID;
+import static com.gettogether.notifications.internal.NotificationPayload.EVENT_TITLE;
 
 @Service
 @Transactional
@@ -43,7 +46,6 @@ class NotificationService {
         this.transactions = transactions;
     }
 
-    /** Does nothing if the user already has this notification. */
     void create(Long userId, NotificationType type, Map<String, Object> payload) {
         notificationRepository.insertIfAbsent(userId, type.name(), jsonMapper.writeValueAsString(payload));
     }
@@ -52,23 +54,18 @@ class NotificationService {
         notificationRepository.markRateEventRead(userId, String.valueOf(eventId));
     }
 
-    /**
-     * Reminds everyone going to an event that ended within the last 24 hours, unless they already posted.
-     * Each reminder is committed on its own, because a {@code PostCreated} listener can only mark a reminder as
-     * read once it is visible to it.
-     */
+    /** Reminds everyone going to an event that ended in the last 24 hours, unless they already posted. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void createRatingReminders(Instant now) {
         for (EventDetails event : eventsApi.findEndedBetween(now.minus(REMINDER_WINDOW), now)) {
             Set<Long> alreadyPosted = postsApi.userIdsWhoPosted(event.id());
-            Map<String, Object> payload = Map.of("eventId", event.id(), "eventTitle", event.title());
+            Map<String, Object> payload = Map.of(EVENT_ID, event.id(), EVENT_TITLE, event.title());
             List<Long> reminded = participationApi.listGoingUserIds(event.id()).stream()
                     .filter(userId -> !alreadyPosted.contains(userId))
                     .toList();
             reminded.forEach(userId -> inTransaction(() -> create(userId, NotificationType.RATE_EVENT, payload)));
 
-            // Someone may have posted after the check above but before their reminder was committed. Their listener
-            // found nothing to mark as read, so check again now that the reminders are visible.
+            // A post written before its reminder was committed was not marked read by its listener, so check again.
             Set<Long> postedMeanwhile = postsApi.userIdsWhoPosted(event.id());
             reminded.stream()
                     .filter(postedMeanwhile::contains)
@@ -94,7 +91,6 @@ class NotificationService {
     }
 
     void markRead(Long userId, Long notificationId) {
-        // Someone else's notification looks the same as a missing one.
         notificationRepository.findByIdAndUserId(notificationId, userId)
                 .orElseThrow(() -> new NotFoundException("Notification " + notificationId + " not found"));
         notificationRepository.markRead(notificationId, userId);

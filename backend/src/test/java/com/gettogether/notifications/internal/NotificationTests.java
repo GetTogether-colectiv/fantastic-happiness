@@ -115,7 +115,6 @@ class NotificationTests {
         publishEventCreated();
 
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(countFor(techFan, "NEW_EVENT")).isEqualTo(1));
-        // A second delivery must not add a row, so give it time to run before checking again.
         await().during(Duration.ofSeconds(2)).atMost(TIMEOUT)
                 .untilAsserted(() -> assertThat(countFor(techFan, "NEW_EVENT")).isEqualTo(1));
     }
@@ -181,7 +180,7 @@ class NotificationTests {
     void marksTheReminderReadWhenTheUserPostsWhileRemindersAreBeingCreated() {
         long endedEvent = createEvent("Ended event", "OTHER", "now() - interval '5 hours'", "now() - interval '2 hours'");
         going(techFan, endedEvent);
-        // First look: nobody has posted. Second look, after the reminders are committed: the user has posted.
+        // The first check finds no post; the second, after the reminder is committed, finds one.
         doReturn(Set.of(), Set.of(techFan)).when(postsApi).userIdsWhoPosted(endedEvent);
 
         notificationService.createRatingReminders(Instant.now());
