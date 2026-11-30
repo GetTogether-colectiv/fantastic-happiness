@@ -1,3 +1,4 @@
+<app-toast-host />
 <div [class.shell]="showNavigation()">
   @if (showNavigation()) {
     <header class="top-bar">
@@ -5,11 +6,14 @@
       <a class="logo" routerLink="/discover" aria-label="Home">
         <img src="LOGO.svg" alt="Logo" />
       </a>
-      @if (profileUser(); as user) {
-        <a class="profile-shortcut" routerLink="/profile" aria-label="Go to your profile">
-          <app-avatar [name]="user.displayName" [imageUrl]="user.avatarUrl" />
-        </a>
-      }
+      <div class="actions">
+        <app-notification-bell />
+        @if (profileUser(); as user) {
+          <a class="profile-shortcut" routerLink="/profile" aria-label="Go to your profile">
+            <app-avatar [name]="user.displayName" [imageUrl]="user.avatarUrl" />
+          </a>
+        }
+      </div>
     </header>
   }
   <main [class.content]="showNavigation()">

@@ -38,4 +38,9 @@ public class UsersApi {
                 .map(User::getPreferredCategories)
                 .orElse(Set.of());
     }
+
+    @Transactional(readOnly = true)
+    public List<Long> usersPreferring(EventCategory category) {
+        return userRepository.findIdsByPreferredCategory(category);
+    }
 }

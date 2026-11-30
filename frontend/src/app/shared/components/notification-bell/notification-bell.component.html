@@ -1,0 +1,6 @@
+<a class="bell" routerLink="/notifications" [attr.aria-label]="label()">
+  <mat-icon aria-hidden="true">notifications</mat-icon>
+  @if (count() > 0) {
+    <span class="badge" aria-hidden="true">{{ badge() }}</span>
+  }
+</a>

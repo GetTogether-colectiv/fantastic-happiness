@@ -10,6 +10,9 @@ interface PostRepository extends JpaRepository<Post, Long> {
 
     boolean existsByUserIdAndEventId(Long userId, Long eventId);
 
+    @Query("select p.userId from Post p where p.eventId = :eventId")
+    List<Long> findUserIdsByEventId(@Param("eventId") Long eventId);
+
     List<Post> findByEventIdOrderByCreatedAtDesc(Long eventId);
 
     @Query(value = """

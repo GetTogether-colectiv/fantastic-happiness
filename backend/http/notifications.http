@@ -1,0 +1,15 @@
+### List my notifications (newest first); add ?unreadOnly=true for unread ones
+GET {{baseUrl}}/notifications
+Authorization: Bearer {{token}}
+
+### Number of unread notifications
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{token}}
+
+### Mark one notification as read
+POST {{baseUrl}}/notifications/1/read
+Authorization: Bearer {{token}}
+
+### Mark all notifications as read
+POST {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{token}}
