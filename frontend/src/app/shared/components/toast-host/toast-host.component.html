@@ -1,0 +1,19 @@
+<section class="toasts" aria-label="Notifications">
+  @for (toast of toasts(); track toast.id) {
+    <div
+      class="toast"
+      role="status"
+      (mouseenter)="hold(toast.id, 'hover')"
+      (mouseleave)="release(toast.id, 'hover')"
+      (focusin)="hold(toast.id, 'focus')"
+      (focusout)="release(toast.id, 'focus')"
+    >
+      <mat-icon class="icon" aria-hidden="true">{{ icon(toast) }}</mat-icon>
+      <p class="text">{{ text(toast) }}</p>
+      <button type="button" class="action" (click)="open(toast)">{{ action(toast).label }}</button>
+      <button type="button" class="close" aria-label="Dismiss notification" (click)="close(toast.id)">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
+</section>

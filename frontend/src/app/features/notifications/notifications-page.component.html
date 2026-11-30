@@ -1,0 +1,47 @@
+<section class="page">
+  <header class="header">
+    <h1>Notifications</h1>
+    @if (hasUnread()) {
+      <button type="button" class="mark-all" (click)="markAllRead()">Mark all as read</button>
+    }
+  </header>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <p class="loading" role="status">Loading notifications…</p>
+    }
+    @case ('error') {
+      <app-error-state message="Notifications couldn't be loaded." (retry)="load()" />
+    }
+    @default {
+      @if (items(); as list) {
+        @if (list.length === 0) {
+          <app-empty-state
+            icon="notifications_none"
+            title="You're all caught up"
+            text="New events, rating reminders and friend requests show up here."
+          />
+        } @else {
+          <ul class="list">
+            @for (item of list; track item.id) {
+              <li>
+                <button
+                  type="button"
+                  class="item"
+                  [class.unread]="!item.readAt"
+                  (click)="open(item)"
+                >
+                  <mat-icon class="icon" aria-hidden="true">{{ icon(item) }}</mat-icon>
+                  <span class="body">
+                    <span class="text">{{ text(item) }}</span>
+                    <span class="meta">{{ action(item).label }} · {{ item.createdAt | timeAgo }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  }
+</section>

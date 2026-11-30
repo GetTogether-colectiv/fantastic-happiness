@@ -80,6 +80,14 @@ export const routes: Routes = [
             ),
         },
         {
+          path: 'notifications',
+          data: { title: 'Notifications' },
+          loadComponent: () =>
+            import('./features/notifications/notifications-page.component').then(
+              (m) => m.NotificationsPageComponent,
+            ),
+        },
+        {
           path: 'profile',
           data: { title: 'Profile' },
           loadComponent: () =>

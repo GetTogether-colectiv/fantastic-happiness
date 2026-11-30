@@ -28,7 +28,7 @@ springdoc:
 
 app:
   jwt:
-    secret: ${APP_JWT_SECRET}
+    secret: bcB6wllaBZbhOxn8AB9R58AWMu5QhdeIjbblldgOV+0=
 
 gettogether:
   cors:

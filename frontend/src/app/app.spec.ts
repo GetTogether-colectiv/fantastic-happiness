@@ -22,7 +22,9 @@ describe('App', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
+    const http = TestBed.inject(HttpTestingController);
+    flushNotifications(http);
+    http.verify();
     localStorage.removeItem(AUTH_STORAGE_KEY);
   });
 
@@ -101,4 +103,28 @@ describe('App', () => {
     expect(router.url).toBe('/profile');
     http.expectOne('/api/users/me').flush(profile);
   });
+
+  it('shows toasts for unread notifications right after login and not while signed out', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectNone((request) => request.url.startsWith('/api/notifications'));
+
+    signIn();
+    fixture.detectChanges();
+    const request = http.expectOne('/api/notifications?unreadOnly=true');
+    request.flush([
+      { id: 1, type: 'FRIEND_REQUEST', payload: { requesterName: 'Ana Pop' }, createdAt: '', readAt: null },
+    ]);
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.toast .text')?.textContent).toContain('Ana Pop wants to be your friend');
+  });
 });
+
+function flushNotifications(http: HttpTestingController, unread: unknown[] = []): void {
+  for (const request of http.match((pending) => pending.url.startsWith('/api/notifications'))) {
+    request.flush(request.request.url.endsWith('/unread-count') ? { count: unread.length } : unread);
+  }
+}

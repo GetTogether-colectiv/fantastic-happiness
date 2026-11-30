@@ -29,6 +29,13 @@
     }
   }
 
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
   .profile-shortcut {
     display: grid;
     flex: none;
@@ -53,7 +60,7 @@
       grid-row: 1;
     }
 
-    .profile-shortcut {
+    .actions {
       grid-column: 3;
       grid-row: 1;
       justify-self: end;

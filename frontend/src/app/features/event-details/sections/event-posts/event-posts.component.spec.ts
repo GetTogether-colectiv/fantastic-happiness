@@ -252,7 +252,8 @@ describe('EventPostsComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('My post');
     });
 
-    
+  });
+
   it('scrolls to the posts section after loading a posts fragment', () => {
     const scrollIntoView = vi.fn();
     fixture.nativeElement.scrollIntoView = scrollIntoView;

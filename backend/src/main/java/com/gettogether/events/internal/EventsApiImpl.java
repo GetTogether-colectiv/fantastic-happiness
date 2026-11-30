@@ -5,6 +5,7 @@ import com.gettogether.events.EventSummary;
 import com.gettogether.events.EventsApi;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -38,5 +39,10 @@ class EventsApiImpl implements EventsApi {
     @Override
     public boolean exists(Long id) {
         return eventRepository.existsById(id);
+    }
+
+    @Override
+    public List<EventDetails> findEndedBetween(Instant from, Instant to) {
+        return eventRepository.findByEndsAtBetween(from, to).stream().map(EventMapper::toDetails).toList();
     }
 }
