@@ -27,11 +27,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String VALIDATION_FAILED_MESSAGE = "Validation failed";
     private static final String INTERNAL_ERROR_MESSAGE = "Something went wrong";
 
-    @ExceptionHandler(BadRequestException.class)
-    ResponseEntity<Object> handleBadRequest(BadRequestException exception) {
-        return respond(HttpStatus.BAD_REQUEST, exception.getMessage());
-    }
-
     private final String fileTooLargeMessage;
 
     GlobalExceptionHandler(@Value("${spring.servlet.multipart.max-file-size}") DataSize maxFileSize) {
