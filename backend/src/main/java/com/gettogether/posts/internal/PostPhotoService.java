@@ -83,7 +83,8 @@ class PostPhotoService {
     }
 
     private void validate(MultipartFile file) {
-        boolean allowedType = EXTENSIONS_BY_CONTENT_TYPE.containsKey(file.getContentType());
+        String contentType = file.getContentType();
+        boolean allowedType = contentType != null && EXTENSIONS_BY_CONTENT_TYPE.containsKey(contentType);
         if (file.isEmpty() || !allowedType || file.getSize() > maxFileSize.toBytes()) {
             throw new BadRequestException(invalidPhotoMessage);
         }
