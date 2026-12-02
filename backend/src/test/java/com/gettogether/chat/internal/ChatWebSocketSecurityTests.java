@@ -4,6 +4,7 @@ import com.gettogether.TestJwtTokens;
 import com.gettogether.TestcontainersConfiguration;
 import com.gettogether.participation.ParticipationApi;
 import com.gettogether.participation.ParticipationStatus;
+import com.gettogether.shared.UserQueues;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -149,6 +150,29 @@ class ChatWebSocketSecurityTests {
             assertThat(JsonPath.parse(body).read("$.userId", Long.class)).isEqualTo(MEMBER);
         } finally {
             jdbc.update("DELETE FROM chat_messages WHERE event_id = ? AND content = ?", eventId, content);
+        }
+    }
+
+    @Test
+    void deliversPersonalNotificationsOnlyToTheirOwner() throws Exception {
+        String notification = "personal-notification";
+        try (HttpClient client = HttpClient.newHttpClient(); StompConnection owner = open(client);
+             StompConnection other = open(client)) {
+            connectAs(owner, MEMBER);
+            connectAs(other, NON_MEMBER);
+            owner.send("SUBSCRIBE", List.of("id:notifications", "destination:/user" + UserQueues.NOTIFICATIONS), "");
+            other.send("SUBSCRIBE", List.of("id:notifications", "destination:/user" + UserQueues.NOTIFICATIONS), "");
+            await().atMost(Duration.ofSeconds(TIMEOUT_SECONDS)).until(() -> {
+                messaging.convertAndSendToUser(Long.toString(NON_MEMBER), UserQueues.NOTIFICATIONS, SUBSCRIPTION_PROBE);
+                return other.frames.poll(100, TimeUnit.MILLISECONDS) != null;
+            });
+
+            await().atMost(Duration.ofSeconds(TIMEOUT_SECONDS)).until(() -> {
+                messaging.convertAndSendToUser(Long.toString(MEMBER), UserQueues.NOTIFICATIONS, notification);
+                String frame = owner.frames.poll(100, TimeUnit.MILLISECONDS);
+                return frame != null && frame.startsWith("MESSAGE\n") && frame.endsWith(notification + '\0');
+            });
+            assertThat(other.frames.stream()).noneMatch(frame -> frame.contains(notification));
         }
     }
 

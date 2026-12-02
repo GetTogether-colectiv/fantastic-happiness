@@ -4,6 +4,8 @@ import com.gettogether.shared.BadRequestException;
 import com.gettogether.shared.ConflictException;
 import com.gettogether.shared.ForbiddenException;
 import com.gettogether.shared.NotFoundException;
+import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import com.gettogether.users.UserSummary;
 import com.gettogether.users.UsersApi;
@@ -52,12 +54,15 @@ class FriendshipService {
 
     FriendRequestResponse accept(Long userId, Long requestId) {
         Friendship friendship = findPendingAddressedTo(userId, requestId);
-        friendship.accept();
+        acceptAndAnnounce(friendship);
         return FriendRequestResponse.from(friendship);
     }
 
     void decline(Long userId, Long requestId) {
-        friendshipRepository.delete(findPendingAddressedTo(userId, requestId));
+        Friendship request = findPendingAddressedTo(userId, requestId);
+        friendshipRepository.delete(request);
+        eventPublisher.publishEvent(
+                new FriendRequestDeclined(request.getId(), request.getRequesterId(), request.getAddresseeId()));
     }
 
     void removeFriend(Long userId, Long friendId) {
@@ -127,11 +132,17 @@ class FriendshipService {
 
     private Friendship acceptReverseRequest(Friendship existing, Long requesterId) {
         if (existing.isPendingFor(requesterId)) {
-            existing.accept();
+            acceptAndAnnounce(existing);
             return existing;
         }
         throw new ConflictException(existing.getStatus() == FriendshipStatus.ACCEPTED
                 ? ALREADY_FRIENDS : REQUEST_ALREADY_SENT);
+    }
+
+    private void acceptAndAnnounce(Friendship request) {
+        request.accept();
+        eventPublisher.publishEvent(
+                new FriendRequestAccepted(request.getId(), request.getRequesterId(), request.getAddresseeId()));
     }
 
     private Friendship createRequest(Long requesterId, Long addresseeId) {

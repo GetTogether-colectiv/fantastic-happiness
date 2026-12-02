@@ -7,6 +7,7 @@ import {
   Observable,
   Subject,
   catchError,
+  filter,
   forkJoin,
   map,
   merge,
@@ -15,9 +16,11 @@ import {
   tap,
 } from 'rxjs';
 import { FriendRelation } from '../../core/models/friend.model';
+import { FriendRequestAnswer, isFriendRequestAnswer } from '../../core/models/notification.model';
 import { User } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import { FriendsService } from '../../core/services/friends.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { UsersService } from '../../core/services/users.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
@@ -30,6 +33,11 @@ interface RelationButton {
   icon: string;
   actionable: boolean;
 }
+
+const RELATION_AFTER_ANSWER: Record<FriendRequestAnswer, FriendRelation> = {
+  FRIEND_REQUEST_ACCEPTED: 'FRIENDS',
+  FRIEND_REQUEST_DECLINED: 'NONE',
+};
 
 const RELATION_BUTTONS: Record<FriendRelation, RelationButton> = {
   NONE: { label: 'Add friend', icon: 'person_add', actionable: true },
@@ -71,6 +79,18 @@ export class UserPageComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+    inject(NotificationService)
+      .received$.pipe(
+        filter(
+          (notification) =>
+            Number(notification.payload['addresseeId']) === this.userId() &&
+            this.relation() === 'REQUESTED',
+        ),
+        map((notification) => notification.type),
+        filter(isFriendRequestAnswer),
+        takeUntilDestroyed(),
+      )
+      .subscribe((answer) => this.relation.set(RELATION_AFTER_ANSWER[answer]));
   }
 
   protected retry(): void {

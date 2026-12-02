@@ -1,8 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, Subscription, finalize, tap } from 'rxjs';
+import { Observable, Subject, Subscription, finalize, tap } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
-import { AppNotification, UnreadCount } from '../models/notification.model';
+import {
+  AppNotification,
+  LiveNotification,
+  UnreadCount,
+  isFriendRequestAnswer,
+} from '../models/notification.model';
 
 const MAX_TOASTS = 3;
 const NOTIFICATIONS_URL = `${API_BASE_URL}/notifications`;
@@ -19,6 +24,9 @@ export class NotificationService {
   private countOutdated = false;
   // Changes on reset, so answers for the previous user are ignored.
   private session = 0;
+  private readonly received = new Subject<LiveNotification>();
+
+  readonly received$ = this.received.asObservable();
 
   readonly toasts = signal<AppNotification[]>([]);
   readonly unreadCount = signal(0);
@@ -38,6 +46,11 @@ export class NotificationService {
       },
       error: () => undefined,
     });
+  }
+
+  receive(notification: LiveNotification): void {
+    this.received.next(notification);
+    if (!isFriendRequestAnswer(notification.type)) this.loadOnStart();
   }
 
   refreshUnreadCount(): void {

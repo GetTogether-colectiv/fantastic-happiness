@@ -34,20 +34,25 @@ class NotificationService {
     private final PostsApi postsApi;
     private final JsonMapper jsonMapper;
     private final TransactionTemplate transactions;
+    private final NotificationPusher pusher;
 
     NotificationService(NotificationRepository notificationRepository, EventsApi eventsApi,
             ParticipationApi participationApi, PostsApi postsApi, JsonMapper jsonMapper,
-            TransactionTemplate transactions) {
+            TransactionTemplate transactions, NotificationPusher pusher) {
         this.notificationRepository = notificationRepository;
         this.eventsApi = eventsApi;
         this.participationApi = participationApi;
         this.postsApi = postsApi;
         this.jsonMapper = jsonMapper;
         this.transactions = transactions;
+        this.pusher = pusher;
     }
 
     void create(Long userId, NotificationType type, Map<String, Object> payload) {
-        notificationRepository.insertIfAbsent(userId, type.name(), jsonMapper.writeValueAsString(payload));
+        String json = jsonMapper.writeValueAsString(payload);
+        if (notificationRepository.insertIfAbsent(userId, type.name(), json) > 0) {
+            pusher.pushAfterCommit(userId, new LiveNotification(type.name(), payload));
+        }
     }
 
     void markRateEventRead(Long userId, Long eventId) {

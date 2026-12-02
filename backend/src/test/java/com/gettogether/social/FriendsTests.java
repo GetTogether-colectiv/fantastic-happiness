@@ -96,6 +96,8 @@ class FriendsTests {
         friends(anna).andExpect(jsonPath("$", hasSize(0)));
 
         accept(bogdan, requestId).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+        assertThat(events.stream(FriendRequestAccepted.class))
+                .containsExactly(new FriendRequestAccepted(requestId, anna, bogdan));
 
         friends(anna).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(bogdan))
@@ -154,6 +156,8 @@ class FriendsTests {
         assertThat(friendshipCount()).isOne();
         assertThat(events.stream(FriendRequestSent.class))
                 .containsExactly(new FriendRequestSent(requestId, bogdan, anna));
+        assertThat(events.stream(FriendRequestAccepted.class))
+                .containsExactly(new FriendRequestAccepted(requestId, bogdan, anna));
     }
 
     @Test
@@ -185,6 +189,8 @@ class FriendsTests {
         decline(bogdan, requestId).andExpect(status().isNoContent());
 
         assertThat(friendshipCount()).isZero();
+        assertThat(events.stream(FriendRequestDeclined.class))
+                .containsExactly(new FriendRequestDeclined(requestId, anna, bogdan));
         sendRequest(anna, bogdan).andExpect(status().isCreated());
     }
 

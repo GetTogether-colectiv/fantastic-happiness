@@ -9,6 +9,7 @@ import {
   catchError,
   debounceTime,
   distinctUntilChanged,
+  filter,
   forkJoin,
   map,
   switchMap,
@@ -17,6 +18,7 @@ import {
 import { FriendRelation, FriendRequest, UserSearchResult } from '../../core/models/friend.model';
 import { User } from '../../core/models/user.model';
 import { FriendsService } from '../../core/services/friends.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
@@ -56,6 +58,7 @@ const ADDABLE_RELATIONS: ReadonlySet<FriendRelation> = new Set(['NONE', 'INCOMIN
 })
 export class FriendsPageComponent {
   private readonly friendsService = inject(FriendsService);
+  private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly query = new FormControl('', { nonNullable: true });
@@ -77,6 +80,44 @@ export class FriendsPageComponent {
         debounceTime(SEARCH_DEBOUNCE_MS),
         distinctUntilChanged(),
         switchMap((query) => this.search(query)),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+    this.notifications.received$
+      .pipe(
+        filter((notification) => notification.type === 'FRIEND_REQUEST_DECLINED'),
+        takeUntilDestroyed(),
+      )
+      .subscribe((notification) =>
+        this.setRelation(Number(notification.payload['addresseeId']), 'NONE'),
+      );
+    this.notifications.received$
+      .pipe(
+        filter((notification) => notification.type === 'FRIEND_REQUEST_ACCEPTED'),
+        switchMap((notification) =>
+          this.friendsService.getFriends().pipe(
+            tap((friends) => {
+              this.friends.set(friends);
+              this.setRelation(Number(notification.payload['addresseeId']), 'FRIENDS');
+            }),
+            catchError(() => EMPTY),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+    this.notifications.received$
+      .pipe(
+        filter((notification) => notification.type === 'FRIEND_REQUEST'),
+        switchMap((notification) =>
+          this.friendsService.getIncomingRequests().pipe(
+            tap((requests) => {
+              this.requests.set(requests);
+              this.setRelation(Number(notification.payload['requesterId']), 'INCOMING');
+            }),
+            catchError(() => EMPTY),
+          ),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe();

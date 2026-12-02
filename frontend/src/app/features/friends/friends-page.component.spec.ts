@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FriendRequest, UserSearchResult } from '../../core/models/friend.model';
 import { User } from '../../core/models/user.model';
+import { NotificationService } from '../../core/services/notification.service';
 import { FriendsPageComponent, SEARCH_DEBOUNCE_MS } from './friends-page.component';
 
 const ANA: User = { id: 2, displayName: 'Ana Pop', avatarUrl: null, city: 'Cluj-Napoca' };
@@ -70,6 +71,52 @@ describe('FriendsPageComponent', () => {
     expect(page.querySelector('.friends .city')?.textContent).toBe('Cluj-Napoca');
     expect(page.querySelector('#friends-title')?.textContent).toContain('Friends · 1');
     expect(page.querySelector('.friends .identity')?.getAttribute('href')).toBe('/users/2');
+  });
+
+  it('shows a friend request as soon as it arrives and updates that person in the results', () => {
+    search('Bo', [result(BOGDAN, 'NONE')]);
+    const bogdanRequest: FriendRequest = {
+      id: 41,
+      user: BOGDAN,
+      createdAt: '2026-11-21T10:00:00Z',
+    };
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST',
+      payload: { requestId: 41, requesterId: BOGDAN.id, requesterName: BOGDAN.displayName },
+    });
+    http.expectOne('/api/notifications?unreadOnly=true').flush([]);
+    http.expectOne('/api/friends/requests/incoming').flush([bogdanRequest, CARLA_REQUEST]);
+    fixture.detectChanges();
+
+    expect(names('.requests')).toEqual(['Bogdan Ilie', 'Carla Rus']);
+    expect(buttonIn('.results', 'Accept')).toBeDefined();
+  });
+
+  it('shows "Add" again as soon as my request is declined', () => {
+    search('Bo', [result(BOGDAN, 'REQUESTED')]);
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_DECLINED',
+      payload: { requestId: 42, addresseeId: BOGDAN.id },
+    });
+    fixture.detectChanges();
+
+    expect(buttonIn('.results', 'Add').disabled).toBe(false);
+  });
+
+  it('adds the person to my friends as soon as they accept my request', () => {
+    search('Bo', [result(BOGDAN, 'REQUESTED')]);
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_ACCEPTED',
+      payload: { requestId: 43, addresseeId: BOGDAN.id },
+    });
+    http.expectOne('/api/friends').flush([ANA, BOGDAN]);
+    fixture.detectChanges();
+
+    expect(names('.friends')).toEqual(['Ana Pop', 'Bogdan Ilie']);
+    expect(buttonIn('.results', 'Friends').disabled).toBe(true);
   });
 
   it('searches only after two letters, once typing pauses, and drops repeated queries', () => {

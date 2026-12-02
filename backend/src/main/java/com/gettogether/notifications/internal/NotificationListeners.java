@@ -5,6 +5,8 @@ import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventsApi;
 import com.gettogether.posts.PostCreated;
 import com.gettogether.shared.EventCategory;
+import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import com.gettogether.users.UserSummary;
 import com.gettogether.users.UsersApi;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.gettogether.notifications.internal.NotificationPayload.ADDRESSEE_ID;
 import static com.gettogether.notifications.internal.NotificationPayload.CATEGORY;
 import static com.gettogether.notifications.internal.NotificationPayload.EVENT_ID;
 import static com.gettogether.notifications.internal.NotificationPayload.EVENT_TITLE;
@@ -25,11 +28,14 @@ import static com.gettogether.notifications.internal.NotificationPayload.REQUEST
 class NotificationListeners {
 
     private final NotificationService notificationService;
+    private final NotificationPusher pusher;
     private final UsersApi usersApi;
     private final EventsApi eventsApi;
 
-    NotificationListeners(NotificationService notificationService, UsersApi usersApi, EventsApi eventsApi) {
+    NotificationListeners(NotificationService notificationService, NotificationPusher pusher, UsersApi usersApi,
+            EventsApi eventsApi) {
         this.notificationService = notificationService;
+        this.pusher = pusher;
         this.usersApi = usersApi;
         this.eventsApi = eventsApi;
     }
@@ -58,6 +64,23 @@ class NotificationListeners {
                 REQUEST_ID, request.requestId(),
                 REQUESTER_ID, request.requesterId(),
                 REQUESTER_NAME, requesterName));
+    }
+
+    @ApplicationModuleListener
+    void on(FriendRequestDeclined request) {
+        pushAnswer(LiveNotification.FRIEND_REQUEST_DECLINED, request.requestId(), request.requesterId(),
+                request.addresseeId());
+    }
+
+    @ApplicationModuleListener
+    void on(FriendRequestAccepted request) {
+        pushAnswer(LiveNotification.FRIEND_REQUEST_ACCEPTED, request.requestId(), request.requesterId(),
+                request.addresseeId());
+    }
+
+    private void pushAnswer(String answer, Long requestId, Long requesterId, Long addresseeId) {
+        pusher.pushAfterCommit(requesterId,
+                new LiveNotification(answer, Map.of(REQUEST_ID, requestId, ADDRESSEE_ID, addresseeId)));
     }
 
     @ApplicationModuleListener

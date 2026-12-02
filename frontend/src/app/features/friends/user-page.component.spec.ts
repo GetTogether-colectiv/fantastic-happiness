@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { FriendRelation } from '../../core/models/friend.model';
 import { User } from '../../core/models/user.model';
+import { NotificationService } from '../../core/services/notification.service';
 import { AUTH_STORAGE_KEY, signIn } from '../../core/testing/auth-fixtures';
 import { UserPageComponent } from './user-page.component';
 
@@ -67,6 +68,42 @@ describe('UserPageComponent', () => {
 
     expect(label(button)).toBe(text);
     expect(button?.disabled).toBe(disabled);
+  });
+
+  it('shows "Add friend" again as soon as this user declines my request', async () => {
+    const page = await open('REQUESTED');
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_DECLINED',
+      payload: { requestId: 40, addresseeId: ANA.id },
+    });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Add friend');
+  });
+
+  it('shows "Friends" as soon as this user accepts my request', async () => {
+    const page = await open('REQUESTED');
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_ACCEPTED',
+      payload: { requestId: 40, addresseeId: ANA.id },
+    });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Friends');
+  });
+
+  it('ignores a decline from someone else', async () => {
+    const page = await open('REQUESTED');
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_DECLINED',
+      payload: { requestId: 41, addresseeId: ANA.id + 1 },
+    });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Request sent');
   });
 
   it('sends a request and shows "Request sent" right away', async () => {

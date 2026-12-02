@@ -64,7 +64,7 @@ class ChatAuthInterceptor implements ChannelInterceptor {
         var connection = sessions.connection(accessor.getSessionId());
         long userId = connection.requireUserId();
         String destination = accessor.getDestination();
-        if (ChatDestinations.USER_ERROR_QUEUE.equals(destination)) {
+        if (ChatDestinations.PERSONAL_QUEUES.contains(destination)) {
             return;
         }
 
