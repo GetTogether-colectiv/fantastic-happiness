@@ -8,6 +8,7 @@ import {
   Subject,
   catchError,
   filter,
+  finalize,
   forkJoin,
   map,
   merge,
@@ -16,7 +17,11 @@ import {
   tap,
 } from 'rxjs';
 import { FriendRelation } from '../../core/models/friend.model';
-import { FriendRequestAnswer, isFriendRequestAnswer } from '../../core/models/notification.model';
+import {
+  FRIEND_REQUEST_CANCELLED,
+  FriendRequestAnswer,
+  isFriendRequestAnswer,
+} from '../../core/models/notification.model';
 import { User } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import { FriendsService } from '../../core/services/friends.service';
@@ -41,7 +46,7 @@ const RELATION_AFTER_ANSWER: Record<FriendRequestAnswer, FriendRelation> = {
 
 const RELATION_BUTTONS: Record<FriendRelation, RelationButton> = {
   NONE: { label: 'Add friend', icon: 'person_add', actionable: true },
-  REQUESTED: { label: 'Request sent', icon: 'schedule', actionable: false },
+  REQUESTED: { label: 'Cancel request', icon: 'close', actionable: true },
   INCOMING: { label: 'Accept request', icon: 'how_to_reg', actionable: true },
   FRIENDS: { label: 'Friends', icon: 'check', actionable: false },
 };
@@ -67,6 +72,7 @@ export class UserPageComponent {
   protected readonly user = signal<User | null>(null);
   protected readonly relation = signal<FriendRelation | null>(null);
   protected readonly actionFailed = signal(false);
+  protected readonly busy = signal(false);
   protected readonly relationButton = computed(() => {
     const relation = this.relation();
     return relation && RELATION_BUTTONS[relation];
@@ -79,8 +85,20 @@ export class UserPageComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
-    inject(NotificationService)
-      .received$.pipe(
+    const notifications = inject(NotificationService);
+    notifications.received$
+      .pipe(
+        filter(
+          (notification) =>
+            notification.type === FRIEND_REQUEST_CANCELLED &&
+            Number(notification.payload['requesterId']) === this.userId() &&
+            this.relation() === 'INCOMING',
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.relation.set('NONE'));
+    notifications.received$
+      .pipe(
         filter(
           (notification) =>
             Number(notification.payload['addresseeId']) === this.userId() &&
@@ -97,15 +115,46 @@ export class UserPageComponent {
     this.retryRequests.next();
   }
 
-  protected addFriend(): void {
+  protected act(): void {
+    if (this.busy()) return;
+    if (this.relation() === 'REQUESTED') {
+      this.cancelRequest();
+    } else {
+      this.addFriend();
+    }
+  }
+
+  private cancelRequest(): void {
+    this.actionFailed.set(false);
+    this.busy.set(true);
+    this.relation.set('NONE');
+    this.friendsService
+      .cancelRequest(this.userId())
+      .pipe(
+        finalize(() => this.busy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: () => {
+          this.relation.set('REQUESTED');
+          this.actionFailed.set(true);
+        },
+      });
+  }
+
+  private addFriend(): void {
     const previous = this.relation();
     if (previous !== 'NONE' && previous !== 'INCOMING') return;
 
     this.actionFailed.set(false);
+    this.busy.set(true);
     this.relation.set(previous === 'INCOMING' ? 'FRIENDS' : 'REQUESTED');
     this.friendsService
       .sendRequest(this.userId())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => this.busy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (response) =>
           this.relation.set(response.status === 'ACCEPTED' ? 'FRIENDS' : 'REQUESTED'),

@@ -5,6 +5,7 @@ import com.gettogether.shared.ConflictException;
 import com.gettogether.shared.ForbiddenException;
 import com.gettogether.shared.NotFoundException;
 import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestCancelled;
 import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import com.gettogether.users.UserSummary;
@@ -63,6 +64,17 @@ class FriendshipService {
         friendshipRepository.delete(request);
         eventPublisher.publishEvent(
                 new FriendRequestDeclined(request.getId(), request.getRequesterId(), request.getAddresseeId()));
+    }
+
+    void cancelRequest(Long requesterId, Long addresseeId) {
+        Friendship request = friendshipRepository.findBetween(requesterId, addresseeId)
+                .filter(existing -> existing.getRequesterId().equals(requesterId))
+                .orElseThrow(() -> new NotFoundException("You have no friend request to user " + addresseeId));
+        if (request.getStatus() != FriendshipStatus.PENDING) {
+            throw new ConflictException(ALREADY_FRIENDS);
+        }
+        friendshipRepository.delete(request);
+        eventPublisher.publishEvent(new FriendRequestCancelled(request.getId(), requesterId, addresseeId));
     }
 
     void removeFriend(Long userId, Long friendId) {

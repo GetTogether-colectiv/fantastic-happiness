@@ -40,6 +40,10 @@ export class FriendsService {
     return this.http.post<FriendRequestResponse>(FRIEND_REQUESTS_URL, { userId });
   }
 
+  cancelRequest(userId: number): Observable<void> {
+    return this.http.delete<void>(`${FRIEND_REQUESTS_URL}/outgoing/${userId}`);
+  }
+
   acceptRequest(requestId: number): Observable<FriendRequestResponse> {
     return this.http.post<FriendRequestResponse>(
       `${FRIEND_REQUESTS_URL}/${requestId}/accept`,

@@ -8,14 +8,17 @@ import {
   Observable,
   catchError,
   debounceTime,
+  defer,
   distinctUntilChanged,
   filter,
+  finalize,
   forkJoin,
   map,
   switchMap,
   tap,
 } from 'rxjs';
 import { FriendRelation, FriendRequest, UserSearchResult } from '../../core/models/friend.model';
+import { FRIEND_REQUEST_CANCELLED } from '../../core/models/notification.model';
 import { User } from '../../core/models/user.model';
 import { FriendsService } from '../../core/services/friends.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -32,11 +35,12 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 const RELATION_LABELS: Record<FriendRelation, string> = {
   NONE: 'Add',
-  REQUESTED: 'Requested',
+  REQUESTED: 'Cancel request',
   INCOMING: 'Accept',
   FRIENDS: 'Friends',
 };
 const ADDABLE_RELATIONS: ReadonlySet<FriendRelation> = new Set(['NONE', 'INCOMING']);
+const ACTIONABLE_RELATIONS: ReadonlySet<FriendRelation> = new Set([...ADDABLE_RELATIONS, 'REQUESTED']);
 
 @Component({
   selector: 'app-friends-page',
@@ -70,6 +74,7 @@ export class FriendsPageComponent {
   protected readonly searchFailed = signal(false);
   protected readonly actionFailed = signal(false);
   protected readonly menuOpenFor = signal<number | null>(null);
+  protected readonly busyUserIds = signal<ReadonlySet<number>>(new Set());
   protected readonly relationLabels = RELATION_LABELS;
 
   constructor() {
@@ -108,6 +113,16 @@ export class FriendsPageComponent {
       .subscribe();
     this.notifications.received$
       .pipe(
+        filter((notification) => notification.type === FRIEND_REQUEST_CANCELLED),
+        takeUntilDestroyed(),
+      )
+      .subscribe((notification) => {
+        const requesterId = Number(notification.payload['requesterId']);
+        this.requests.update((requests) => requests.filter((r) => r.user.id !== requesterId));
+        this.setRelation(requesterId, 'NONE');
+      });
+    this.notifications.received$
+      .pipe(
         filter((notification) => notification.type === 'FRIEND_REQUEST'),
         switchMap((notification) =>
           this.friendsService.getIncomingRequests().pipe(
@@ -144,19 +159,40 @@ export class FriendsPageComponent {
     return ADDABLE_RELATIONS.has(result.relation);
   }
 
-  protected add(result: UserSearchResult): void {
+  protected isActionable(result: UserSearchResult): boolean {
+    return ACTIONABLE_RELATIONS.has(result.relation) && !this.busyUserIds().has(result.id);
+  }
+
+  protected act(result: UserSearchResult): void {
+    if (!this.isActionable(result)) return;
+    if (result.relation === 'REQUESTED') {
+      this.cancelRequest(result);
+    } else {
+      this.add(result);
+    }
+  }
+
+  private cancelRequest(result: UserSearchResult): void {
+    this.runOptimistically(
+      this.whileBusy(result.id, this.friendsService.cancelRequest(result.id)),
+      () => this.setRelation(result.id, 'NONE'),
+      () => this.setRelation(result.id, 'REQUESTED'),
+    );
+  }
+
+  private add(result: UserSearchResult): void {
     const user = toUser(result);
     if (result.relation === 'INCOMING') {
       const incoming = this.requests().find((request) => request.user.id === user.id);
       this.runOptimistically(
-        this.friendsService.sendRequest(user.id),
+        this.whileBusy(user.id, this.friendsService.sendRequest(user.id)),
         () => this.showFriendship(user, incoming),
         () => this.undoFriendship(user, incoming),
       );
       return;
     }
     this.runOptimistically(
-      this.friendsService.sendRequest(user.id).pipe(
+      this.whileBusy(user.id, this.friendsService.sendRequest(user.id)).pipe(
         tap((response) => {
           if (response.status === 'ACCEPTED') {
             this.showFriendship(
@@ -235,6 +271,17 @@ export class FriendsPageComponent {
         return EMPTY;
       }),
     );
+  }
+
+  private whileBusy<T>(userId: number, request$: Observable<T>): Observable<T> {
+    return defer(() => {
+      this.busyUserIds.update((ids) => new Set(ids).add(userId));
+      return request$.pipe(
+        finalize(() =>
+          this.busyUserIds.update((ids) => new Set([...ids].filter((id) => id !== userId))),
+        ),
+      );
+    });
   }
 
   private runOptimistically(request$: Observable<unknown>, apply: () => void, undo: () => void) {

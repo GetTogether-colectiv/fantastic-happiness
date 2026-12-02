@@ -41,4 +41,11 @@ interface NotificationRepository extends JpaRepository<Notification, Long> {
             WHERE user_id = :userId AND type = 'RATE_EVENT' AND payload ->> 'eventId' = :eventId AND read_at IS NULL
             """, nativeQuery = true)
     int markRateEventRead(@Param("userId") Long userId, @Param("eventId") String eventId);
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = """
+            DELETE FROM notifications
+            WHERE user_id = :userId AND type = 'FRIEND_REQUEST' AND payload ->> 'requestId' = :requestId
+            """, nativeQuery = true)
+    int deleteFriendRequest(@Param("userId") Long userId, @Param("requestId") String requestId);
 }

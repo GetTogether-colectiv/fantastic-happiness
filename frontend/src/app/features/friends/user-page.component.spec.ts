@@ -60,7 +60,7 @@ describe('UserPageComponent', () => {
 
   it.each([
     ['NONE', 'Add friend', false],
-    ['REQUESTED', 'Request sent', true],
+    ['REQUESTED', 'Cancel request', false],
     ['INCOMING', 'Accept request', false],
     ['FRIENDS', 'Friends', true],
   ] as const)('shows the %s relation as "%s"', async (relation, text, disabled) => {
@@ -103,21 +103,68 @@ describe('UserPageComponent', () => {
     });
     harness.detectChanges();
 
-    expect(label(relationButton(page))).toBe('Request sent');
+    expect(label(relationButton(page))).toBe('Cancel request');
   });
 
-  it('sends a request and shows "Request sent" right away', async () => {
+  it('sends a request and offers to cancel it once it is sent', async () => {
     const page = await open('NONE');
 
     relationButton(page)!.click();
     harness.detectChanges();
-    expect(label(relationButton(page))).toBe('Request sent');
+    expect(label(relationButton(page))).toBe('Cancel request');
+    expect(relationButton(page)!.disabled).toBe(true);
 
     const request = http.expectOne('/api/friends/requests');
     expect(request.request.body).toEqual({ userId: ANA.id });
     request.flush({ id: 1, status: 'PENDING' }, { status: 201, statusText: 'Created' });
     harness.detectChanges();
-    expect(label(relationButton(page))).toBe('Request sent');
+    expect(label(relationButton(page))).toBe('Cancel request');
+    expect(relationButton(page)!.disabled).toBe(false);
+  });
+
+  it('cancels a sent request and can send it again', async () => {
+    const page = await open('REQUESTED');
+
+    relationButton(page)!.click();
+    harness.detectChanges();
+    expect(label(relationButton(page))).toBe('Add friend');
+    const cancel = http.expectOne(`/api/friends/requests/outgoing/${ANA.id}`);
+    expect(cancel.request.method).toBe('DELETE');
+    cancel.flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+
+    relationButton(page)!.click();
+    http
+      .expectOne('/api/friends/requests')
+      .flush({ id: 2, status: 'PENDING' }, { status: 201, statusText: 'Created' });
+    harness.detectChanges();
+    expect(label(relationButton(page))).toBe('Cancel request');
+  });
+
+  it('keeps offering to cancel when cancelling fails', async () => {
+    const page = await open('REQUESTED');
+
+    relationButton(page)!.click();
+    http
+      .expectOne(`/api/friends/requests/outgoing/${ANA.id}`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Cancel request');
+    expect(page.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('shows "Add friend" as soon as this user cancels their request to me', async () => {
+    const page = await open('INCOMING');
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_CANCELLED',
+      payload: { requestId: 40, requesterId: ANA.id },
+    });
+    http.expectOne('/api/notifications/unread-count').flush({ count: 0 });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Add friend');
   });
 
   it('accepts their pending request and shows "Friends"', async () => {

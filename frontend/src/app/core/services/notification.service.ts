@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../api.config';
 import {
   AppNotification,
   LiveNotification,
+  FRIEND_REQUEST_CANCELLED,
   UnreadCount,
   isFriendRequestAnswer,
 } from '../models/notification.model';
@@ -50,7 +51,11 @@ export class NotificationService {
 
   receive(notification: LiveNotification): void {
     this.received.next(notification);
-    if (!isFriendRequestAnswer(notification.type)) this.loadOnStart();
+    if (notification.type === FRIEND_REQUEST_CANCELLED) {
+      this.dropFriendRequestToast(notification.payload['requestId']);
+    } else if (!isFriendRequestAnswer(notification.type)) {
+      this.loadOnStart();
+    }
   }
 
   refreshUnreadCount(): void {
@@ -115,6 +120,15 @@ export class NotificationService {
     this.shown.clear();
     this.toasts.set([]);
     this.unreadCount.set(0);
+  }
+
+  private dropFriendRequestToast(requestId: unknown): void {
+    this.toasts.update((toasts) =>
+      toasts.filter(
+        (toast) => toast.type !== 'FRIEND_REQUEST' || toast.payload['requestId'] !== requestId,
+      ),
+    );
+    this.refreshUnreadCount();
   }
 
   private finishRead(session: number): void {

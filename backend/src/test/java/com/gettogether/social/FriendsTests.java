@@ -195,6 +195,36 @@ class FriendsTests {
     }
 
     @Test
+    void cancellingDeletesTheRequestSoItCanBeSentAgainAndCancelledAgain() throws Exception {
+        long firstRequestId = requestId(sendRequest(anna, bogdan));
+
+        cancelRequest(anna, bogdan).andExpect(status().isNoContent());
+
+        assertThat(friendshipCount()).isZero();
+        relation(anna, bogdan).andExpect(jsonPath("$.relation").value("NONE"));
+        long secondRequestId = requestId(sendRequest(anna, bogdan).andExpect(status().isCreated()));
+        cancelRequest(anna, bogdan).andExpect(status().isNoContent());
+        sendRequest(anna, bogdan).andExpect(status().isCreated());
+
+        assertThat(events.stream(FriendRequestCancelled.class)).containsExactly(
+                new FriendRequestCancelled(firstRequestId, anna, bogdan),
+                new FriendRequestCancelled(secondRequestId, anna, bogdan));
+    }
+
+    @Test
+    void onlyTheRequesterCanCancelAPendingRequest() throws Exception {
+        long requestId = requestId(sendRequest(anna, bogdan));
+
+        cancelRequest(bogdan, anna).andExpect(status().isNotFound());
+        cancelRequest(carla, bogdan).andExpect(status().isNotFound());
+        assertThat(friendshipCount()).isOne();
+
+        accept(bogdan, requestId);
+        cancelRequest(anna, bogdan).andExpect(status().isConflict());
+        assertThat(events.stream(FriendRequestCancelled.class)).isEmpty();
+    }
+
+    @Test
     void removesAFriendshipForBothUsers() throws Exception {
         accept(bogdan, requestId(sendRequest(anna, bogdan)));
 
@@ -300,6 +330,11 @@ class FriendsTests {
     private ResultActions decline(Long userId, long requestId) throws Exception {
         return mockMvc.perform(post("/friends/requests/{id}/decline", requestId)
                 .header(HttpHeaders.AUTHORIZATION, tokens.bearer(userId)));
+    }
+
+    private ResultActions cancelRequest(Long requesterId, Long addresseeId) throws Exception {
+        return mockMvc.perform(delete("/friends/requests/outgoing/{userId}", addresseeId)
+                .header(HttpHeaders.AUTHORIZATION, tokens.bearer(requesterId)));
     }
 
     private ResultActions removeFriend(Long userId, Long friendId) throws Exception {

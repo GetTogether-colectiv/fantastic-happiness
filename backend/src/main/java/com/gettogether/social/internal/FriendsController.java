@@ -52,6 +52,12 @@ class FriendsController {
         return ResponseEntity.status(status).body(response);
     }
 
+    @DeleteMapping("/requests/outgoing/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancelRequest(@PathVariable Long userId) {
+        friendshipService.cancelRequest(currentUserProvider.currentUserId(), userId);
+    }
+
     @PostMapping("/requests/{id}/accept")
     FriendRequestResponse accept(@PathVariable Long id) {
         return friendshipService.accept(currentUserProvider.currentUserId(), id);

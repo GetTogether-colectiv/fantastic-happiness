@@ -14,8 +14,10 @@ export interface UnreadCount {
 
 export type FriendRequestAnswer = 'FRIEND_REQUEST_ACCEPTED' | 'FRIEND_REQUEST_DECLINED';
 
+export const FRIEND_REQUEST_CANCELLED = 'FRIEND_REQUEST_CANCELLED';
+
 export interface LiveNotification {
-  type: NotificationType | FriendRequestAnswer;
+  type: NotificationType | FriendRequestAnswer | typeof FRIEND_REQUEST_CANCELLED;
   payload: Record<string, unknown>;
 }
 

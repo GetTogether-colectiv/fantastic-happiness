@@ -7,6 +7,7 @@ import com.gettogether.posts.PostCreated;
 import com.gettogether.posts.PostsApi;
 import com.gettogether.shared.UserQueues;
 import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestCancelled;
 import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import org.junit.jupiter.api.AfterEach;
@@ -154,6 +155,22 @@ class NotificationTests {
                                 && Long.valueOf(organizer).equals(live.payload().get("requesterId"))));
         verify(messagingTemplate, never()).convertAndSendToUser(
                 eq(Long.toString(organizer)), eq(UserQueues.NOTIFICATIONS), any(Object.class));
+    }
+
+    @Test
+    void cancelledFriendRequestRemovesItsNotificationAndIsPushedLiveToTheAddressee() {
+        insert(otherUser, "FRIEND_REQUEST", "{\"requestId\": 81, \"requesterId\": " + organizer + "}", "now()");
+        insert(otherUser, "FRIEND_REQUEST", "{\"requestId\": 82, \"requesterId\": " + techFan + "}", "now()");
+
+        transactions.executeWithoutResult(status ->
+                publisher.publishEvent(new FriendRequestCancelled(81L, organizer, otherUser)));
+
+        verify(messagingTemplate, timeout(TIMEOUT.toMillis())).convertAndSendToUser(
+                eq(Long.toString(otherUser)), eq(UserQueues.NOTIFICATIONS), argThat((LiveNotification live) ->
+                        LiveNotification.FRIEND_REQUEST_CANCELLED.equals(live.type())
+                                && Long.valueOf(organizer).equals(live.payload().get("requesterId"))));
+        assertThat(jdbc.queryForList("SELECT payload ->> 'requestId' FROM notifications WHERE user_id = ?",
+                String.class, otherUser)).containsExactly("82");
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.gettogether.events.EventsApi;
 import com.gettogether.posts.PostCreated;
 import com.gettogether.shared.EventCategory;
 import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestCancelled;
 import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import com.gettogether.users.UserSummary;
@@ -64,6 +65,13 @@ class NotificationListeners {
                 REQUEST_ID, request.requestId(),
                 REQUESTER_ID, request.requesterId(),
                 REQUESTER_NAME, requesterName));
+    }
+
+    @ApplicationModuleListener
+    void on(FriendRequestCancelled request) {
+        notificationService.withdrawFriendRequest(request.addresseeId(), request.requestId());
+        pusher.pushAfterCommit(request.addresseeId(), new LiveNotification(LiveNotification.FRIEND_REQUEST_CANCELLED,
+                Map.of(REQUEST_ID, request.requestId(), REQUESTER_ID, request.requesterId())));
     }
 
     @ApplicationModuleListener

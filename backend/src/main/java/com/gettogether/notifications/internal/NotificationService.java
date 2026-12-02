@@ -55,6 +55,10 @@ class NotificationService {
         }
     }
 
+    void withdrawFriendRequest(Long userId, Long requestId) {
+        notificationRepository.deleteFriendRequest(userId, String.valueOf(requestId));
+    }
+
     void markRateEventRead(Long userId, Long eventId) {
         notificationRepository.markRateEventRead(userId, String.valueOf(eventId));
     }

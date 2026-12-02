@@ -37,6 +37,10 @@ Content-Type: application/json
 
 {"userId": {{userId}}}
 
+### Cancel a request you sent (204; deletes it so it can be sent again; 404 when you sent none, 409 when already friends)
+DELETE {{baseUrl}}/friends/requests/outgoing/{{strangerId}}
+Authorization: Bearer {{token}}
+
 ### Accept a request (200; only the addressee, others get 403)
 POST {{baseUrl}}/friends/requests/{{requestId}}/accept
 Authorization: Bearer {{token}}

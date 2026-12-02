@@ -30,8 +30,8 @@
               type="button"
               class="relation"
               [class.primary]="isAddable(result)"
-              [disabled]="!isAddable(result)"
-              (click)="add(result)"
+              [disabled]="!isActionable(result)"
+              (click)="act(result)"
             >
               {{ relationLabels[result.relation] }}
             </button>

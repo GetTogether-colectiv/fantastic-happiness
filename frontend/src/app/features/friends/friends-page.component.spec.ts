@@ -152,24 +152,70 @@ describe('FriendsPageComponent', () => {
     );
     expect(labels).toEqual([
       ['Friends', true],
-      ['Requested', true],
+      ['Cancel request', false],
       ['Accept', false],
       ['Add', false],
     ]);
   });
 
-  it('shows "Requested" right after tapping Add and keeps it when the request succeeds', () => {
+  it('offers to cancel right after tapping Add, once the request succeeds', () => {
     search('Bo', [result(BOGDAN, 'NONE')]);
 
     buttonIn('.results', 'Add').click();
     fixture.detectChanges();
-    expect(buttonIn('.results', 'Requested').disabled).toBe(true);
+    expect(buttonIn('.results', 'Cancel request').disabled).toBe(true);
 
     const request = http.expectOne('/api/friends/requests');
     expect(request.request.body).toEqual({ userId: BOGDAN.id });
     request.flush({ id: 50, status: 'PENDING' }, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
-    expect(buttonIn('.results', 'Requested')).toBeTruthy();
+    expect(buttonIn('.results', 'Cancel request').disabled).toBe(false);
+  });
+
+  it('cancels a sent request and lets me send it again', () => {
+    search('Bo', [result(BOGDAN, 'REQUESTED')]);
+
+    buttonIn('.results', 'Cancel request').click();
+    fixture.detectChanges();
+    expect(buttonIn('.results', 'Add').disabled).toBe(true);
+    const cancel = http.expectOne(`/api/friends/requests/outgoing/${BOGDAN.id}`);
+    expect(cancel.request.method).toBe('DELETE');
+    cancel.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    buttonIn('.results', 'Add').click();
+    http
+      .expectOne('/api/friends/requests')
+      .flush({ id: 51, status: 'PENDING' }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    expect(buttonIn('.results', 'Cancel request').disabled).toBe(false);
+  });
+
+  it('keeps offering to cancel and reports the failure when cancelling fails', () => {
+    search('Bo', [result(BOGDAN, 'REQUESTED')]);
+
+    buttonIn('.results', 'Cancel request').click();
+    http
+      .expectOne(`/api/friends/requests/outgoing/${BOGDAN.id}`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+
+    expect(buttonIn('.results', 'Cancel request')).toBeTruthy();
+    expect(page.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('removes a request as soon as its sender cancels it', () => {
+    search('Ca', [result(CARLA, 'INCOMING')]);
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_CANCELLED',
+      payload: { requestId: CARLA_REQUEST.id, requesterId: CARLA.id },
+    });
+    http.expectOne('/api/notifications/unread-count').flush({ count: 0 });
+    fixture.detectChanges();
+
+    expect(page.querySelector('.requests')).toBeNull();
+    expect(buttonIn('.results', 'Add').disabled).toBe(false);
   });
 
   it('goes back to "Add" and reports the failure when the request fails', () => {
