@@ -36,7 +36,6 @@ type UserPageState = 'loading' | 'loaded' | 'error';
 interface RelationButton {
   label: string;
   icon: string;
-  actionable: boolean;
 }
 
 const RELATION_AFTER_ANSWER: Record<FriendRequestAnswer, FriendRelation> = {
@@ -45,10 +44,10 @@ const RELATION_AFTER_ANSWER: Record<FriendRequestAnswer, FriendRelation> = {
 };
 
 const RELATION_BUTTONS: Record<FriendRelation, RelationButton> = {
-  NONE: { label: 'Add friend', icon: 'person_add', actionable: true },
-  REQUESTED: { label: 'Cancel request', icon: 'close', actionable: true },
-  INCOMING: { label: 'Accept request', icon: 'how_to_reg', actionable: true },
-  FRIENDS: { label: 'Friends', icon: 'check', actionable: false },
+  NONE: { label: 'Add friend', icon: 'person_add' },
+  REQUESTED: { label: 'Cancel request', icon: 'close' },
+  INCOMING: { label: 'Accept request', icon: 'how_to_reg' },
+  FRIENDS: { label: 'Friends', icon: 'check' },
 };
 
 @Component({
@@ -119,24 +118,37 @@ export class UserPageComponent {
     if (this.busy()) return;
     if (this.relation() === 'REQUESTED') {
       this.cancelRequest();
+    } else if (this.relation() === 'FRIENDS') {
+      this.removeFriend();
     } else {
       this.addFriend();
     }
   }
 
+  private removeFriend(): void {
+    this.revertOnFailure(this.friendsService.removeFriend(this.userId()), 'NONE', 'FRIENDS');
+  }
+
   private cancelRequest(): void {
+    this.revertOnFailure(this.friendsService.cancelRequest(this.userId()), 'NONE', 'REQUESTED');
+  }
+
+  private revertOnFailure(
+    request: Observable<void>,
+    optimistic: FriendRelation,
+    previous: FriendRelation,
+  ): void {
     this.actionFailed.set(false);
     this.busy.set(true);
-    this.relation.set('NONE');
-    this.friendsService
-      .cancelRequest(this.userId())
+    this.relation.set(optimistic);
+    request
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         error: () => {
-          this.relation.set('REQUESTED');
+          this.relation.set(previous);
           this.actionFailed.set(true);
         },
       });

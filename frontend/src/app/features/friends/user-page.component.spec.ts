@@ -59,15 +59,15 @@ describe('UserPageComponent', () => {
   });
 
   it.each([
-    ['NONE', 'Add friend', false],
-    ['REQUESTED', 'Cancel request', false],
-    ['INCOMING', 'Accept request', false],
-    ['FRIENDS', 'Friends', true],
-  ] as const)('shows the %s relation as "%s"', async (relation, text, disabled) => {
+    ['NONE', 'Add friend'],
+    ['REQUESTED', 'Cancel request'],
+    ['INCOMING', 'Accept request'],
+    ['FRIENDS', 'Friends'],
+  ] as const)('shows the %s relation as "%s"', async (relation, text) => {
     const button = relationButton(await open(relation));
 
     expect(label(button)).toBe(text);
-    expect(button?.disabled).toBe(disabled);
+    expect(button?.disabled).toBe(false);
   });
 
   it('shows "Add friend" again as soon as this user declines my request', async () => {
@@ -175,6 +175,32 @@ describe('UserPageComponent', () => {
     harness.detectChanges();
 
     expect(label(relationButton(page))).toBe('Friends');
+  });
+
+  it('removes a friend and offers to add them again', async () => {
+    const page = await open('FRIENDS');
+
+    relationButton(page)!.click();
+    harness.detectChanges();
+    expect(label(relationButton(page))).toBe('Add friend');
+    expect(relationButton(page)!.disabled).toBe(true);
+
+    const remove = http.expectOne(`/api/friends/${ANA.id}`);
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+    expect(relationButton(page)!.disabled).toBe(false);
+  });
+
+  it('stays friends when removing the friend fails', async () => {
+    const page = await open('FRIENDS');
+
+    relationButton(page)!.click();
+    http.expectOne(`/api/friends/${ANA.id}`).flush(null, { status: 500, statusText: 'Error' });
+    harness.detectChanges();
+
+    expect(label(relationButton(page))).toBe('Friends');
+    expect(page.querySelector('[role="alert"]')).not.toBeNull();
   });
 
   it('goes back to "Add friend" when the request fails', async () => {
