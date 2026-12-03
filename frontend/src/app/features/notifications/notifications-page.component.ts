@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
-import { AppNotification } from '../../core/models/notification.model';
+import { EMPTY, catchError, filter, switchMap } from 'rxjs';
+import { AppNotification, isFriendRequestAnswer } from '../../core/models/notification.model';
 import {
   notificationAction,
   notificationIcon,
@@ -39,6 +41,13 @@ export class NotificationsPageComponent {
 
   constructor() {
     this.load();
+    this.notifications.received$
+      .pipe(
+        filter((notification) => !isFriendRequestAnswer(notification.type)),
+        switchMap(() => this.notifications.list().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((notifications) => this.state.set({ status: 'loaded', notifications }));
   }
 
   protected load(): void {

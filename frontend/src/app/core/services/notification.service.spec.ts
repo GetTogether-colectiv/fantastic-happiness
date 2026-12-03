@@ -39,6 +39,50 @@ describe('NotificationService', () => {
     expect(service.badgeCount()).toBe(2);
   });
 
+  it('announces a live notification and shows it as a toast', () => {
+    loadOnStart([notification(1)]);
+    const received = vi.fn();
+    service.received$.subscribe(received);
+    const live = { type: 'NEW_EVENT' as const, payload: notification(2).payload };
+
+    service.receive(live);
+    http.expectOne('/api/notifications?unreadOnly=true').flush([notification(2), notification(1)]);
+
+    expect(received).toHaveBeenCalledWith(live);
+    expect(service.toasts().map((toast) => toast.id)).toEqual([1, 2]);
+    expect(service.unreadCount()).toBe(2);
+  });
+
+  it.each(['FRIEND_REQUEST_ACCEPTED', 'FRIEND_REQUEST_DECLINED'] as const)(
+    'announces %s without reloading notifications',
+    (type) => {
+      const received = vi.fn();
+      service.received$.subscribe(received);
+      const answer = { type, payload: { addresseeId: 3 } };
+
+      service.receive(answer);
+
+      expect(received).toHaveBeenCalledWith(answer);
+      http.expectNone('/api/notifications?unreadOnly=true');
+    },
+  );
+
+  it('removes the toast of a cancelled friend request and refreshes the count', () => {
+    const request: AppNotification = {
+      ...notification(2),
+      type: 'FRIEND_REQUEST',
+      payload: { requestId: 40, requesterId: 3, requesterName: 'Bogdan' },
+    };
+    loadOnStart([notification(1), request]);
+
+    service.receive({ type: 'FRIEND_REQUEST_CANCELLED', payload: { requestId: 40, requesterId: 3 } });
+    http.expectOne('/api/notifications/unread-count').flush({ count: 1 });
+
+    expect(service.toasts().map((toast) => toast.id)).toEqual([1]);
+    expect(service.unreadCount()).toBe(1);
+    http.expectNone('/api/notifications?unreadOnly=true');
+  });
+
   it('marks a toast as read when it closes', () => {
     loadOnStart([notification(1), notification(2)]);
 

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AppNotification } from '../../core/models/notification.model';
+import { NotificationService } from '../../core/services/notification.service';
 import { NotificationsPageComponent } from './notifications-page.component';
 
 const UNREAD: AppNotification = {
@@ -48,6 +49,31 @@ describe('NotificationsPageComponent', () => {
     ]);
     expect(items[0].classList).toContain('unread');
     expect(items[1].classList).not.toContain('unread');
+  });
+
+  it('shows a new notification as soon as it arrives', () => {
+    const fixture = open([READ]);
+
+    TestBed.inject(NotificationService).receive({ type: UNREAD.type, payload: UNREAD.payload });
+    http.expectOne('/api/notifications?unreadOnly=true').flush([UNREAD]);
+    http.expectOne('/api/notifications').flush([UNREAD, READ]);
+    fixture.detectChanges();
+
+    const texts = Array.from(fixture.nativeElement.querySelectorAll('.item .text')).map(
+      (text) => (text as HTMLElement).textContent,
+    );
+    expect(texts).toEqual(['Ana Pop wants to be your friend', 'New Music event: Jazz Night']);
+  });
+
+  it('ignores friend request answers, which are not stored notifications', () => {
+    open([READ]);
+
+    TestBed.inject(NotificationService).receive({
+      type: 'FRIEND_REQUEST_DECLINED',
+      payload: { requestId: 1, addresseeId: 3 },
+    });
+
+    http.expectNone('/api/notifications');
   });
 
   it('marks everything as read from the button at the top', () => {

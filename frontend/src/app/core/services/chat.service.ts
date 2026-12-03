@@ -2,14 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, effect, inject } from '@angular/core';
 import { RxStomp } from '@stomp/rx-stomp';
 import { Observable, map, merge, tap } from 'rxjs';
-import { API_BASE_URL, AUTHORIZATION_HEADER, bearerToken } from '../api.config';
+import { API_BASE_URL, AUTHORIZATION_HEADER, bearerToken, websocketUrl } from '../api.config';
 import { AuthResponse } from '../models/auth.model';
 import { ChatMessage } from '../models/chat.model';
 import { AuthService } from './auth.service';
 
 export const HISTORY_PAGE_SIZE = 30;
 const RECONNECT_DELAY_MS = 3000;
-const WEBSOCKET_PATH = `${API_BASE_URL}/ws`;
 const ERROR_QUEUE = '/user/queue/errors';
 
 @Injectable({ providedIn: 'root' })
@@ -39,9 +38,8 @@ export class ChatService {
       this.clientSession = session;
     }
 
-    const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
     this.rxStomp.configure({
-      brokerURL: `${protocol}://${location.host}${WEBSOCKET_PATH}`,
+      brokerURL: websocketUrl(),
       beforeConnect: async (client) => {
         if (this.auth.session() !== session || !this.auth.isLoggedIn()) {
           await client.deactivate({ force: true });

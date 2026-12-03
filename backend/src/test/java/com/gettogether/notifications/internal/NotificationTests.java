@@ -5,6 +5,10 @@ import com.gettogether.TestcontainersConfiguration;
 import com.gettogether.events.EventCreated;
 import com.gettogether.posts.PostCreated;
 import com.gettogether.posts.PostsApi;
+import com.gettogether.shared.UserQueues;
+import com.gettogether.social.FriendRequestAccepted;
+import com.gettogether.social.FriendRequestCancelled;
+import com.gettogether.social.FriendRequestDeclined;
 import com.gettogether.social.FriendRequestSent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.scheduling.config.CronTask;
@@ -32,7 +37,13 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -62,6 +73,8 @@ class NotificationTests {
     private ApplicationContext context;
     @MockitoSpyBean
     private PostsApi postsApi;
+    @MockitoSpyBean
+    private SimpMessagingTemplate messagingTemplate;
 
     private long organizer;
     private long techFan;
@@ -129,6 +142,61 @@ class NotificationTests {
         String name = jdbc.queryForObject(
                 "SELECT payload ->> 'requesterName' FROM notifications WHERE user_id = ?", String.class, otherUser);
         assertThat(name).isEqualTo("organizer");
+    }
+
+    @Test
+    void friendRequestIsPushedLiveToTheAddressee() {
+        transactions.executeWithoutResult(status ->
+                publisher.publishEvent(new FriendRequestSent(78L, organizer, otherUser)));
+
+        verify(messagingTemplate, timeout(TIMEOUT.toMillis())).convertAndSendToUser(
+                eq(Long.toString(otherUser)), eq(UserQueues.NOTIFICATIONS), argThat((LiveNotification live) ->
+                        NotificationType.FRIEND_REQUEST.name().equals(live.type())
+                                && Long.valueOf(organizer).equals(live.payload().get("requesterId"))));
+        verify(messagingTemplate, never()).convertAndSendToUser(
+                eq(Long.toString(organizer)), eq(UserQueues.NOTIFICATIONS), any(Object.class));
+    }
+
+    @Test
+    void cancelledFriendRequestRemovesItsNotificationAndIsPushedLiveToTheAddressee() {
+        insert(otherUser, "FRIEND_REQUEST", "{\"requestId\": 81, \"requesterId\": " + organizer + "}", "now()");
+        insert(otherUser, "FRIEND_REQUEST", "{\"requestId\": 82, \"requesterId\": " + techFan + "}", "now()");
+
+        transactions.executeWithoutResult(status ->
+                publisher.publishEvent(new FriendRequestCancelled(81L, organizer, otherUser)));
+
+        verify(messagingTemplate, timeout(TIMEOUT.toMillis())).convertAndSendToUser(
+                eq(Long.toString(otherUser)), eq(UserQueues.NOTIFICATIONS), argThat((LiveNotification live) ->
+                        LiveNotification.FRIEND_REQUEST_CANCELLED.equals(live.type())
+                                && Long.valueOf(organizer).equals(live.payload().get("requesterId"))));
+        assertThat(jdbc.queryForList("SELECT payload ->> 'requestId' FROM notifications WHERE user_id = ?",
+                String.class, otherUser)).containsExactly("82");
+    }
+
+    @Test
+    void acceptedFriendRequestIsPushedLiveToTheRequesterWithoutStoringANotification() {
+        transactions.executeWithoutResult(status ->
+                publisher.publishEvent(new FriendRequestAccepted(80L, organizer, otherUser)));
+
+        verify(messagingTemplate, timeout(TIMEOUT.toMillis())).convertAndSendToUser(
+                eq(Long.toString(organizer)), eq(UserQueues.NOTIFICATIONS), argThat((LiveNotification live) ->
+                        LiveNotification.FRIEND_REQUEST_ACCEPTED.equals(live.type())
+                                && Long.valueOf(otherUser).equals(live.payload().get("addresseeId"))));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?", Long.class,
+                organizer)).isZero();
+    }
+
+    @Test
+    void declinedFriendRequestIsPushedLiveToTheRequesterWithoutStoringANotification() {
+        transactions.executeWithoutResult(status ->
+                publisher.publishEvent(new FriendRequestDeclined(79L, organizer, otherUser)));
+
+        verify(messagingTemplate, timeout(TIMEOUT.toMillis())).convertAndSendToUser(
+                eq(Long.toString(organizer)), eq(UserQueues.NOTIFICATIONS), argThat((LiveNotification live) ->
+                        LiveNotification.FRIEND_REQUEST_DECLINED.equals(live.type())
+                                && Long.valueOf(otherUser).equals(live.payload().get("addresseeId"))));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?", Long.class,
+                organizer)).isZero();
     }
 
     @Test

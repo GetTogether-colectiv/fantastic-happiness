@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { LiveNotificationsService } from '../../../core/services/live-notifications.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UsersService } from '../../../core/services/users.service';
 import { AvatarComponent } from '../avatar/avatar.component';
@@ -28,6 +29,7 @@ export class AppShellComponent {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UsersService);
   private readonly notifications = inject(NotificationService);
+  private readonly liveNotifications = inject(LiveNotificationsService);
 
   protected readonly showNavigation = toSignal(
     this.router.events.pipe(
@@ -50,9 +52,19 @@ export class AppShellComponent {
       onCleanup(() => request.unsubscribe());
     });
 
-    effect(() => {
-      const signedIn = this.auth.session() !== null;
-      untracked(() => (signedIn ? this.notifications.loadOnStart() : this.notifications.reset()));
+    effect((onCleanup) => {
+      const session = this.auth.session();
+      untracked(() => {
+        if (!session) {
+          this.notifications.reset();
+          return;
+        }
+        this.notifications.loadOnStart();
+        const live = this.liveNotifications
+          .watch(session)
+          .subscribe((notification) => this.notifications.receive(notification));
+        onCleanup(() => live.unsubscribe());
+      });
     });
   }
 
