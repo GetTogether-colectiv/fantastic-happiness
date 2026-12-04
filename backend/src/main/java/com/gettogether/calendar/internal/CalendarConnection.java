@@ -68,4 +68,17 @@ class CalendarConnection {
     Instant getConnectedAt() {
         return connectedAt;
     }
+
+    void refreshCredentials(String newAccessToken, String newRefreshToken, Instant newExpiresAt) {
+        accessToken = newAccessToken;
+        if (newRefreshToken != null) {
+            refreshToken = newRefreshToken;
+        }
+        expiresAt = newExpiresAt;
+    }
+
+    boolean hasSameCredentials(CalendarConnection other) {
+        return accessToken.equals(other.accessToken) && refreshToken.equals(other.refreshToken)
+                && expiresAt.equals(other.expiresAt);
+    }
 }

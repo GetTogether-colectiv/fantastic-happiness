@@ -11,20 +11,26 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.TransactionException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.WebUtils;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.CALLBACK;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.PERSISTENCE;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.availability;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.record;
 
 @RestController
@@ -40,16 +46,21 @@ class CalendarConnectionController {
     private final GoogleOAuthProperties properties;
     private final CalendarOAuthState states;
     private final GoogleCalendarClient google;
+    private final CalendarCredentials credentials;
+    private final CalendarBusySlots busySlots;
 
     CalendarConnectionController(CurrentUserProvider currentUser, UsersApi users,
                                  CalendarConnectionRepository connections, GoogleOAuthProperties properties,
-                                 CalendarOAuthState states, GoogleCalendarClient google) {
+                                 CalendarOAuthState states, GoogleCalendarClient google,
+                                 CalendarCredentials credentials, CalendarBusySlots busySlots) {
         this.currentUser = currentUser;
         this.users = users;
         this.connections = connections;
         this.properties = properties;
         this.states = states;
         this.google = google;
+        this.credentials = credentials;
+        this.busySlots = busySlots;
     }
 
     @GetMapping("/connect-url")
@@ -110,13 +121,11 @@ class CalendarConnectionController {
             record(CALLBACK, USER_LOOKUP_FAILED);
             return false;
         }
-        Optional<CalendarConnection> connection = google.exchange(userId, code);
-        if (connection.isEmpty()) {
-            return false;
-        }
         try {
-            connections.save(connection.get());
-        } catch (DataAccessException exception) {
+            if (!credentials.connect(userId, code)) {
+                return false;
+            }
+        } catch (DataAccessException | TransactionException exception) {
             record(PERSISTENCE, CONNECTION_SAVE_FAILED);
             return false;
         }
@@ -134,8 +143,25 @@ class CalendarConnectionController {
 
     @DeleteMapping("/connection")
     ResponseEntity<Void> disconnect() {
-        connections.deleteById(currentUser.currentUserId());
+        credentials.disconnect(currentUser.currentUserId());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/busy-slots")
+    ResponseEntity<List<BusySlot>> busySlots(@RequestParam Instant from, @RequestParam Instant to) {
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(busySlots.find(currentUser.currentUserId(), from, to));
+        } catch (DataAccessException | TransactionException exception) {
+            availability(PERSISTENCE, STORAGE_FAILED);
+            throw CalendarRequestException.storageFailure();
+        }
+    }
+
+    @ExceptionHandler(CalendarRequestException.class)
+    ResponseEntity<ErrorResponse> calendarRequestFailed(CalendarRequestException exception) {
+        return ResponseEntity.status(exception.status()).cacheControl(CacheControl.noStore())
+                .body(new ErrorResponse(exception.status().value(), exception.getMessage()));
     }
 
     private String browserCookie(HttpServletRequest request, String value, Duration maxAge) {

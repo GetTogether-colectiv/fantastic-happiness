@@ -18,14 +18,21 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.FREEBUSY;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.REFRESH;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.TOKEN;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.USERINFO;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.availability;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.availabilityHttpError;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.record;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.recordHttpError;
 
@@ -37,6 +44,7 @@ class GoogleCalendarClient {
     private static final String AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+    private static final String FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
 
     private final GoogleOAuthProperties properties;
     private final RestClient restClient;
@@ -114,6 +122,125 @@ class GoogleCalendarClient {
         }
         return Optional.of(new CalendarConnection(userId, email, tokens.accessToken(), tokens.refreshToken(),
                 expiresAt));
+    }
+
+    void refresh(CalendarConnection connection) {
+        var form = new LinkedMultiValueMap<String, String>() {
+            @Override
+            public String toString() {
+                return "Google token refresh form";
+            }
+        };
+        form.add("grant_type", "refresh_token");
+        form.add("client_id", properties.getClientId());
+        form.add("client_secret", properties.getClientSecret());
+        form.add("refresh_token", connection.getRefreshToken());
+        TokenResponse tokens = readAvailabilityResponse(REFRESH, TokenResponse.class,
+                () -> restClient.post().uri(TOKEN_URL)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(form));
+        if (!StringUtils.hasText(tokens.accessToken())) {
+            availability(REFRESH, MISSING_ACCESS_TOKEN);
+            throw CalendarRequestException.upstreamFailure();
+        }
+        if (tokens.expiresIn() == null || tokens.expiresIn() <= 0) {
+            availability(REFRESH, INVALID_EXPIRY);
+            throw CalendarRequestException.upstreamFailure();
+        }
+        if (tokens.refreshToken() != null && !StringUtils.hasText(tokens.refreshToken())) {
+            availability(REFRESH, MISSING_REFRESH_TOKEN);
+            throw CalendarRequestException.upstreamFailure();
+        }
+        connection.refreshCredentials(tokens.accessToken(), tokens.refreshToken(),
+                Instant.now().plusSeconds(tokens.expiresIn()));
+    }
+
+    List<BusySlot> freeBusy(String accessToken, Instant from, Instant to) {
+        Map<String, Object> request = Map.of("timeMin", from.toString(), "timeMax", to.toString(),
+                "items", List.of(Map.of("id", "primary")));
+        FreeBusyResponse response = readAvailabilityResponse(FREEBUSY, FreeBusyResponse.class,
+                () -> restClient.post().uri(FREEBUSY_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .headers(headers -> headers.setBearerAuth(accessToken))
+                        .body(request));
+        if (response.calendars() == null || response.calendars().size() != 1) {
+            availability(FREEBUSY, INVALID_RESPONSE);
+            throw CalendarRequestException.upstreamFailure();
+        }
+        // Google can return the calendar's actual ID as the key for the primary alias.
+        CalendarAvailability calendar = response.calendars().values().iterator().next();
+        if (calendar != null && calendar.errors() != null && !calendar.errors().isEmpty()) {
+            availability(FREEBUSY, CALENDAR_ERROR);
+            throw CalendarRequestException.upstreamFailure();
+        }
+        if (calendar == null || calendar.busy() == null) {
+            availability(FREEBUSY, INVALID_RESPONSE);
+            throw CalendarRequestException.upstreamFailure();
+        }
+
+        List<BusySlot> busy = new ArrayList<>();
+        for (BusySlot slot : calendar.busy()) {
+            if (slot == null || slot.start() == null || slot.end() == null || !slot.start().isBefore(slot.end())
+                    || !slot.end().isAfter(from) || !slot.start().isBefore(to)) {
+                availability(FREEBUSY, INVALID_RESPONSE);
+                throw CalendarRequestException.upstreamFailure();
+            }
+            Instant start = slot.start().isBefore(from) ? from : slot.start();
+            Instant end = slot.end().isAfter(to) ? to : slot.end();
+            busy.add(new BusySlot(start, end));
+        }
+        busy.sort(Comparator.comparing(BusySlot::start).thenComparing(BusySlot::end));
+        return busy;
+    }
+
+    private <T> T readAvailabilityResponse(Stage stage, Class<T> bodyType,
+                                           Supplier<RestClient.RequestHeadersSpec<?>> request) {
+        try {
+            return request.get().exchange((ignored, response) -> {
+                int status = response.getStatusCode().value();
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    availabilityHttpError(stage, status);
+                    if (stage == FREEBUSY && status == 401) {
+                        throw new AccessTokenRejectedException();
+                    }
+                    if (stage == REFRESH && status == 400) {
+                        RefreshError error = response.bodyTo(RefreshError.class);
+                        if (error != null && "invalid_grant".equals(error.error())) {
+                            throw new InvalidGrantException();
+                        }
+                    }
+                    throw CalendarRequestException.upstreamFailure();
+                }
+                T body = response.bodyTo(bodyType);
+                if (body == null) {
+                    availability(stage, EMPTY_RESPONSE);
+                    throw CalendarRequestException.upstreamFailure();
+                }
+                return body;
+            });
+        } catch (ResourceAccessException exception) {
+            availability(stage, TRANSPORT_ERROR);
+        } catch (RestClientException exception) {
+            availability(stage, INVALID_RESPONSE);
+        } catch (IllegalArgumentException exception) {
+            availability(stage, INVALID_REQUEST);
+        }
+        throw CalendarRequestException.upstreamFailure();
+    }
+
+    static final class AccessTokenRejectedException extends RuntimeException {
+    }
+
+    static final class InvalidGrantException extends RuntimeException {
+    }
+
+    private record RefreshError(String error) {
+    }
+
+    private record FreeBusyResponse(Map<String, CalendarAvailability> calendars) {
+    }
+
+    private record CalendarAvailability(List<BusySlot> busy, List<?> errors) {
     }
 
     private <T> Optional<T> readResponse(Stage stage, Class<T> bodyType,

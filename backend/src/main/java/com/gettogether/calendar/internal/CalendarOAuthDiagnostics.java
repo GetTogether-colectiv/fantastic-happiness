@@ -8,7 +8,7 @@ final class CalendarOAuthDiagnostics {
     private static final Logger LOG = LoggerFactory.getLogger("com.gettogether.calendar.oauth");
 
     enum Stage {
-        CALLBACK, STATE, TOKEN, USERINFO, PERSISTENCE
+        CALLBACK, STATE, TOKEN, USERINFO, PERSISTENCE, REFRESH, FREEBUSY
     }
 
     enum Reason {
@@ -17,7 +17,7 @@ final class CalendarOAuthDiagnostics {
         CREDENTIALS_UNAVAILABLE, USER_LOOKUP_FAILED, USER_NOT_FOUND, TRANSPORT_ERROR, INVALID_REQUEST,
         INVALID_RESPONSE, EMPTY_RESPONSE,
         MISSING_ACCESS_TOKEN, MISSING_REFRESH_TOKEN, INVALID_EXPIRY, REQUIRED_SCOPE_MISSING,
-        MISSING_EMAIL, INVALID_EMAIL, CONNECTION_SAVE_FAILED, CONNECTED
+        MISSING_EMAIL, INVALID_EMAIL, CONNECTION_SAVE_FAILED, CONNECTED, CALENDAR_ERROR, STORAGE_FAILED
     }
 
     private CalendarOAuthDiagnostics() {
@@ -29,5 +29,13 @@ final class CalendarOAuthDiagnostics {
 
     static void recordHttpError(Stage stage, int status) {
         LOG.debug("Calendar OAuth callback stage={} reason=HTTP_ERROR status={}", stage, status);
+    }
+
+    static void availability(Stage stage, Reason reason) {
+        LOG.debug("Calendar availability stage={} reason={}", stage, reason);
+    }
+
+    static void availabilityHttpError(Stage stage, int status) {
+        LOG.debug("Calendar availability stage={} reason=HTTP_ERROR status={}", stage, status);
     }
 }

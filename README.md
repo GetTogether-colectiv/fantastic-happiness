@@ -86,6 +86,12 @@ The configured Google Cloud scopes are:
 
 In External Testing mode, only accounts on the test-user list can authorize these scopes. Google allows up to 100 listed test users and displays a warning during consent. Authorization and any refresh token expire seven days after consent, so testers will need to authorize again. [Google OAuth audience documentation](https://support.google.com/cloud/answer/15549945?hl=en)
 
+### Calendar busy slots
+
+With a GetTogether bearer token, call `GET /api/calendar/busy-slots?from=2030-01-01T10:00:00Z&to=2030-01-01T16:00:00Z`. The time window includes `from` and excludes `to`. The response is a JSON array of `{ "start": "...", "end": "..." }` intervals from your connected Google primary calendar, sorted by start time and clipped to the window. An empty array indicates a successful lookup with no busy intervals.
+
+A missing or invalid range returns `400`. A disconnected calendar or expired Google authorization requiring reconnection returns `409`. Google API failures return `502`. If a token needs refreshing and the backend lacks Google credentials, the endpoint returns `503`.
+
 ## Modules
 
 Each feature is a Spring Modulith module: a direct sub-package of `com.gettogether` (`users`, `events`, `participation`, `chat`, `posts`, `social`, `notifications`, `recommendation`, `calendar`, `planner`, `recap`). `shared` holds what every module may use (exceptions, error handler, config).
