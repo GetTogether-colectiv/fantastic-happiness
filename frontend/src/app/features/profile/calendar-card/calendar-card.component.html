@@ -1,0 +1,69 @@
+<section class="calendar-card" aria-labelledby="google-calendar-title">
+  <div class="heading">
+    <mat-icon aria-hidden="true">event</mat-icon>
+    <h2 id="google-calendar-title">Google Calendar</h2>
+  </div>
+  <p class="description">
+    GetTogether only checks when you're busy or free. Event titles, descriptions, and guest lists
+    stay private.
+  </p>
+
+  @if (loading()) {
+    <p class="status" role="status">Checking calendar connection…</p>
+  } @else if (loadFailed()) {
+    <div class="connection-row">
+      <p class="error" role="alert">Could not check your calendar connection.</p>
+      <button type="button" class="retry" (click)="retryStatus()">Try again</button>
+    </div>
+  } @else if (connection(); as current) {
+    <div class="connection-row">
+      <div class="connection-status" aria-live="polite">
+        <p class="status" [class.connected]="current.connected">
+          {{ current.connected ? 'Connected' : 'Not connected' }}
+        </p>
+        @if (current.connected && current.email) {
+          <p class="email">{{ current.email }}</p>
+        }
+      </div>
+      @if (current.connected) {
+        <button
+          type="button"
+          class="disconnect"
+          aria-haspopup="dialog"
+          [disabled]="action() !== null"
+          (click)="confirmDisconnect()"
+        >
+          {{ action() === 'disconnecting' ? 'Disconnecting…' : 'Disconnect' }}
+        </button>
+      } @else {
+        <button type="button" class="connect" [disabled]="action() !== null" (click)="connect()">
+          {{ action() === 'connecting' ? 'Opening Google…' : 'Connect Google Calendar' }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (oauthFeedback(); as feedback) {
+    <p
+      class="feedback"
+      [class.error]="!feedback.success"
+      [attr.role]="feedback.success ? 'status' : 'alert'"
+    >
+      {{ feedback.message }}
+    </p>
+  }
+  @if (actionError()) {
+    <p class="feedback error" role="alert">{{ actionError() }}</p>
+  }
+</section>
+
+<ng-template #disconnectConfirmation>
+  <h2 mat-dialog-title id="disconnect-calendar-title">Disconnect Google Calendar?</h2>
+  <mat-dialog-content id="disconnect-calendar-message">
+    GetTogether will stop checking your availability from this calendar.
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" class="cancel-disconnect" [mat-dialog-close]="false">Cancel</button>
+    <button type="button" class="disconnect" [mat-dialog-close]="true">Disconnect</button>
+  </mat-dialog-actions>
+</ng-template>
