@@ -35,6 +35,10 @@ app:
     secret: ${APP_JWT_SECRET}
   uploads:
     dir: ./uploads
+  google:
+    client-id: "${GOOGLE_CLIENT_ID:}"
+    client-secret: "${GOOGLE_CLIENT_SECRET:}"
+    redirect-uri: "${GOOGLE_REDIRECT_URI:http://localhost:${server.port}${server.servlet.context-path}/calendar/oauth/callback}"
 
 gettogether:
   cors:

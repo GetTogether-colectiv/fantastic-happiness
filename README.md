@@ -67,6 +67,19 @@ API base URL: `http://localhost:8080/api`, Swagger UI: `http://localhost:8080/ap
 
 HTTP request examples live in `backend/http/` (IntelliJ HTTP Client). Select the `dev` environment and run the sign-in request in `users.http` first to set the Bearer token for protected requests.
 
+### Google Calendar OAuth configuration
+
+Google credentials are optional for backend startup. To configure Google Calendar OAuth, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the GetTogether Google Cloud web application OAuth client in the backend process environment before running `bootRun`. Use a private local IDE run configuration or a secret manager to supply the values. Keep both values out of source control, shared configuration, and logs.
+
+The local redirect URI defaults to `http://localhost:8080/api/calendar/oauth/callback` using the backend port and servlet context path. Set `GOOGLE_REDIRECT_URI` in the backend environment to override it. The resulting URI must exactly match an authorized redirect URI on the Google Cloud OAuth client.
+
+The configured Google Cloud scopes are:
+
+- `https://www.googleapis.com/auth/calendar.freebusy`
+- `https://www.googleapis.com/auth/userinfo.email`
+
+In External Testing mode, only accounts on the test-user list can authorize these scopes. Google allows up to 100 listed test users and displays a warning during consent. Authorization and any refresh token expire seven days after consent, so testers will need to authorize again. [Google OAuth audience documentation](https://support.google.com/cloud/answer/15549945?hl=en)
+
 ## Modules
 
 Each feature is a Spring Modulith module: a direct sub-package of `com.gettogether` (`users`, `events`, `participation`, `chat`, `posts`, `social`, `notifications`, `recommendation`, `calendar`, `planner`, `recap`). `shared` holds what every module may use (exceptions, error handler, config).
