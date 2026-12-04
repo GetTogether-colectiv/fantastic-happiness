@@ -6,3 +6,11 @@ CREATE TABLE calendar_connections (
     expires_at    TIMESTAMPTZ NOT NULL,
     connected_at  TIMESTAMPTZ DEFAULT now()
 );
+
+CREATE TABLE calendar_oauth_states (
+    id               UUID PRIMARY KEY,
+    browser_verifier UUID NOT NULL,
+    expires_at       TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX idx_calendar_oauth_states_expiry ON calendar_oauth_states (expires_at);

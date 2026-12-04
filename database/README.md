@@ -13,3 +13,9 @@ For an existing volume, apply the calendar connections migration from the reposi
 ```bash
 docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U gettogether -d gettogether < database/migrations/027_add_calendar_connections.sql
 ```
+
+Apply the pending OAuth state migration to an existing volume before using the Calendar OAuth endpoints. If the calendar connections migration is already applied, only the new state migration is needed. It can be rerun and preserves existing rows.
+
+```bash
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U gettogether -d gettogether < database/migrations/027_add_calendar_oauth_states.sql
+```

@@ -73,6 +73,12 @@ Google credentials are optional for backend startup. To configure Google Calenda
 
 The local redirect URI defaults to `http://localhost:8080/api/calendar/oauth/callback` using the backend port and servlet context path. Set `GOOGLE_REDIRECT_URI` in the backend environment to override it. The resulting URI must exactly match an authorized redirect URI on the Google Cloud OAuth client.
 
+After Google returns to the callback, the backend redirects to `/profile` on `http://localhost:4200`. Set `GOOGLE_FRONTEND_ORIGIN` for a deployment with a different frontend origin. For local browser testing, use `localhost` for both frontend and backend so they share the OAuth cookie. Call the connect URL endpoint through the existing `/api` frontend proxy, or use a credentialed request from an allowed frontend origin when calling port `8080` directly.
+
+Configure access logs to omit the callback query string, which contains the authorization code and state. Keep OAuth request and response headers and bodies out of diagnostic logs.
+
+To diagnose a callback failure, start the backend with `LOGGING_LEVEL_COM_GETTOGETHER_CALENDAR_OAUTH=DEBUG` and start a fresh consent attempt. Look for a `Calendar OAuth callback` line with a stage and reason code. An HTTP rejection also includes Google's numeric status. `STATE_NOT_CONSUMED` means the state record was missing, expired, already used, or paired with a different browser. Remove the setting after testing.
+
 The configured Google Cloud scopes are:
 
 - `https://www.googleapis.com/auth/calendar.freebusy`

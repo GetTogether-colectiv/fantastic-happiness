@@ -9,6 +9,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,5 +39,21 @@ class CalendarConnectionMigrationTests {
 
         assertThat(jdbc.queryForList("SELECT * FROM calendar_connections")).containsExactly(connection);
         assertThat(jdbc.queryForList("SELECT id FROM users", Long.class)).containsExactly(1L);
+    }
+
+    @Test
+    void installsPendingStateTableAndPreservesItsRowsOnRerun() throws Exception {
+        var jdbc = new JdbcTemplate(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        String migration = Files.readString(Path.of("../database/migrations/027_add_calendar_oauth_states.sql"));
+        jdbc.execute(migration);
+        UUID id = UUID.randomUUID();
+        UUID verifier = UUID.randomUUID();
+        jdbc.update("INSERT INTO calendar_oauth_states VALUES (?, ?, now() + interval '5 minutes')", id, verifier);
+
+        jdbc.execute(migration);
+
+        assertThat(jdbc.queryForObject("SELECT browser_verifier FROM calendar_oauth_states WHERE id = ?",
+                UUID.class, id)).isEqualTo(verifier);
     }
 }

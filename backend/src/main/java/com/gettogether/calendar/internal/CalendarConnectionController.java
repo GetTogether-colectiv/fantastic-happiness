@@ -1,0 +1,161 @@
+package com.gettogether.calendar.internal;
+
+import com.gettogether.shared.ErrorResponse;
+import com.gettogether.users.CurrentUserProvider;
+import com.gettogether.users.UsersApi;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.WebUtils;
+
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.CALLBACK;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.PERSISTENCE;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.record;
+
+@RestController
+@RequestMapping("/calendar")
+class CalendarConnectionController {
+
+    private static final String CALLBACK_PATH = "/oauth/callback";
+    private static final String BROWSER_COOKIE = "calendar_oauth_browser";
+
+    private final CurrentUserProvider currentUser;
+    private final UsersApi users;
+    private final CalendarConnectionRepository connections;
+    private final GoogleOAuthProperties properties;
+    private final CalendarOAuthState states;
+    private final GoogleCalendarClient google;
+
+    CalendarConnectionController(CurrentUserProvider currentUser, UsersApi users,
+                                 CalendarConnectionRepository connections, GoogleOAuthProperties properties,
+                                 CalendarOAuthState states, GoogleCalendarClient google) {
+        this.currentUser = currentUser;
+        this.users = users;
+        this.connections = connections;
+        this.properties = properties;
+        this.states = states;
+        this.google = google;
+    }
+
+    @GetMapping("/connect-url")
+    ResponseEntity<?> connectUrl(HttpServletRequest request) {
+        if (!properties.isConfigured()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .cacheControl(CacheControl.noStore())
+                    .body(new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE.value(), "Google Calendar is unavailable"));
+        }
+
+        UUID verifier = UUID.randomUUID();
+        String state = states.issue(currentUser.currentUserId(), verifier);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.SET_COOKIE, browserCookie(request, verifier.toString(), CalendarOAuthState.LIFETIME))
+                .body(new ConnectUrl(google.authorizationUrl(state).toString()));
+    }
+
+    @GetMapping(CALLBACK_PATH)
+    ResponseEntity<Void> callback(HttpServletRequest request) {
+        Cookie verifier = WebUtils.getCookie(request, BROWSER_COOKIE);
+        Optional<Long> user = states.consume(request.getParameter("state"),
+                verifier == null ? null : verifier.getValue());
+        boolean connected = user.isPresent() && completeConnection(user.get(), request);
+
+        String path = connected ? "/profile?calendar=connected" : "/profile?calendar=error";
+        var response = ResponseEntity.status(HttpStatus.FOUND)
+                .location(properties.getFrontendOrigin().resolve(path))
+                .cacheControl(CacheControl.noStore())
+                .header("Referrer-Policy", "no-referrer");
+        if (user.isPresent()) {
+            response.header(HttpHeaders.SET_COOKIE, browserCookie(request, "", Duration.ZERO));
+        }
+        return response.build();
+    }
+
+    private boolean completeConnection(long userId, HttpServletRequest request) {
+        String error = request.getParameter("error");
+        if (error != null) {
+            record(CALLBACK, "access_denied".equals(error) ? CONSENT_DENIED : PROVIDER_CALLBACK_ERROR);
+            return false;
+        }
+        String code = request.getParameter("code");
+        if (!StringUtils.hasText(code)) {
+            record(CALLBACK, MISSING_CODE);
+            return false;
+        }
+        if (!properties.isConfigured()) {
+            record(CALLBACK, CREDENTIALS_UNAVAILABLE);
+            return false;
+        }
+        try {
+            if (!users.exists(userId)) {
+                record(CALLBACK, USER_NOT_FOUND);
+                return false;
+            }
+        } catch (DataAccessException exception) {
+            record(CALLBACK, USER_LOOKUP_FAILED);
+            return false;
+        }
+        Optional<CalendarConnection> connection = google.exchange(userId, code);
+        if (connection.isEmpty()) {
+            return false;
+        }
+        try {
+            connections.save(connection.get());
+        } catch (DataAccessException exception) {
+            record(PERSISTENCE, CONNECTION_SAVE_FAILED);
+            return false;
+        }
+        record(PERSISTENCE, CONNECTED);
+        return true;
+    }
+
+    @GetMapping("/status")
+    ResponseEntity<ConnectionStatus> status() {
+        ConnectionStatus status = connections.findById(currentUser.currentUserId())
+                .map(connection -> new ConnectionStatus(true, connection.getGoogleEmail()))
+                .orElseGet(() -> new ConnectionStatus(false, null));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(status);
+    }
+
+    @DeleteMapping("/connection")
+    ResponseEntity<Void> disconnect() {
+        connections.deleteById(currentUser.currentUserId());
+        return ResponseEntity.noContent().build();
+    }
+
+    private String browserCookie(HttpServletRequest request, String value, Duration maxAge) {
+        return ResponseCookie.from(BROWSER_COOKIE, value)
+                .httpOnly(true)
+                .secure("https".equalsIgnoreCase(properties.getRedirectUri().getScheme()))
+                .sameSite("Lax")
+                .path(request.getContextPath() + "/calendar" + CALLBACK_PATH)
+                .maxAge(maxAge)
+                .build().toString();
+    }
+
+    private record ConnectUrl(String url) {
+
+        @Override
+        public String toString() {
+            return "ConnectUrl";
+        }
+    }
+
+    private record ConnectionStatus(boolean connected, String email) {
+    }
+}

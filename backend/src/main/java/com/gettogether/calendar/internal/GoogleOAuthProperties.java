@@ -12,6 +12,7 @@ class GoogleOAuthProperties {
     private String clientId;
     private String clientSecret;
     private URI redirectUri;
+    private URI frontendOrigin;
 
     public String getClientId() {
         return clientId;
@@ -35,5 +36,17 @@ class GoogleOAuthProperties {
 
     public void setRedirectUri(URI redirectUri) {
         this.redirectUri = redirectUri;
+    }
+
+    public URI getFrontendOrigin() {
+        return frontendOrigin;
+    }
+
+    public void setFrontendOrigin(URI frontendOrigin) {
+        this.frontendOrigin = frontendOrigin;
+    }
+
+    boolean isConfigured() {
+        return clientId != null && !clientId.isBlank() && clientSecret != null && !clientSecret.isBlank();
     }
 }

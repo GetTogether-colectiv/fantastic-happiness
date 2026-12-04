@@ -16,6 +16,10 @@ class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/calendar/connect-url")
+                .allowedOrigins(allowedOrigins)
+                .allowedMethods("GET")
+                .allowCredentials(true);
         registry.addMapping("/**")
                 .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
