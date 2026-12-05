@@ -33,7 +33,8 @@ import { CountyProperties } from './region-locator';
 
 const ROMANIA_CENTER: L.LatLngTuple = [45.94, 24.97];
 const COUNTRY_ZOOM = 6;
-const NEUTRAL_LEGEND_COLOR = '#325e6a';
+// Used in an HTML style binding, so a CSS variable works here (unlike in Leaflet's SVG attributes).
+const NEUTRAL_LEGEND_COLOR = 'var(--primary-color)';
 const COUNTIES_ATTRIBUTION =
   'Counties: <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0)';
 

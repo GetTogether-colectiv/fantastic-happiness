@@ -74,14 +74,20 @@ export class RegionLocator {
   }
 }
 
-function boundingBox(feature: CountyFeature): BBox {
-  const rings: Position[][] =
-    feature.geometry.type === 'Polygon' ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+/** Every ring (outer boundary and holes) of the county's polygons. */
+export function ringsOf(feature: CountyFeature): Position[][] {
+  return feature.geometry.type === 'Polygon'
+    ? feature.geometry.coordinates
+    : feature.geometry.coordinates.flat();
+}
+
+/** [minLongitude, minLatitude, maxLongitude, maxLatitude] of the given counties. */
+export function boundingBox(...features: CountyFeature[]): BBox {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const ring of rings) {
+  for (const ring of features.flatMap(ringsOf)) {
     for (const [x, y] of ring) {
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);

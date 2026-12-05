@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import type { Position } from 'geojson';
 import { COUNTY_COUNT, countyStyle, summarize } from '../../coverage/coverage-style';
 import { Coverage, CoverageService } from '../../coverage/coverage.service';
-import { CountyFeature } from '../../coverage/region-locator';
+import { CountyFeature, boundingBox, ringsOf } from '../../coverage/region-locator';
 
 interface LoadedCard {
   state: 'loaded';
@@ -81,15 +81,8 @@ function project([longitude, latitude]: Position): [number, number] {
   return [longitude * LONGITUDE_SCALE, -latitude];
 }
 
-function polygonsOf(feature: CountyFeature): Position[][][] {
-  return feature.geometry.type === 'Polygon'
-    ? [feature.geometry.coordinates]
-    : feature.geometry.coordinates;
-}
-
 function toSvgPath(feature: CountyFeature): string {
-  return polygonsOf(feature)
-    .flat()
+  return ringsOf(feature)
     .map(
       (ring) =>
         ring
@@ -102,18 +95,11 @@ function toSvgPath(feature: CountyFeature): string {
     .join('');
 }
 
+// The projection only scales and flips the axes, so the projected box comes straight from the geographic one.
 function viewBoxOf(features: CountyFeature[]): string {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const position of features.flatMap((feature) => polygonsOf(feature).flat(2))) {
-    const [x, y] = project(position);
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x);
-    maxY = Math.max(maxY, y);
-  }
+  const [west, south, east, north] = boundingBox(...features);
+  const [minX, minY] = project([west, north]);
+  const [maxX, maxY] = project([east, south]);
   const pad = PREVIEW_PADDING;
   return `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`;
 }
