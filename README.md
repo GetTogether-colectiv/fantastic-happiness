@@ -88,9 +88,17 @@ In External Testing mode, only accounts on the test-user list can authorize thes
 
 ### Calendar busy slots
 
-With a GetTogether bearer token, call `GET /api/calendar/busy-slots?from=2030-01-01T10:00:00Z&to=2030-01-01T16:00:00Z`. The time window includes `from` and excludes `to`. The response is a JSON array of `{ "start": "...", "end": "..." }` intervals from your connected Google primary calendar, sorted by start time and clipped to the window. An empty array indicates a successful lookup with no busy intervals.
+With a GetTogether bearer token, call `GET /api/calendar/busy?from=2030-01-01T10:00:00Z&to=2030-01-01T16:00:00Z`. The existing `/api/calendar/busy-slots` path also works. The time window includes `from` and excludes `to`. The response is a JSON array of `{ "start": "...", "end": "..." }` intervals from your connected Google primary calendar, sorted by start time and clipped to the window. An empty array indicates a successful lookup with no busy intervals.
 
-A missing or invalid range returns `400`. A disconnected calendar or expired Google authorization requiring reconnection returns `409`. Google API failures return `502`. If a token needs refreshing and the backend lacks Google credentials, the endpoint returns `503`.
+A missing or invalid range returns `400`. A disconnected calendar, a connection change during lookup, or Google authorization requiring reconnection returns `409`. Google API failures return `502`. If a token needs refreshing and the backend lacks Google credentials, the endpoint returns `503`.
+
+The backend refreshes on lookup when the access token has less than one minute remaining. It caches successful FreeBusy results per user, connection generation, and UTC day for 10 minutes. A disconnect, reconnect, or confirmed revocation discards the previous connection's cached availability. See the [database upgrade instructions](database/README.md) for existing volumes.
+
+#### Calendar module API for issue #28
+
+Inject `com.gettogether.calendar.CalendarService` and call `calendarService.busySlots(userId, from, to)` with a trusted GetTogether user ID and a pair of `Instant` bounds. The return type is `List<BusySlot>`. Each interval contains only an inclusive start and exclusive end. Two intervals overlap when `eventStart.isBefore(slot.end()) && slot.start().isBefore(eventEnd)`.
+
+Handle `CalendarAvailabilityException.reason()` separately from an empty list. `DISCONNECTED` and `RECONNECT_REQUIRED` indicate missing or expired authorization, `CONNECTION_CHANGED` allows a fresh lookup, and `GOOGLE_UNAVAILABLE`, `UPSTREAM_FAILURE`, and `STORAGE_FAILURE` mean availability could not be determined. The calling module owns its fallback behavior.
 
 ## Modules
 

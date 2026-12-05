@@ -1,6 +1,8 @@
 package com.gettogether.calendar.internal;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.gettogether.calendar.BusySlot;
+import com.gettogether.calendar.CalendarAvailabilityException;
 import com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import static com.gettogether.calendar.CalendarAvailabilityException.Reason.UPSTREAM_FAILURE;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.FREEBUSY;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.REFRESH;
@@ -48,10 +51,12 @@ class GoogleCalendarClient {
 
     private final GoogleOAuthProperties properties;
     private final RestClient restClient;
+    private final CalendarTime time;
 
-    GoogleCalendarClient(GoogleOAuthProperties properties, RestClient googleCalendarRestClient) {
+    GoogleCalendarClient(GoogleOAuthProperties properties, RestClient googleCalendarRestClient, CalendarTime time) {
         this.properties = properties;
         this.restClient = googleCalendarRestClient;
+        this.time = time;
     }
 
     URI authorizationUrl(String state) {
@@ -102,7 +107,7 @@ class GoogleCalendarClient {
             record(TOKEN, REQUIRED_SCOPE_MISSING);
             return Optional.empty();
         }
-        Instant expiresAt = Instant.now().plusSeconds(tokens.expiresIn());
+        Instant expiresAt = time.now().plusSeconds(tokens.expiresIn());
 
         Optional<EmailResponse> account = readResponse(USERINFO, EmailResponse.class,
                 () -> restClient.get().uri(USERINFO_URL)
@@ -141,18 +146,18 @@ class GoogleCalendarClient {
                         .body(form));
         if (!StringUtils.hasText(tokens.accessToken())) {
             availability(REFRESH, MISSING_ACCESS_TOKEN);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
         if (tokens.expiresIn() == null || tokens.expiresIn() <= 0) {
             availability(REFRESH, INVALID_EXPIRY);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
         if (tokens.refreshToken() != null && !StringUtils.hasText(tokens.refreshToken())) {
             availability(REFRESH, MISSING_REFRESH_TOKEN);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
         connection.refreshCredentials(tokens.accessToken(), tokens.refreshToken(),
-                Instant.now().plusSeconds(tokens.expiresIn()));
+                time.now().plusSeconds(tokens.expiresIn()));
     }
 
     List<BusySlot> freeBusy(String accessToken, Instant from, Instant to) {
@@ -165,17 +170,17 @@ class GoogleCalendarClient {
                         .body(request));
         if (response.calendars() == null || response.calendars().size() != 1) {
             availability(FREEBUSY, INVALID_RESPONSE);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
         // Google can return the calendar's actual ID as the key for the primary alias.
         CalendarAvailability calendar = response.calendars().values().iterator().next();
         if (calendar != null && calendar.errors() != null && !calendar.errors().isEmpty()) {
             availability(FREEBUSY, CALENDAR_ERROR);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
         if (calendar == null || calendar.busy() == null) {
             availability(FREEBUSY, INVALID_RESPONSE);
-            throw CalendarRequestException.upstreamFailure();
+            throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
         }
 
         List<BusySlot> busy = new ArrayList<>();
@@ -183,7 +188,7 @@ class GoogleCalendarClient {
             if (slot == null || slot.start() == null || slot.end() == null || !slot.start().isBefore(slot.end())
                     || !slot.end().isAfter(from) || !slot.start().isBefore(to)) {
                 availability(FREEBUSY, INVALID_RESPONSE);
-                throw CalendarRequestException.upstreamFailure();
+                throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
             }
             Instant start = slot.start().isBefore(from) ? from : slot.start();
             Instant end = slot.end().isAfter(to) ? to : slot.end();
@@ -209,12 +214,12 @@ class GoogleCalendarClient {
                             throw new InvalidGrantException();
                         }
                     }
-                    throw CalendarRequestException.upstreamFailure();
+                    throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
                 }
                 T body = response.bodyTo(bodyType);
                 if (body == null) {
                     availability(stage, EMPTY_RESPONSE);
-                    throw CalendarRequestException.upstreamFailure();
+                    throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
                 }
                 return body;
             });
@@ -225,7 +230,7 @@ class GoogleCalendarClient {
         } catch (IllegalArgumentException exception) {
             availability(stage, INVALID_REQUEST);
         }
-        throw CalendarRequestException.upstreamFailure();
+        throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
     }
 
     static final class AccessTokenRejectedException extends RuntimeException {

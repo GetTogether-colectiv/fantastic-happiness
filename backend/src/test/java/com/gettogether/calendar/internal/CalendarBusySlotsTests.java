@@ -2,6 +2,10 @@ package com.gettogether.calendar.internal;
 
 import com.gettogether.TestJwtTokens;
 import com.gettogether.TestcontainersConfiguration;
+import com.gettogether.calendar.BusySlot;
+import com.gettogether.calendar.CalendarAvailabilityException;
+import com.gettogether.calendar.CalendarService;
+import com.gettogether.calendar.internal.CalendarBusySlotCache.ConnectionKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -22,6 +27,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -37,6 +45,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,11 +56,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CalendarBusySlotsTests {
 
     private static final String PATH = "/api/calendar/busy-slots";
+    private static final String PREVIEW_PATH = "/api/calendar/busy";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
     private static final String FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
     private static final String FROM = "2030-01-01T10:00:00Z";
     private static final String TO = "2030-01-01T16:00:00Z";
+    private static final String DAY_START = "2030-01-01T00:00:00Z";
+    private static final String NEXT_DAY = "2030-01-02T00:00:00Z";
+    private static final Instant NOW = Instant.parse("2030-01-01T06:00:00Z");
     private static final long USER = 1L;
     private static final long OTHER = 2L;
     private static final String ACCESS = "dummy-old-access";
@@ -67,16 +80,20 @@ class CalendarBusySlotsTests {
 
     @Autowired private CalendarConnectionRepository repository;
     @Autowired private CalendarCredentials credentials;
+    @Autowired private CalendarService calendar;
+    @Autowired private CalendarBusySlotCache cache;
     @Autowired private GoogleOAuthProperties properties;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
     @Autowired private MockRestServiceServer google;
     @Autowired private TestJwtTokens tokens;
+    @MockitoSpyBean private CalendarTime time;
 
     @BeforeEach
     void resetFixtures() {
         repository.deleteAll();
         google.reset();
+        doReturn(NOW).when(time).now();
     }
 
     @Test
@@ -135,7 +152,7 @@ class CalendarBusySlotsTests {
         CalendarConnection updated = repository.findById(USER).orElseThrow();
         assertThat(updated.getAccessToken()).isEqualTo(NEW_ACCESS);
         assertThat(updated.getRefreshToken()).isEqualTo(REFRESH);
-        assertThat(updated.getExpiresAt()).isAfter(Instant.now());
+        assertThat(updated.getExpiresAt()).isAfter(NOW);
         assertThat(updated.getGoogleEmail()).isEqualTo(old.getGoogleEmail());
         assertThat(updated.getConnectedAt()).isEqualTo(old.getConnectedAt());
         google.verify();
@@ -210,7 +227,7 @@ class CalendarBusySlotsTests {
             "{\"calendars\":{\"primary\":{\"busy\":[],\"errors\":[{\"reason\":\"internalError\"}]}}}",
             "{\"calendars\":{\"primary\":{\"busy\":[{\"start\":\"bad-time\",\"end\":\"2030-01-01T12:00:00Z\"}]}}}",
             "{\"calendars\":{\"primary\":{\"busy\":[{\"start\":\"2030-01-01T12:00:00Z\",\"end\":\"2030-01-01T11:00:00Z\"}]}}}",
-            "{\"calendars\":{\"primary\":{\"busy\":[{\"start\":\"2030-01-01T08:00:00Z\",\"end\":\"2030-01-01T09:00:00Z\"}]}}}"
+            "{\"calendars\":{\"primary\":{\"busy\":[{\"start\":\"2029-12-31T08:00:00Z\",\"end\":\"2029-12-31T09:00:00Z\"}]}}}"
     })
     void neverReturnsEmptySuccessForMalformedResponsesOrCalendarErrors(String body) throws Exception {
         save(USER, VALID);
@@ -273,7 +290,7 @@ class CalendarBusySlotsTests {
         }
         assertThat(repository.findById(USER)).isEmpty();
         assertThatThrownBy(() -> credentials.refresh(old, true))
-                .isInstanceOf(CalendarRequestException.class).hasMessage("Google Calendar is not connected");
+                .isInstanceOf(CalendarAvailabilityException.class).hasMessage("Google Calendar is not connected");
         mvc.perform(busySlots(USER)).andExpect(status().isConflict());
         google.verify();
     }
@@ -284,12 +301,7 @@ class CalendarBusySlotsTests {
         var refreshStarted = new CountDownLatch(1);
         var finishRefresh = new CountDownLatch(1);
         pauseRefresh(refreshStarted, finishRefresh);
-        google.expect(requestTo(TOKEN_URL)).andExpect(content().string(containsString("grant_type=authorization_code")))
-                .andRespond(withSuccess("""
-                        {"access_token":"reconnected-access","refresh_token":"reconnected-refresh","expires_in":3600}
-                        """, MediaType.APPLICATION_JSON));
-        google.expect(requestTo(USERINFO_URL))
-                .andRespond(withSuccess("{\"email\":\"reconnected@example.test\"}", MediaType.APPLICATION_JSON));
+        expectReconnect();
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             var refresh = executor.submit(() -> credentials.refresh(old, false));
@@ -336,6 +348,212 @@ class CalendarBusySlotsTests {
         google.verify();
     }
 
+    @Test
+    void sharesCachedResultsBetweenTheAuthorizedPreviewRouteLegacyRouteAndPublicApi() throws Exception {
+        save(USER, VALID);
+        save(OTHER, VALID);
+        expectFreeBusy(ACCESS, busyBetween("2030-01-01T09:00:00Z", "2030-01-01T11:00:00Z"));
+        expectFreeBusy(ACCESS, EMPTY);
+
+        mvc.perform(get(PREVIEW_PATH).contextPath("/api").param("from", FROM).param("to", TO))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(preview(USER).header("X-User-Id", OTHER)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].start").value(FROM));
+        mvc.perform(busySlots(USER)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].end").value("2030-01-01T11:00:00Z"));
+        assertThat(calendar.busySlots(USER, Instant.parse(DAY_START), Instant.parse(FROM)))
+                .containsExactly(new BusySlot(Instant.parse("2030-01-01T09:00:00Z"), Instant.parse(FROM)));
+        mvc.perform(preview(OTHER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        google.verify();
+    }
+
+    @Test
+    void expiresSuccessfulEmptyDaysAfterTenMinutes() throws Exception {
+        save(USER, VALID);
+        expectFreeBusy(ACCESS, EMPTY);
+        expectFreeBusy(ACCESS, busyBetween(FROM, TO));
+
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        doReturn(NOW.plusSeconds(599)).when(time).now();
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        doReturn(NOW.plusSeconds(600)).when(time).now();
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        google.verify();
+    }
+
+    @Test
+    void refreshesInsideTheOneMinuteThresholdEvenWhenTheDayIsCached() throws Exception {
+        CalendarConnection old = save(USER, NOW.plusSeconds(60));
+        expectFreeBusy(ACCESS, EMPTY);
+        expectRefresh(REFRESHED);
+
+        mvc.perform(preview(USER)).andExpect(status().isOk());
+        assertThat(repository.findById(USER).orElseThrow().getAccessToken()).isEqualTo(ACCESS);
+        doReturn(NOW.plusSeconds(1)).when(time).now();
+        mvc.perform(preview(USER)).andExpect(status().isOk());
+        CalendarConnection updated = repository.findById(USER).orElseThrow();
+        assertThat(updated.getAccessToken()).isEqualTo(NEW_ACCESS);
+        assertThat(updated.getGeneration()).isEqualTo(old.getGeneration());
+        google.verify();
+    }
+
+    @Test
+    void fetchesOnlyTheUncachedDayAndRejoinsSlotsAcrossMidnight() {
+        save(USER, VALID);
+        String from = "2030-01-01T23:00:00Z";
+        String to = "2030-01-02T01:00:00Z";
+        expectFreeBusy(ACCESS, busyBetween(from, NEXT_DAY));
+        expectFreeBusy(ACCESS, NEXT_DAY, "2030-01-03T00:00:00Z", busyBetween(NEXT_DAY, to));
+
+        assertThat(calendar.busySlots(USER, Instant.parse(from), Instant.parse(NEXT_DAY))).hasSize(1);
+        assertThat(calendar.busySlots(USER, Instant.parse(from), Instant.parse(to)))
+                .containsExactly(new BusySlot(Instant.parse(from), Instant.parse(to)));
+        google.verify();
+    }
+
+    @Test
+    void batchesConsecutiveUncachedDaysAndDoesNotCacheAnUpstreamFailure() throws Exception {
+        save(USER, VALID);
+        google.expect(requestTo(FREEBUSY_URL)).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+        expectFreeBusy(ACCESS, DAY_START, "2030-01-03T00:00:00Z", EMPTY);
+
+        mvc.perform(preview(USER)).andExpect(status().isBadGateway());
+        assertThat(calendar.busySlots(USER, Instant.parse(FROM), Instant.parse("2030-01-02T16:00:00Z"))).isEmpty();
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        google.verify();
+    }
+
+    @Test
+    void evictsTheOldGenerationAfterReconnectAndDisconnectWithoutAffectingOtherUsers() throws Exception {
+        CalendarConnection old = save(USER, VALID);
+        save(OTHER, VALID);
+        expectFreeBusy(ACCESS, busyBetween(FROM, TO));
+        expectFreeBusy(ACCESS, EMPTY);
+        expectReconnect();
+        expectFreeBusy("reconnected-access", EMPTY);
+
+        mvc.perform(preview(USER)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(preview(OTHER)).andExpect(jsonPath("$.length()").value(0));
+        assertThat(cachedDay(old)).isNotEmpty();
+        assertThat(credentials.connect(USER, "dummy-code")).isTrue();
+        CalendarConnection replacement = repository.findById(USER).orElseThrow();
+        assertThat(replacement.getGeneration()).isNotEqualTo(old.getGeneration());
+        assertThat(cachedDay(old)).isEmpty();
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertThat(cachedDay(replacement)).isNotEmpty();
+
+        mvc.perform(delete("/api/calendar/connection").contextPath("/api")
+                        .header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER)))
+                .andExpect(status().isNoContent());
+        assertThat(cachedDay(replacement)).isEmpty();
+        mvc.perform(preview(USER)).andExpect(status().isConflict());
+        mvc.perform(preview(OTHER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        google.verify();
+    }
+
+    @Test
+    void ignoresCachedSlotsFromAConnectionReplacedWithoutLocalEviction() throws Exception {
+        CalendarConnection old = save(USER, VALID);
+        expectFreeBusy(ACCESS, busyBetween(FROM, TO));
+        expectFreeBusy("replacement-access", EMPTY);
+
+        mvc.perform(preview(USER)).andExpect(jsonPath("$.length()").value(1));
+        // A write from another instance would change the persisted generation without touching this cache.
+        repository.save(new CalendarConnection(USER, "new@example.test", "replacement-access", REFRESH, VALID));
+        assertThat(cachedDay(old)).isNotEmpty();
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        google.verify();
+    }
+
+    @Test
+    void keepsCurrentCacheOnAnUnsuccessfulReconnect() throws Exception {
+        CalendarConnection old = save(USER, VALID);
+        expectFreeBusy(ACCESS, busyBetween(FROM, TO));
+        google.expect(requestTo(TOKEN_URL)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+        mvc.perform(preview(USER)).andExpect(jsonPath("$.length()").value(1));
+        assertThat(credentials.connect(USER, "dummy-code")).isFalse();
+        assertThat(repository.findGeneration(USER)).contains(old.getGeneration());
+        mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        google.verify();
+    }
+
+    @Test
+    void evictsCachedDaysWhenRefreshConfirmsInvalidGrant() throws Exception {
+        CalendarConnection old = save(USER, NOW.plusSeconds(60));
+        expectFreeBusy(ACCESS, EMPTY);
+        google.expect(requestTo(TOKEN_URL)).andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON).body("{\"error\":\"invalid_grant\"}"));
+
+        mvc.perform(preview(USER)).andExpect(status().isOk());
+        assertThat(cachedDay(old)).isNotEmpty();
+        doReturn(NOW.plusSeconds(1)).when(time).now();
+        assertThatThrownBy(() -> calendar.busySlots(USER, Instant.parse(FROM), Instant.parse(TO)))
+                .isInstanceOfSatisfying(CalendarAvailabilityException.class, failure ->
+                        assertThat(failure.reason()).isEqualTo(CalendarAvailabilityException.Reason.RECONNECT_REQUIRED));
+        assertThat(cachedDay(old)).isEmpty();
+        assertThat(repository.findById(USER)).isEmpty();
+        google.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void discardsAnInFlightFreeBusyResponseAfterDisconnectOrReconnect(boolean reconnect) throws Exception {
+        CalendarConnection old = save(USER, VALID);
+        var fetchStarted = new CountDownLatch(1);
+        var finishFetch = new CountDownLatch(1);
+        google.expect(requestTo(FREEBUSY_URL))
+                .andRespond(request -> {
+                    pauseRequest(fetchStarted, finishFetch);
+                    return withSuccess(busyBetween(FROM, TO), MediaType.APPLICATION_JSON).createResponse(request);
+                });
+        if (reconnect) {
+            expectReconnect();
+            expectFreeBusy("reconnected-access", EMPTY);
+        }
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var result = executor.submit(() -> calendar.busySlots(USER, Instant.parse(FROM), Instant.parse(TO)));
+            try {
+                assertThat(fetchStarted.await(5, TimeUnit.SECONDS)).isTrue();
+                if (reconnect) {
+                    assertThat(credentials.connect(USER, "dummy-code")).isTrue();
+                } else {
+                    credentials.disconnect(USER);
+                }
+            } finally {
+                finishFetch.countDown();
+            }
+            assertThatThrownBy(() -> result.get(5, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(CalendarAvailabilityException.class)
+                    .cause().isInstanceOfSatisfying(CalendarAvailabilityException.class, failure ->
+                            assertThat(failure.reason()).isEqualTo(reconnect
+                                    ? CalendarAvailabilityException.Reason.CONNECTION_CHANGED
+                                    : CalendarAvailabilityException.Reason.DISCONNECTED));
+        }
+        assertThat(cachedDay(old)).isEmpty();
+        if (reconnect) {
+            mvc.perform(preview(USER)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        }
+        google.verify();
+    }
+
+    private static String busyBetween(String from, String to) {
+        return """
+                {"calendars":{"primary":{"busy":[{"start":"%s","end":"%s"}]}}}
+                """.formatted(from, to);
+    }
+
+    private Map<Instant, List<BusySlot>> cachedDay(CalendarConnection connection) {
+        return cache.read(new ConnectionKey(connection.getUserId(), connection.getGeneration()),
+                List.of(Instant.parse(DAY_START)));
+    }
+
+    private MockHttpServletRequestBuilder preview(long userId) {
+        return get(PREVIEW_PATH).contextPath("/api").header(HttpHeaders.AUTHORIZATION, tokens.bearer(userId))
+                .param("from", FROM).param("to", TO);
+    }
+
     private CalendarConnection save(long userId, Instant expiresAt) {
         return repository.save(new CalendarConnection(userId, "dummy@example.test", ACCESS, REFRESH, expiresAt));
     }
@@ -349,12 +567,25 @@ class CalendarBusySlotsTests {
     }
 
     private void expectFreeBusy(String accessToken, String response) {
+        expectFreeBusy(accessToken, DAY_START, NEXT_DAY, response);
+    }
+
+    private void expectFreeBusy(String accessToken, String from, String to, String response) {
         google.expect(requestTo(FREEBUSY_URL)).andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(content().json("""
-                        {"timeMin":"2030-01-01T10:00:00Z","timeMax":"2030-01-01T16:00:00Z","items":[{"id":"primary"}]}
-                        """))
+                        {"timeMin":"%s","timeMax":"%s","items":[{"id":"primary"}]}
+                        """.formatted(from, to)))
                 .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+    }
+
+    private void expectReconnect() {
+        google.expect(requestTo(TOKEN_URL)).andExpect(content().string(containsString("grant_type=authorization_code")))
+                .andRespond(withSuccess("""
+                        {"access_token":"reconnected-access","refresh_token":"reconnected-refresh","expires_in":3600}
+                        """, MediaType.APPLICATION_JSON));
+        google.expect(requestTo(USERINFO_URL))
+                .andRespond(withSuccess("{\"email\":\"reconnected@example.test\"}", MediaType.APPLICATION_JSON));
     }
 
     private void expectRefresh(String response) {
@@ -374,17 +605,21 @@ class CalendarBusySlotsTests {
     private void pauseTokenRequest(String grantType, String body, CountDownLatch started, CountDownLatch finish) {
         google.expect(requestTo(TOKEN_URL)).andExpect(content().string(containsString("grant_type=" + grantType)))
                 .andRespond(request -> {
-                    started.countDown();
-                    try {
-                        if (!finish.await(5, TimeUnit.SECONDS)) {
-                            throw new IOException("Timed out waiting to complete the test token request");
-                        }
-                    } catch (InterruptedException exception) {
-                        Thread.currentThread().interrupt();
-                        throw new IOException("Test token request interrupted", exception);
-                    }
+                    pauseRequest(started, finish);
                     return withSuccess(body, MediaType.APPLICATION_JSON).createResponse(request);
                 });
+    }
+
+    private static void pauseRequest(CountDownLatch started, CountDownLatch finish) throws IOException {
+        started.countDown();
+        try {
+            if (!finish.await(5, TimeUnit.SECONDS)) {
+                throw new IOException("Timed out waiting to complete the test Google request");
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Test Google request interrupted", exception);
+        }
     }
 
     private void awaitWaitingConnectionWrite() {

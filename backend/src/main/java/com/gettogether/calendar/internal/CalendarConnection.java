@@ -9,6 +9,7 @@ import org.hibernate.annotations.Generated;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 @Entity
 @Table(name = "calendar_connections")
@@ -30,6 +31,9 @@ class CalendarConnection {
     @Column(nullable = false)
     private Instant expiresAt;
 
+    @Column(nullable = false)
+    private UUID generation;
+
     @Generated
     @Column(insertable = false, updatable = false)
     private Instant connectedAt;
@@ -43,6 +47,7 @@ class CalendarConnection {
         this.accessToken = Objects.requireNonNull(accessToken);
         this.refreshToken = Objects.requireNonNull(refreshToken);
         this.expiresAt = Objects.requireNonNull(expiresAt);
+        this.generation = UUID.randomUUID();
     }
 
     Long getUserId() {
@@ -69,6 +74,10 @@ class CalendarConnection {
         return connectedAt;
     }
 
+    UUID getGeneration() {
+        return generation;
+    }
+
     void refreshCredentials(String newAccessToken, String newRefreshToken, Instant newExpiresAt) {
         accessToken = newAccessToken;
         if (newRefreshToken != null) {
@@ -78,7 +87,8 @@ class CalendarConnection {
     }
 
     boolean hasSameCredentials(CalendarConnection other) {
-        return accessToken.equals(other.accessToken) && refreshToken.equals(other.refreshToken)
+        return generation.equals(other.generation) && accessToken.equals(other.accessToken)
+                && refreshToken.equals(other.refreshToken)
                 && expiresAt.equals(other.expiresAt);
     }
 }

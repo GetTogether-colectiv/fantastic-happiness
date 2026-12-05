@@ -1,5 +1,8 @@
 package com.gettogether.calendar.internal;
 
+import com.gettogether.calendar.BusySlot;
+import com.gettogether.calendar.CalendarAvailabilityException;
+import com.gettogether.calendar.CalendarService;
 import com.gettogether.shared.ErrorResponse;
 import com.gettogether.users.CurrentUserProvider;
 import com.gettogether.users.UsersApi;
@@ -30,7 +33,6 @@ import java.util.UUID;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.CALLBACK;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.PERSISTENCE;
-import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.availability;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.record;
 
 @RestController
@@ -47,12 +49,12 @@ class CalendarConnectionController {
     private final CalendarOAuthState states;
     private final GoogleCalendarClient google;
     private final CalendarCredentials credentials;
-    private final CalendarBusySlots busySlots;
+    private final CalendarService calendar;
 
     CalendarConnectionController(CurrentUserProvider currentUser, UsersApi users,
                                  CalendarConnectionRepository connections, GoogleOAuthProperties properties,
                                  CalendarOAuthState states, GoogleCalendarClient google,
-                                 CalendarCredentials credentials, CalendarBusySlots busySlots) {
+                                 CalendarCredentials credentials, CalendarService calendar) {
         this.currentUser = currentUser;
         this.users = users;
         this.connections = connections;
@@ -60,7 +62,7 @@ class CalendarConnectionController {
         this.states = states;
         this.google = google;
         this.credentials = credentials;
-        this.busySlots = busySlots;
+        this.calendar = calendar;
     }
 
     @GetMapping("/connect-url")
@@ -147,21 +149,22 @@ class CalendarConnectionController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/busy-slots")
+    @GetMapping({"/busy", "/busy-slots"})
     ResponseEntity<List<BusySlot>> busySlots(@RequestParam Instant from, @RequestParam Instant to) {
-        try {
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                    .body(busySlots.find(currentUser.currentUserId(), from, to));
-        } catch (DataAccessException | TransactionException exception) {
-            availability(PERSISTENCE, STORAGE_FAILED);
-            throw CalendarRequestException.storageFailure();
-        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(calendar.busySlots(currentUser.currentUserId(), from, to));
     }
 
-    @ExceptionHandler(CalendarRequestException.class)
-    ResponseEntity<ErrorResponse> calendarRequestFailed(CalendarRequestException exception) {
-        return ResponseEntity.status(exception.status()).cacheControl(CacheControl.noStore())
-                .body(new ErrorResponse(exception.status().value(), exception.getMessage()));
+    @ExceptionHandler(CalendarAvailabilityException.class)
+    ResponseEntity<ErrorResponse> calendarRequestFailed(CalendarAvailabilityException exception) {
+        HttpStatus status = switch (exception.reason()) {
+            case DISCONNECTED, RECONNECT_REQUIRED, CONNECTION_CHANGED -> HttpStatus.CONFLICT;
+            case UPSTREAM_FAILURE -> HttpStatus.BAD_GATEWAY;
+            case GOOGLE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case STORAGE_FAILURE -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+        return ResponseEntity.status(status).cacheControl(CacheControl.noStore())
+                .body(new ErrorResponse(status.value(), exception.getMessage()));
     }
 
     private String browserCookie(HttpServletRequest request, String value, Duration maxAge) {

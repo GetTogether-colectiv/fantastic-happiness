@@ -4,6 +4,7 @@ CREATE TABLE calendar_connections (
     access_token  TEXT NOT NULL,
     refresh_token TEXT NOT NULL,
     expires_at    TIMESTAMPTZ NOT NULL,
+    generation    UUID NOT NULL DEFAULT gen_random_uuid(),
     connected_at  TIMESTAMPTZ DEFAULT now()
 );
 
