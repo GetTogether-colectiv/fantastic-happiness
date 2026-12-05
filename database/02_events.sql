@@ -17,6 +17,7 @@ CREATE TABLE events (
     image_url     VARCHAR(500),
     capacity      INT CHECK (capacity > 0),
     organizer_id  BIGINT           NOT NULL,
+    going_count   INT              NOT NULL DEFAULT 0 CHECK (going_count >= 0),
     created_at    TIMESTAMPTZ      NOT NULL DEFAULT now(),
     CHECK (ends_at > starts_at)
 );

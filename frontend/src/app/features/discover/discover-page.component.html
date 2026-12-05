@@ -1,10 +1,4 @@
-<section class="filters">
-  <app-category-filter
-    [selected]="filter().category"
-    (selectedChange)="updateFilter({ category: $event })"
-  />
-  <app-date-range [from]="filter().from" [to]="filter().to" (rangeChange)="updateFilter($event)" />
-</section>
+<app-event-filters-panel class="filters" mode="discover" />
 
 @switch (state()) {
   @case ('loading') {
@@ -28,7 +22,7 @@
     @if (loadingMore()) {
       <div class="spinner" role="status" aria-label="Loading more events"></div>
     } @else if (lastPage()) {
-      <p class="end">You've seen all upcoming events</p>
+      <p class="end">You've seen all events</p>
     }
   }
   @case ('empty') {

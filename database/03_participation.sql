@@ -25,3 +25,9 @@ WHERE e.title IN (
 )
    OR (e.title = 'Pastry Masterclass' AND u.id IN (2, 5, 8, 10, 11, 14))
 ON CONFLICT (user_id, event_id) DO NOTHING;
+
+-- events.going_count is kept in sync by the events module; fill it for the rows above.
+UPDATE events
+SET going_count = going.total
+FROM (SELECT event_id, count(*) AS total FROM participations WHERE status = 'GOING' GROUP BY event_id) going
+WHERE events.id = going.event_id;
