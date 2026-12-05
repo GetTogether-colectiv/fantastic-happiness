@@ -1,8 +1,11 @@
 <section class="calendar-card" aria-labelledby="google-calendar-title">
   <div class="heading">
-    <mat-icon aria-hidden="true">event</mat-icon>
+    <img class="calendar-icon" src="images/google-calendar.svg" alt="" width="24" height="24" />
     <h2 id="google-calendar-title">Google Calendar</h2>
   </div>
+  @if (!connection()?.connected) {
+    <p class="purpose">Connect your calendar to hide events you can’t attend</p>
+  }
   <p class="description">
     GetTogether only checks when you're busy or free. Event titles, descriptions, and guest lists
     stay private.
@@ -41,16 +44,29 @@
         </button>
       }
     </div>
-  }
-
-  @if (oauthFeedback(); as feedback) {
-    <p
-      class="feedback"
-      [class.error]="!feedback.success"
-      [attr.role]="feedback.success ? 'status' : 'alert'"
-    >
-      {{ feedback.message }}
-    </p>
+    @if (current.connected) {
+      @let week = preview();
+      <div class="preview">
+        @switch (week.state) {
+          @case ('loading') {
+            <p class="status" role="status">Checking this week’s availability…</p>
+          }
+          @case ('loaded') {
+            <p class="preview-count" role="status">
+              Busy this week: {{ week.count }} {{ week.count === 1 ? 'time slot' : 'time slots' }}
+            </p>
+          }
+          @case ('error') {
+            <div class="connection-row">
+              <p class="error" role="alert">Could not load this week’s availability.</p>
+              <button type="button" class="retry-preview" (click)="retryPreview()">
+                Try again
+              </button>
+            </div>
+          }
+        }
+      </div>
+    }
   }
   @if (actionError()) {
     <p class="feedback error" role="alert">{{ actionError() }}</p>

@@ -17,8 +17,8 @@
   gap: var(--space-sm) var(--space-md);
 }
 
-.heading {
-  color: var(--primary-color);
+.calendar-icon {
+  flex: none;
 }
 
 .heading h2 {
@@ -42,6 +42,11 @@ p {
   margin: var(--space-sm) 0 var(--space-md);
 }
 
+.purpose {
+  margin-top: var(--space-sm);
+  font-weight: 600;
+}
+
 .connection-row {
   flex-wrap: wrap;
   justify-content: space-between;
@@ -55,14 +60,23 @@ p {
   font-weight: 600;
 }
 
-.connected,
-.feedback {
+.connected {
   color: var(--success-color);
 }
 
 .email {
   margin-top: var(--space-xs);
   overflow-wrap: anywhere;
+}
+
+.preview {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-color);
+}
+
+.preview-count {
+  font-weight: 600;
 }
 
 .feedback {

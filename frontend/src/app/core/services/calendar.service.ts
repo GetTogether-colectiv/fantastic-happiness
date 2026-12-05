@@ -10,12 +10,21 @@ export interface CalendarConnectionStatus {
   email: string | null;
 }
 
+export interface CalendarBusySlot {
+  start: string;
+  end: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CalendarService {
   private readonly http = inject(HttpClient);
 
   getStatus(): Observable<CalendarConnectionStatus> {
     return this.http.get<CalendarConnectionStatus>(`${CALENDAR_API_URL}/status`);
+  }
+
+  getBusySlots(from: string, to: string): Observable<CalendarBusySlot[]> {
+    return this.http.get<CalendarBusySlot[]>(`${CALENDAR_API_URL}/busy`, { params: { from, to } });
   }
 
   getConnectUrl(): Observable<{ url: string }> {
