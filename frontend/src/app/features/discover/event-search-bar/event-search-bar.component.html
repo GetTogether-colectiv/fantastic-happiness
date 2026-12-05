@@ -1,0 +1,17 @@
+<div class="search">
+  <mat-icon class="icon" aria-hidden="true">search</mat-icon>
+  <input
+    type="text"
+    role="searchbox"
+    autocomplete="off"
+    placeholder="Search events, organizers…"
+    aria-label="Search events and organizers"
+    [value]="text()"
+    (input)="type($any($event.target).value)"
+  />
+  @if (text()) {
+    <button type="button" class="clear" aria-label="Clear search" (click)="clear()">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  }
+</div>

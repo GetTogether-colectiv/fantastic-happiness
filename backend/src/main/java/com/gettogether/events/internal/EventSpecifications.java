@@ -1,12 +1,15 @@
 package com.gettogether.events.internal;
 
 import com.gettogether.shared.EventCategory;
+import com.gettogether.shared.LikePattern;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 final class EventSpecifications {
 
@@ -33,6 +36,23 @@ final class EventSpecifications {
         return (event, query, builder) -> builder.and(
                 builder.between(event.get("latitude"), area.minLatitude(), area.maxLatitude()),
                 builder.between(event.get("longitude"), area.minLongitude(), area.maxLongitude()));
+    }
+
+    /**
+     * Events whose title or description contains the text, or that are organized by one of the given users,
+     * ignoring case. {@code text} must already be trimmed. %, _ and \ in it are matched literally.
+     */
+    static Specification<Event> matchingText(String text, Collection<Long> organizerIds) {
+        String pattern = "%" + LikePattern.escape(text.toLowerCase(Locale.ROOT)) + "%";
+        return (event, query, builder) -> {
+            List<Predicate> alternatives = new ArrayList<>();
+            alternatives.add(builder.like(builder.lower(event.get("title")), pattern, LikePattern.ESCAPE));
+            alternatives.add(builder.like(builder.lower(event.get("description")), pattern, LikePattern.ESCAPE));
+            if (!organizerIds.isEmpty()) {
+                alternatives.add(event.get("organizerId").in(organizerIds));
+            }
+            return builder.or(alternatives.toArray(Predicate[]::new));
+        };
     }
 
     static Specification<Event> matching(EventCategory category, String city, Instant from, Instant to) {

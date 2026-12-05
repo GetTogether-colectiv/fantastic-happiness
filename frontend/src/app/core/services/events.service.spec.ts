@@ -38,6 +38,21 @@ describe('EventsService', () => {
     expect(request.params.get('size')).toBe('5');
   });
 
+  it('sends the search text with the other filters', () => {
+    service.getEvents({ category: 'MUSIC', q: 'jazz brunch' }).subscribe();
+
+    const { request } = controller.expectOne((req) => req.url === '/api/events');
+    expect(request.params.get('q')).toBe('jazz brunch');
+    expect(request.params.get('category')).toBe('MUSIC');
+  });
+
+  it('does not send an empty search', () => {
+    service.getEvents({ q: undefined }).subscribe();
+
+    const { request } = controller.expectOne((req) => req.url === '/api/events');
+    expect(request.params.has('q')).toBe(false);
+  });
+
   it('loads the events inside a map area, including edges at zero', () => {
     const area: MapArea = { minLatitude: 0, maxLatitude: 1, minLongitude: -1, maxLongitude: 0 };
     service.getEventsInArea(area, 'MUSIC').subscribe();
