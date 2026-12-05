@@ -1,0 +1,182 @@
+import { convertToParamMap } from '@angular/router';
+import {
+  DEFAULT_EVENT_QUERY,
+  EventQuery,
+  filterChips,
+  forMode,
+  needsLocation,
+  parseEventQuery,
+  resetFilters,
+  toEventParams,
+  toQueryParams,
+  withoutChip,
+} from './event-query';
+
+function fromUrl(params: Record<string, string>): EventQuery {
+  return parseEventQuery(convertToParamMap(params));
+}
+
+function toUrl(query: EventQuery): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(toQueryParams(query)).filter((entry): entry is [string, string] => entry[1] !== null),
+  );
+}
+
+describe('event query', () => {
+  const FULL: EventQuery = {
+    q: 'jazz',
+    categories: ['MUSIC', 'TECH'],
+    city: 'Cluj-Napoca',
+    when: 'HAPPENING_NOW',
+    from: '2026-12-01',
+    to: '2026-12-31',
+    hasFreeSpots: true,
+    radiusKm: 10,
+    sort: 'PARTICIPANTS',
+    direction: 'ASC',
+  };
+
+  it('is the default for an empty URL', () => {
+    expect(fromUrl({})).toEqual({ ...DEFAULT_EVENT_QUERY, q: undefined, city: undefined });
+  });
+
+  it('survives a round trip through the URL', () => {
+    expect(fromUrl(toUrl(FULL))).toEqual(FULL);
+  });
+
+  it('leaves defaults out of the URL', () => {
+    expect(toUrl(DEFAULT_EVENT_QUERY)).toEqual({});
+    expect(toUrl({ ...DEFAULT_EVENT_QUERY, sort: 'PUBLISHED', direction: 'DESC' })).toEqual({ sort: 'PUBLISHED' });
+    expect(toUrl({ ...DEFAULT_EVENT_QUERY, sort: 'PUBLISHED', direction: 'ASC' })).toEqual({
+      sort: 'PUBLISHED',
+      dir: 'ASC',
+    });
+  });
+
+  it('uses the default direction of the sort when the URL has none', () => {
+    expect(fromUrl({ sort: 'FILL_RATE' }).direction).toBe('DESC');
+    expect(fromUrl({ sort: 'DISTANCE' }).direction).toBe('ASC');
+  });
+
+  it('ignores values it does not know', () => {
+    const query = fromUrl({
+      categories: 'MUSIC,NOPE',
+      when: 'SOMETIME',
+      sort: 'LUCK',
+      dir: 'UP',
+      radius: '7',
+      from: '2026-13-45',
+      free: 'yes',
+    });
+
+    expect(query).toEqual({ ...DEFAULT_EVENT_QUERY, categories: ['MUSIC'] });
+  });
+
+  it('asks the URL to drop parameters that went back to their default', () => {
+    expect(toQueryParams(DEFAULT_EVENT_QUERY)).toEqual({
+      q: null,
+      categories: null,
+      city: null,
+      when: null,
+      from: null,
+      to: null,
+      free: null,
+      radius: null,
+      sort: null,
+      dir: null,
+    });
+  });
+
+  describe('API parameters', () => {
+    it('sends nothing for the default query', () => {
+      expect(toEventParams(DEFAULT_EVENT_QUERY)).toEqual({});
+    });
+
+    it('sends every filter, with the last day running until its end', () => {
+      const params = toEventParams(FULL, { latitude: 46.77, longitude: 23.6 });
+
+      expect(params).toMatchObject({
+        q: 'jazz',
+        categories: ['MUSIC', 'TECH'],
+        city: 'Cluj-Napoca',
+        when: 'HAPPENING_NOW',
+        hasFreeSpots: 'true',
+        latitude: '46.77',
+        longitude: '23.6',
+        radiusKm: '10',
+        sort: 'PARTICIPANTS',
+        direction: 'ASC',
+      });
+      expect(new Date(params['from'] as string).getTime()).toBe(new Date(2026, 11, 1).getTime());
+      expect(new Date(params['to'] as string).getTime()).toBe(new Date(2026, 11, 31, 23, 59, 59, 999).getTime());
+    });
+
+    it('leaves distance out when the location is unknown', () => {
+      const params = toEventParams({ ...FULL, sort: 'DISTANCE', direction: 'ASC' });
+
+      expect(params['radiusKm']).toBeUndefined();
+      expect(params['latitude']).toBeUndefined();
+      expect(params['sort']).toBeUndefined();
+    });
+
+    it('tells which queries need the location', () => {
+      expect(needsLocation(DEFAULT_EVENT_QUERY)).toBe(false);
+      expect(needsLocation({ ...DEFAULT_EVENT_QUERY, radiusKm: 5 })).toBe(true);
+      expect(needsLocation({ ...DEFAULT_EVENT_QUERY, sort: 'DISTANCE' })).toBe(true);
+    });
+  });
+
+  describe('per page', () => {
+    it('keeps past and all events out of the swipe stack', () => {
+      expect(forMode({ ...FULL, when: 'PAST' }, 'swipe').when).toBe('UPCOMING');
+      expect(forMode({ ...FULL, when: 'ALL' }, 'swipe').when).toBe('UPCOMING');
+      expect(forMode({ ...FULL, when: 'HAPPENING_NOW' }, 'swipe').when).toBe('HAPPENING_NOW');
+    });
+
+    it('drops the sorting on the map', () => {
+      const query = forMode(FULL, 'map');
+
+      expect(query.sort).toBe('STARTS_AT');
+      expect(query.direction).toBe('ASC');
+      expect(query.categories).toEqual(FULL.categories);
+    });
+
+    it('changes nothing on Discover', () => {
+      expect(forMode(FULL, 'discover')).toBe(FULL);
+    });
+  });
+
+  describe('chips', () => {
+    it('shows one chip per active filter and none for defaults', () => {
+      expect(filterChips(DEFAULT_EVENT_QUERY, 'discover')).toEqual([]);
+      expect(filterChips(FULL, 'discover').map((chip) => chip.id)).toEqual([
+        'category:MUSIC',
+        'category:TECH',
+        'city',
+        'when',
+        'dates',
+        'free',
+        'radius',
+        'sort',
+      ]);
+    });
+
+    it('has no sort chip on the map', () => {
+      expect(filterChips(FULL, 'map').map((chip) => chip.id)).not.toContain('sort');
+    });
+
+    it('removes exactly the filter of a chip', () => {
+      expect(withoutChip(FULL, 'category:MUSIC').categories).toEqual(['TECH']);
+      expect(withoutChip(FULL, 'city').city).toBeUndefined();
+      expect(withoutChip(FULL, 'when').when).toBe('UPCOMING');
+      expect(withoutChip(FULL, 'dates')).toMatchObject({ from: undefined, to: undefined });
+      expect(withoutChip(FULL, 'free').hasFreeSpots).toBe(false);
+      expect(withoutChip(FULL, 'radius').radiusKm).toBeUndefined();
+      expect(withoutChip(FULL, 'sort')).toMatchObject({ sort: 'STARTS_AT', direction: 'ASC' });
+    });
+
+    it('resets every filter but keeps the search text', () => {
+      expect(resetFilters(FULL)).toEqual({ ...DEFAULT_EVENT_QUERY, q: 'jazz' });
+    });
+  });
+});

@@ -1,6 +1,7 @@
 package com.gettogether.events.internal;
 
 import com.gettogether.events.EventDetails;
+import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventSummary;
 import com.gettogether.events.EventsApi;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,8 @@ class EventsApiImpl implements EventsApi {
     }
 
     @Override
-    public List<EventSummary> findUpcoming(Collection<Long> excludedIds, int limit) {
-        return eventService.findUpcoming(excludedIds, limit);
+    public List<EventSummary> findUpcoming(Collection<Long> excludedIds, EventQuery query, int limit) {
+        return eventService.findUpcoming(excludedIds, query, limit);
     }
 
     @Override

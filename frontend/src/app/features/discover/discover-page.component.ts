@@ -1,21 +1,21 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Subject, catchError, map, merge, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, distinctUntilChanged, map, merge, switchMap, tap } from 'rxjs';
+import { EventQuery, parseEventQuery, resetFilters, sameEventQuery, toQueryParams } from '../../core/event-query';
 import { EventSummary, Page } from '../../core/models/event.model';
 import { EventsService } from '../../core/services/events.service';
-import { CategoryFilterComponent } from '../../shared/components/category-filter/category-filter.component';
+import { LocationService } from '../../core/services/location.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { EventCardComponent } from '../../shared/components/event-card/event-card.component';
+import { EventFiltersPanelComponent } from '../../shared/components/event-filters-panel/event-filters-panel.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
-import { DateRangeComponent } from './date-range/date-range.component';
-import { DiscoverFilter, parseDiscoverFilter, toEventFilter } from './discover-filter';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
 interface PageRequest {
-  filter: DiscoverFilter;
+  filter: EventQuery;
   page: number;
 }
 
@@ -26,11 +26,10 @@ const PREFETCH_THRESHOLD = 0.6;
   selector: 'app-discover-page',
   imports: [
     RouterLink,
-    CategoryFilterComponent,
-    DateRangeComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     EventCardComponent,
+    EventFiltersPanelComponent,
     SkeletonCardComponent,
   ],
   templateUrl: './discover-page.component.html',
@@ -38,13 +37,18 @@ const PREFETCH_THRESHOLD = 0.6;
 })
 export class DiscoverPageComponent {
   private readonly eventsService = inject(EventsService);
+  private readonly location = inject(LocationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly pageRequests = new Subject<PageRequest>();
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
 
   protected readonly skeletons = Array.from({ length: SKELETON_CARD_COUNT });
-  private readonly filter$ = this.route.queryParamMap.pipe(map(parseDiscoverFilter));
+  private readonly filter$ = this.route.queryParamMap.pipe(
+    map(parseEventQuery),
+    // Opening or closing the panel changes the URL too, but not what the list shows.
+    distinctUntilChanged(sameEventQuery),
+  );
 
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
   protected readonly state = signal<DiscoverState>('loading');
@@ -82,19 +86,12 @@ export class DiscoverPageComponent {
     });
   }
 
-  protected updateFilter(changes: Partial<DiscoverFilter>): void {
-    const queryParams = Object.fromEntries(
-      Object.entries(changes).map(([name, value]) => [name, value ?? null]),
-    );
-    this.router.navigate([], {
+  protected clearFilters(): void {
+    void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams,
+      queryParams: toQueryParams(resetFilters(this.filter())),
       queryParamsHandling: 'merge',
     });
-  }
-
-  protected clearFilters(): void {
-    this.updateFilter({ category: undefined, from: undefined, to: undefined });
   }
 
   protected retry(): void {
@@ -115,7 +112,8 @@ export class DiscoverPageComponent {
     } else {
       this.loadingMore.set(true);
     }
-    return this.eventsService.getEvents(toEventFilter(filter), page).pipe(
+    return this.location.eventParams(filter).pipe(
+      switchMap((params) => this.eventsService.getEvents(params, page)),
       tap((result) => this.showPage(result)),
       catchError(() => {
         this.state.set('error');

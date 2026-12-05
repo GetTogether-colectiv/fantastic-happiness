@@ -2,7 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
+import { EventParams } from '../event-query';
 import { EventSummary } from '../models/event.model';
+import { withFilter } from './events.service';
 import { ParticipationResponse, ParticipationStatus } from '../models/participation.model';
 import { MyEventsWhen } from '../models/participation.model'
 const FEED_SIZE = 10;
@@ -11,8 +13,8 @@ const FEED_SIZE = 10;
 export class ParticipationService {
   private readonly http = inject(HttpClient);
 
-  getFeed(size = FEED_SIZE): Observable<EventSummary[]> {
-    const params = new HttpParams().set('size', size);
+  getFeed(size = FEED_SIZE, filter: EventParams = {}): Observable<EventSummary[]> {
+    const params = withFilter(new HttpParams().set('size', size), filter);
     return this.http.get<EventSummary[]>(`${API_BASE_URL}/participation/feed`, { params });
   }
 
