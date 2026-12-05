@@ -67,6 +67,39 @@ API base URL: `http://localhost:8080/api`, Swagger UI: `http://localhost:8080/ap
 
 HTTP request examples live in `backend/http/` (IntelliJ HTTP Client). Select the `dev` environment and run the sign-in request in `users.http` first to set the Bearer token for protected requests.
 
+### Google Calendar OAuth configuration
+
+Google credentials are optional for backend startup. To configure Google Calendar OAuth, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the GetTogether Google Cloud web application OAuth client in the backend process environment before running `bootRun`. Use a private local IDE run configuration or a secret manager to supply the values. Keep both values out of source control, shared configuration, and logs.
+
+The local redirect URI defaults to `http://localhost:8080/api/calendar/oauth/callback` using the backend port and servlet context path. Set `GOOGLE_REDIRECT_URI` in the backend environment to override it. The resulting URI must exactly match an authorized redirect URI on the Google Cloud OAuth client.
+
+After Google returns to the callback, the backend redirects to `/profile` on `http://localhost:4200`. Set `GOOGLE_FRONTEND_ORIGIN` for a deployment with a different frontend origin. For local browser testing, use `localhost` for both frontend and backend so they share the OAuth cookie. Call the connect URL endpoint through the existing `/api` frontend proxy, or use a credentialed request from an allowed frontend origin when calling port `8080` directly.
+
+Configure access logs to omit the callback query string, which contains the authorization code and state. Keep OAuth request and response headers and bodies out of diagnostic logs.
+
+To diagnose a callback failure, start the backend with `LOGGING_LEVEL_COM_GETTOGETHER_CALENDAR_OAUTH=DEBUG` and start a fresh consent attempt. Look for a `Calendar OAuth callback` line with a stage and reason code. An HTTP rejection also includes Google's numeric status. `STATE_NOT_CONSUMED` means the state record was missing, expired, already used, or paired with a different browser. Remove the setting after testing.
+
+The configured Google Cloud scopes are:
+
+- `https://www.googleapis.com/auth/calendar.freebusy`
+- `https://www.googleapis.com/auth/userinfo.email`
+
+In External Testing mode, only accounts on the test-user list can authorize these scopes. Google allows up to 100 listed test users and displays a warning during consent. Authorization and any refresh token expire seven days after consent, so testers will need to authorize again. [Google OAuth audience documentation](https://support.google.com/cloud/answer/15549945?hl=en)
+
+### Calendar busy slots
+
+With a GetTogether bearer token, call `GET /api/calendar/busy?from=2030-01-01T10:00:00Z&to=2030-01-01T16:00:00Z`. The existing `/api/calendar/busy-slots` path also works. The time window includes `from` and excludes `to`. The response is a JSON array of `{ "start": "...", "end": "..." }` intervals from your connected Google primary calendar, sorted by start time and clipped to the window. An empty array indicates a successful lookup with no busy intervals.
+
+A missing or invalid range returns `400`. A disconnected calendar, a connection change during lookup, or Google authorization requiring reconnection returns `409`. Google API failures return `502`. If a token needs refreshing and the backend lacks Google credentials, the endpoint returns `503`.
+
+The backend refreshes on lookup when the access token has less than one minute remaining. It caches successful FreeBusy results per user, connection generation, and UTC day for 10 minutes. A disconnect, reconnect, or confirmed revocation discards the previous connection's cached availability. See the [database upgrade instructions](database/README.md) for existing volumes.
+
+#### Calendar module API for issue #28
+
+Inject `com.gettogether.calendar.CalendarService` and call `calendarService.busySlots(userId, from, to)` with a trusted GetTogether user ID and a pair of `Instant` bounds. The return type is `List<BusySlot>`. Each interval contains only an inclusive start and exclusive end. Two intervals overlap when `eventStart.isBefore(slot.end()) && slot.start().isBefore(eventEnd)`.
+
+Handle `CalendarAvailabilityException.reason()` separately from an empty list. `DISCONNECTED` and `RECONNECT_REQUIRED` indicate missing or expired authorization, `CONNECTION_CHANGED` allows a fresh lookup, and `GOOGLE_UNAVAILABLE`, `UPSTREAM_FAILURE`, and `STORAGE_FAILURE` mean availability could not be determined. The calling module owns its fallback behavior.
+
 ## Modules
 
 Each feature is a Spring Modulith module: a direct sub-package of `com.gettogether` (`users`, `events`, `participation`, `chat`, `posts`, `social`, `notifications`, `recommendation`, `calendar`, `planner`, `recap`). `shared` holds what every module may use (exceptions, error handler, config).

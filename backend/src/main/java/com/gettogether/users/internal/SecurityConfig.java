@@ -39,6 +39,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/auth/**", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/photos/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/calendar/oauth/callback").permitAll()
                         .anyRequest().authenticated())
                 .build();
     }

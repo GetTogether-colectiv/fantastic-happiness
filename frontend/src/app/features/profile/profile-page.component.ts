@@ -18,6 +18,7 @@ import { AvatarComponent } from '../../shared/components/avatar/avatar.component
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { CategoryPickerComponent } from '../../shared/components/category-picker/category-picker.component';
+import { CalendarCardComponent } from './calendar-card/calendar-card.component';
 
 type ProfileState = 'loading' | 'loaded' | 'error';
 
@@ -34,6 +35,7 @@ const NOT_BLANK_PATTERN = /\S/;
     ReactiveFormsModule,
     RouterLink,
     AvatarComponent,
+    CalendarCardComponent,
     CategoryPickerComponent,
     ErrorStateComponent,
     SkeletonCardComponent,

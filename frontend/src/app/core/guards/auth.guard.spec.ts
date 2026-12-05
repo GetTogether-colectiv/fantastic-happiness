@@ -54,6 +54,8 @@ describe('authGuard', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/users/me').flush({ ...user, preferredCategories: [] });
     http.expectOne('/api/friends').flush([]);
+    harness.detectChanges();
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     TestBed.inject(AuthService).clearSession();
 
     await harness.navigateByUrl('/profile?view=preferences', LoginPageComponent);
