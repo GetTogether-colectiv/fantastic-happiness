@@ -1,0 +1,6 @@
+@for (user of visible(); track user.id) {
+  <app-avatar [name]="user.displayName" [imageUrl]="user.avatarUrl" />
+}
+@if (hiddenCount() > 0) {
+  <span class="more">+{{ hiddenCount() }}</span>
+}

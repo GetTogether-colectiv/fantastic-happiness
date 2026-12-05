@@ -1,0 +1,28 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+app-avatar,
+.more {
+  box-shadow: 0 0 0 2px var(--surface-color);
+}
+
+app-avatar + app-avatar,
+app-avatar + .more {
+  margin-left: calc(var(--avatar-size, 2.25rem) * -0.3);
+}
+
+.more {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar-size, 2.25rem);
+  height: var(--avatar-size, 2.25rem);
+  border-radius: 50%;
+  background: var(--border-color);
+  color: var(--text-color);
+  font-size: max(0.5625rem, calc(var(--avatar-size, 2.25rem) * 0.36));
+  font-weight: 600;
+  line-height: 1;
+}

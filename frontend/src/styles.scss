@@ -67,7 +67,7 @@ body {
   background: var(--backdrop-color);
 }
 
-.post-form-sheet .mat-bottom-sheet-container {
+:is(.post-form-sheet, .friends-going-sheet) .mat-bottom-sheet-container {
   --mat-bottom-sheet-container-background-color: var(--surface-color);
   --mat-bottom-sheet-container-text-color: var(--text-color);
   width: min(100vw, 36rem);
@@ -83,12 +83,12 @@ body {
 }
 
 @include tablet-up {
-  .post-form-sheet {
+  :is(.post-form-sheet, .friends-going-sheet) {
     box-sizing: border-box;
     padding-bottom: clamp(2rem, 8vh, 5rem);
   }
 
-  .post-form-sheet .mat-bottom-sheet-container {
+  :is(.post-form-sheet, .friends-going-sheet) .mat-bottom-sheet-container {
     max-height: calc(100vh - 8rem);
     border-bottom: 1px solid var(--border-color);
     border-radius: 1.5rem;
