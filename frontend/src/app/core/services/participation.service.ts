@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
-import { EventSummary } from '../models/event.model';
+import { AttendedEvent, EventSummary } from '../models/event.model';
 import { ParticipationResponse, ParticipationStatus } from '../models/participation.model';
 import { MyEventsWhen } from '../models/participation.model'
 const FEED_SIZE = 10;
@@ -26,6 +26,11 @@ export class ParticipationService {
     return this.http.get<EventSummary[]>(`${API_BASE_URL}/me/events`, { params });
   }
 
+
+  /** Past events the current user went to, newest first. */
+  getAttendedEvents(): Observable<AttendedEvent[]> {
+    return this.http.get<AttendedEvent[]>(`${API_BASE_URL}/me/attended-events`);
+  }
 
   removeParticipation(eventId: number): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/events/${eventId}/participation`);
