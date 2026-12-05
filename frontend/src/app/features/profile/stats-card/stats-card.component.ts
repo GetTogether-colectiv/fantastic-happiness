@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CATEGORY_LABELS } from '../../../core/models/event.model';
 import { MyStats, UnlockedStats, Weekday } from '../../../core/models/stats.model';
 import { StatsService } from '../../../core/services/stats.service';
+import { CategoryBarsComponent } from './category-bars/category-bars.component';
 import { StatTileComponent } from './stat-tile/stat-tile.component';
 
 type StatsState = { state: 'loading' } | { state: 'error' } | { state: 'loaded'; stats: MyStats };
@@ -21,7 +22,7 @@ const UP_FOR_ANYTHING_ABOVE_PERCENT = 70;
 
 @Component({
   selector: 'app-stats-card',
-  imports: [RouterLink, StatTileComponent],
+  imports: [RouterLink, CategoryBarsComponent, StatTileComponent],
   templateUrl: './stats-card.component.html',
   styleUrl: './stats-card.component.scss',
 })

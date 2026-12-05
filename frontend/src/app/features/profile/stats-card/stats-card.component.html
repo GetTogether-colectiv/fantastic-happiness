@@ -28,6 +28,8 @@
         />
       }
     </div>
+
+    <app-category-bars [counts]="state.stats.categoryCounts" />
   } @else {
     <div class="locked">
       <span class="locked-emoji" aria-hidden="true">🔒</span>
