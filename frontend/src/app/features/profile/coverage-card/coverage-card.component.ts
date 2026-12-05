@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import type { Position } from 'geojson';
@@ -6,9 +6,14 @@ import { COUNTY_COUNT, countyStyle, summarize } from '../../coverage/coverage-st
 import { Coverage, CoverageService } from '../../coverage/coverage.service';
 import { CountyFeature } from '../../coverage/region-locator';
 
-type CardState =
-  | { state: 'loading' | 'error' }
-  | { state: 'loaded'; explored: number; counties: CountyShape[]; viewBox: string };
+interface LoadedCard {
+  state: 'loaded';
+  explored: number;
+  counties: CountyShape[];
+  viewBox: string;
+}
+
+type CardState = { state: 'loading' | 'error' } | LoadedCard;
 
 interface CountyShape {
   code: string;
@@ -33,6 +38,10 @@ export class CoverageCardComponent {
 
   protected readonly countyCount = COUNTY_COUNT;
   protected readonly card = signal<CardState>({ state: 'loading' });
+  protected readonly loaded = computed(() => {
+    const card = this.card();
+    return card.state === 'loaded' ? card : null;
+  });
 
   constructor() {
     this.load();
