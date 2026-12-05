@@ -10,7 +10,8 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { EventCardComponent } from '../../shared/components/event-card/event-card.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { DateRangeComponent } from './date-range/date-range.component';
-import { DiscoverFilter, parseDiscoverFilter, toEventFilter } from './discover-filter';
+import { DiscoverFilter, activeSearch, parseDiscoverFilter, toEventFilter } from './discover-filter';
+import { EventSearchBarComponent } from './event-search-bar/event-search-bar.component';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
@@ -31,6 +32,7 @@ const PREFETCH_THRESHOLD = 0.6;
     EmptyStateComponent,
     ErrorStateComponent,
     EventCardComponent,
+    EventSearchBarComponent,
     SkeletonCardComponent,
   ],
   templateUrl: './discover-page.component.html',
@@ -47,6 +49,7 @@ export class DiscoverPageComponent {
   private readonly filter$ = this.route.queryParamMap.pipe(map(parseDiscoverFilter));
 
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
+  protected readonly search = computed(() => activeSearch(this.filter()));
   protected readonly state = signal<DiscoverState>('loading');
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly loadingMore = signal(false);
@@ -95,6 +98,10 @@ export class DiscoverPageComponent {
 
   protected clearFilters(): void {
     this.updateFilter({ category: undefined, from: undefined, to: undefined });
+  }
+
+  protected clearSearch(): void {
+    this.updateFilter({ q: undefined });
   }
 
   protected retry(): void {

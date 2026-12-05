@@ -16,5 +16,6 @@ public record EventSummary(
         Double longitude,
         String imageUrl,
         Integer capacity,
-        Integer goingCount) {
+        Integer goingCount,
+        String organizerName) {
 }

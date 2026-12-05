@@ -37,7 +37,7 @@ class EventController {
 
     @GetMapping
     @Operation(summary = "List upcoming events, ordered by start time, optionally filtered by category, city, "
-            + "dates and map area. Events that already ended are left out")
+            + "dates, map area and a search text. Events that already ended are left out")
     PageResponse<EventSummary> findAll(
             @RequestParam(required = false) EventCategory category,
             @RequestParam(required = false) String city,
@@ -46,11 +46,14 @@ class EventController {
             @Parameter(description = "Only events starting at or before this instant (ISO-8601)")
             @RequestParam(required = false) Instant to,
             @ParameterObject @Valid MapArea area,
+            @Parameter(description = "Search text: events whose title, description or organizer name contains it, "
+                    + "ignoring case. Ignored when shorter than 2 characters after trimming")
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size, between 1 and " + MAX_PAGE_SIZE)
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), ORDER_BY_START);
-        return PageResponse.from(eventService.findUpcoming(category, city, from, to, area, pageRequest));
+        return PageResponse.from(eventService.findUpcoming(category, city, from, to, area, q, pageRequest));
     }
 
     @GetMapping("/{id}")
