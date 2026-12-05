@@ -52,4 +52,19 @@ describe('FriendsService', () => {
     expect(http.expectOne('/api/friends/requests/4/decline').request.method).toBe('POST');
     expect(http.expectOne('/api/friends/5').request.method).toBe('DELETE');
   });
+
+  it('loads the friends going to an event', () => {
+    const friends = [{ id: 2, displayName: 'Ana', avatarUrl: null, city: null }];
+    const received = vi.fn();
+    service.getFriendsGoing(7).subscribe(received);
+    http.expectOne('/api/events/7/friends-going').flush(friends);
+    expect(received).toHaveBeenCalledWith(friends);
+  });
+
+  it('loads the events friends are going to with the requested size', () => {
+    service.getFriendsEvents(10).subscribe();
+    const request = http.expectOne((req) => req.url === '/api/me/friends-events');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('size')).toBe('10');
+  });
 });

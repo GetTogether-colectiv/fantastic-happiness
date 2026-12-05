@@ -6,6 +6,7 @@ import {
   FriendRelation,
   FriendRequest,
   FriendRequestResponse,
+  FriendsEvent,
   UserSearchResult,
 } from '../models/friend.model';
 import { User } from '../models/user.model';
@@ -19,6 +20,15 @@ export class FriendsService {
 
   getFriends(): Observable<User[]> {
     return this.http.get<User[]>(FRIENDS_URL);
+  }
+
+  getFriendsGoing(eventId: number): Observable<User[]> {
+    return this.http.get<User[]>(`${API_BASE_URL}/events/${eventId}/friends-going`);
+  }
+
+  getFriendsEvents(size: number): Observable<FriendsEvent[]> {
+    const params = new HttpParams().set('size', size);
+    return this.http.get<FriendsEvent[]>(`${API_BASE_URL}/me/friends-events`, { params });
   }
 
   getIncomingRequests(): Observable<FriendRequest[]> {

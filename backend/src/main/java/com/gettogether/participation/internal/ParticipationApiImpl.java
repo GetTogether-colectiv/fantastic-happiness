@@ -83,4 +83,14 @@ class ParticipationApiImpl implements ParticipationApi {
     public List<Long> listEventsFor(Long userId, ParticipationStatus status) {
         return participationRepository.findEventIdsByUserIdAndStatus(userId, status);
     }
+
+    @Override
+    public Map<Long, List<Long>> goingEventIdsOf(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return participationRepository.findEventUserIdsByUserIdsAndStatus(userIds, ParticipationStatus.GOING).stream()
+                .collect(Collectors.groupingBy(EventUserIds::getEventId,
+                        Collectors.mapping(EventUserIds::getUserId, Collectors.toList())));
+    }
 }

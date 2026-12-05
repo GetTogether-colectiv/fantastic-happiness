@@ -25,6 +25,9 @@
       <p class="date">{{ event().startsAt | eventDate }}</p>
       <p class="location">{{ event().locationName }}, {{ event().city }}</p>
       <p>{{ event().goingCount }} going</p>
+      @if (friendsGoingCount() > 0) {
+        <p class="friends-going">{{ friendsGoingCount() | friendsGoing }}</p>
+      }
     </div>
     <span
       class="stamp going"
