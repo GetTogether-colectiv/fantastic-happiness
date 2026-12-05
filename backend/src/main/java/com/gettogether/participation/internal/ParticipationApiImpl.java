@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -82,5 +83,16 @@ class ParticipationApiImpl implements ParticipationApi {
     @Override
     public List<Long> listEventsFor(Long userId, ParticipationStatus status) {
         return participationRepository.findEventIdsByUserIdAndStatus(userId, status);
+    }
+
+    @Override
+    public Map<ParticipationStatus, Long> countByStatus(Long userId) {
+        Map<ParticipationStatus, Long> counts = new EnumMap<>(ParticipationStatus.class);
+        for (ParticipationStatus status : ParticipationStatus.values()) {
+            counts.put(status, 0L);
+        }
+        participationRepository.countByUserIdGroupedByStatus(userId)
+                .forEach(count -> counts.put(count.getStatus(), count.getTotal()));
+        return counts;
     }
 }
