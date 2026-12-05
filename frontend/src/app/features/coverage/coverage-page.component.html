@@ -1,0 +1,69 @@
+<header class="header">
+  <h1>My map</h1>
+  @if (coverage()) {
+    <p class="explored" role="status">
+      You've explored <strong>{{ exploredCount() }}</strong> of {{ countyCount }} counties
+    </p>
+  }
+</header>
+
+<app-category-filter
+  class="filter"
+  [selected]="selectedCategory()"
+  (selectedChange)="selectCategory($event)"
+/>
+
+<div class="map-frame">
+  <div #map class="map" role="region" aria-label="Map of the counties where you attended events"></div>
+
+  @if (coverage() && exploredCount() === 0) {
+    <p class="empty">Attend events to start coloring your map</p>
+  }
+
+  @if (loadFailed()) {
+    <div class="overlay">
+      <app-error-state message="We couldn't load your map." (retry)="load()" />
+    </div>
+  }
+</div>
+
+@if (outsideCount() || withoutLocationCount()) {
+  <p class="notes">
+    @if (outsideCount()) {
+      <span>{{ outsideCount() }} {{ outsideCount() === 1 ? 'event' : 'events' }} outside Romania</span>
+    }
+    @if (withoutLocationCount()) {
+      <span>{{ withoutLocationCount() }} {{ withoutLocationCount() === 1 ? 'event' : 'events' }} without a location</span>
+    }
+  </p>
+}
+
+<section class="legend" aria-label="Legend">
+  <div class="legend__group">
+    <h2>Most attended category</h2>
+    <ul class="legend__items">
+      @for (item of categories; track item.category) {
+        <li [class.dimmed]="selectedCategory() && selectedCategory() !== item.category">
+          <span class="swatch" [style.background]="item.color"></span>
+          {{ item.label }}
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="legend__group">
+    <h2>Events attended</h2>
+    <ul class="legend__items">
+      <li>
+        <span class="swatch" [style.background]="unvisitedColor"></span>
+        None
+      </li>
+      @for (level of intensityLevels; track level.label) {
+        <li>
+          <span class="swatch" [style.background]="intensityColor()" [style.opacity]="level.opacity"></span>
+          {{ level.label }}
+        </li>
+      }
+    </ul>
+  </div>
+</section>
