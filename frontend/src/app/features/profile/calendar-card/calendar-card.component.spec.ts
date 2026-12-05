@@ -67,6 +67,7 @@ describe('Profile Google Calendar card', () => {
     http.expectOne('/api/users/me').flush({ ...auth.user, preferredCategories: [] });
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
   }
 
   function card(): HTMLElement {

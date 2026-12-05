@@ -1,0 +1,38 @@
+<section class="stats-card" aria-labelledby="stats-title">
+  <h2 id="stats-title">Your stats</h2>
+
+  @let state = current();
+  @if (state.state === 'loading') {
+    <p class="status" role="status">Loading your stats…</p>
+  } @else if (state.state === 'error') {
+    <div class="error-row">
+      <p class="error" role="alert">Could not load your stats.</p>
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </div>
+  } @else if (state.stats.unlocked) {
+    <div class="badge">
+      <span class="badge-emoji" aria-hidden="true">{{ state.stats.title.emoji }}</span>
+      <div>
+        <p class="badge-name">{{ state.stats.title.name }}</p>
+        <p class="badge-reason">{{ state.stats.title.reason }}</p>
+      </div>
+    </div>
+
+    <div class="tiles">
+      @for (tile of tiles(); track tile.label) {
+        <app-stat-tile
+          [emoji]="tile.emoji"
+          [value]="tile.value"
+          [label]="tile.label"
+          [comment]="tile.comment ?? null"
+        />
+      }
+    </div>
+  } @else {
+    <div class="locked">
+      <span class="locked-emoji" aria-hidden="true">🔒</span>
+      <p>Attend a few events to unlock your stats</p>
+      <a class="discover-link" routerLink="/discover">Discover events</a>
+    </div>
+  }
+</section>

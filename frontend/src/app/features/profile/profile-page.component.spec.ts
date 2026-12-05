@@ -46,6 +46,7 @@ describe('Profile authentication actions', () => {
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
     expect(TestBed.inject(UsersService).profile()?.id).toBe(user.id);
     expect(harness.routeNativeElement?.querySelector('app-avatar')?.textContent?.trim()).toBe('A');
 
@@ -72,6 +73,7 @@ describe('Profile authentication actions', () => {
     ]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
 
     const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.friends-link')!;
     expect(link.textContent?.trim()).toBe('Friends · 2');
@@ -103,6 +105,7 @@ describe('Profile authentication actions', () => {
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
     const tile = harness.routeNativeElement!.querySelector<HTMLButtonElement>(
       '#preferences app-category-picker .tile',
     )!;
