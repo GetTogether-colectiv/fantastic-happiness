@@ -1,0 +1,19 @@
+@if (bars().length > 0) {
+  <h3 id="categories-title">Your categories</h3>
+  <ul aria-labelledby="categories-title">
+    @for (bar of bars(); track bar.category) {
+      <li
+        [attr.aria-label]="bar.label + ': ' + bar.count + (bar.count === 1 ? ' event' : ' events')"
+      >
+        <span class="name" aria-hidden="true">
+          <mat-icon>{{ bar.icon }}</mat-icon>
+          {{ bar.label }}
+        </span>
+        <span class="track" aria-hidden="true">
+          <span class="bar" [style.width.%]="bar.widthPercent"></span>
+        </span>
+        <span class="count" aria-hidden="true">{{ bar.count }}</span>
+      </li>
+    }
+  </ul>
+}
