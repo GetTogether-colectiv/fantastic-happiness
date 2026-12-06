@@ -11,6 +11,7 @@ import { EventCardComponent } from '../../shared/components/event-card/event-car
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { DateRangeComponent } from './date-range/date-range.component';
 import { DiscoverFilter, parseDiscoverFilter, toEventFilter } from './discover-filter';
+import { FriendsEventsRowComponent } from './friends-events-row/friends-events-row.component';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
@@ -31,6 +32,7 @@ const PREFETCH_THRESHOLD = 0.6;
     EmptyStateComponent,
     ErrorStateComponent,
     EventCardComponent,
+    FriendsEventsRowComponent,
     SkeletonCardComponent,
   ],
   templateUrl: './discover-page.component.html',
