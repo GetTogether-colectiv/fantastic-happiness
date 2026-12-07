@@ -4,7 +4,9 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { EventSummary } from '../../core/models/event.model';
+import { FriendsEvent } from '../../core/models/friend.model';
 import { ParticipationResponse, ParticipationStatus } from '../../core/models/participation.model';
+import { FriendsService } from '../../core/services/friends.service';
 import { ParticipationService } from '../../core/services/participation.service';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
 import { SwipePageComponent } from './swipe-page.component';
@@ -26,12 +28,26 @@ function event(id: number): EventSummary {
   };
 }
 
+function friendsEvent(id: number, friendCount: number): FriendsEvent {
+  return {
+    event: event(id),
+    friends: Array.from({ length: friendCount }, (_, index) => ({
+      id: index + 1,
+      displayName: `Friend ${index + 1}`,
+      avatarUrl: null,
+      city: null,
+    })),
+  };
+}
+
 describe('SwipePageComponent', () => {
   let fixture: ComponentFixture<SwipePageComponent>;
   let feeds: Subject<EventSummary[]>[];
   let requests: Subject<ParticipationResponse>[];
   let service: { getFeed: ReturnType<typeof vi.fn>; setStatus: ReturnType<typeof vi.fn> };
   let router: { navigate: ReturnType<typeof vi.fn> };
+  let friendsEvents: Subject<FriendsEvent[]>;
+  let friends: { getFriendsEvents: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     feeds = [];
@@ -49,9 +65,12 @@ describe('SwipePageComponent', () => {
       }),
     };
     router = { navigate: vi.fn() };
+    friendsEvents = new Subject<FriendsEvent[]>();
+    friends = { getFriendsEvents: vi.fn(() => friendsEvents) };
     TestBed.configureTestingModule({
       providers: [
         { provide: ParticipationService, useValue: service },
+        { provide: FriendsService, useValue: friends },
         { provide: Router, useValue: router },
       ],
     });
@@ -419,6 +438,29 @@ describe('SwipePageComponent', () => {
     expect(button.textContent.trim()).toBe('Browse Discover');
     button.click();
     expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/discover']);
+  });
+
+  it('asks once for the events the friends are going to', () => {
+    load([1, 2, 3]);
+    succeed(start());
+    expect(friends.getFriendsEvents).toHaveBeenCalledExactlyOnceWith(50);
+  });
+
+  it('passes the number of friends going to each card', () => {
+    load([1, 2, 3]);
+    friendsEvents.next([friendsEvent(1, 2), friendsEvent(3, 1)]);
+    fixture.detectChanges();
+    expect(card().friendsGoingCount()).toBe(2);
+    succeed(start());
+    expect(card().event().id).toBe(2);
+    expect(card().friendsGoingCount()).toBe(0);
+  });
+
+  it('still shows the cards when the friends cannot be loaded', () => {
+    friendsEvents.error(new HttpErrorResponse({ status: 503 }));
+    load([1]);
+    expect(card().friendsGoingCount()).toBe(0);
+    expect(fixture.nativeElement.querySelector('app-error-state')).toBeNull();
   });
 
   it('unsubscribes when leaving the page', () => {

@@ -9,6 +9,7 @@ import { EventDetails } from '../../core/models/event.model';
 import { AUTH_STORAGE_KEY, signIn } from '../../core/testing/auth-fixtures';
 import { EventDetailsPageComponent } from './event-details-page.component';
 import { EventChatComponent } from './sections/event-chat/event-chat.component';
+import { EventFriendsComponent } from './sections/event-friends/event-friends.component';
 import { EventJoinComponent } from './sections/event-join/event-join.component';
 
 @Component({ selector: 'app-event-join', template: '' })
@@ -20,6 +21,11 @@ class JoinStubComponent {
 class ChatStubComponent {
   readonly event = input.required<EventDetails>();
   readonly refresh = vi.fn();
+}
+
+@Component({ selector: 'app-event-friends', template: '' })
+class FriendsStubComponent {
+  readonly event = input.required<EventDetails>();
 }
 
 const ORGANIZER_ID = 3;
@@ -51,8 +57,8 @@ describe('Event details edit button', () => {
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.overrideComponent(EventDetailsPageComponent, {
-      remove: { imports: [EventJoinComponent, EventChatComponent] },
-      add: { imports: [JoinStubComponent, ChatStubComponent] },
+      remove: { imports: [EventJoinComponent, EventChatComponent, EventFriendsComponent] },
+      add: { imports: [JoinStubComponent, ChatStubComponent, FriendsStubComponent] },
     });
     http = TestBed.inject(HttpTestingController);
   });

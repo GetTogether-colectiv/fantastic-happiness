@@ -10,8 +10,14 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { EventCardComponent } from '../../shared/components/event-card/event-card.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { DateRangeComponent } from './date-range/date-range.component';
-import { DiscoverFilter, activeSearch, parseDiscoverFilter, toEventFilter } from './discover-filter';
+import {
+  DiscoverFilter,
+  activeSearch,
+  parseDiscoverFilter,
+  toEventFilter,
+} from './discover-filter';
 import { EventSearchBarComponent } from './event-search-bar/event-search-bar.component';
+import { FriendsEventsRowComponent } from './friends-events-row/friends-events-row.component';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
@@ -33,6 +39,7 @@ const PREFETCH_THRESHOLD = 0.6;
     ErrorStateComponent,
     EventCardComponent,
     EventSearchBarComponent,
+    FriendsEventsRowComponent,
     SkeletonCardComponent,
   ],
   templateUrl: './discover-page.component.html',
