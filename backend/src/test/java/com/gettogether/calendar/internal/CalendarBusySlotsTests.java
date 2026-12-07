@@ -9,6 +9,7 @@ import com.gettogether.calendar.internal.CalendarBusySlotCache.ConnectionKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +59,7 @@ class CalendarBusySlotsTests {
     private static final String PATH = "/api/calendar/busy-slots";
     private static final String PREVIEW_PATH = "/api/calendar/busy";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
+    private static final String REVOKE_URL = "https://oauth2.googleapis.com/revoke";
     private static final String FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
     private static final String FROM = "2030-01-01T10:00:00Z";
@@ -273,7 +275,10 @@ class CalendarBusySlotsTests {
         CalendarConnection old = save(USER, EXPIRED);
         var refreshStarted = new CountDownLatch(1);
         var finishRefresh = new CountDownLatch(1);
-        pauseRefresh(refreshStarted, finishRefresh);
+        pauseTokenRequest("refresh_token", """
+                {"access_token":"dummy-new-access","refresh_token":"dummy-new-refresh","expires_in":3600}
+                """, refreshStarted, finishRefresh);
+        expectRevocation(NEW_REFRESH, HttpStatus.OK);
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             var refresh = executor.submit(() -> credentials.refresh(old, false));
@@ -330,6 +335,7 @@ class CalendarBusySlotsTests {
                 """, exchangeStarted, finishExchange);
         google.expect(requestTo(USERINFO_URL))
                 .andRespond(withSuccess("{\"email\":\"linked@example.test\"}", MediaType.APPLICATION_JSON));
+        expectRevocation("new-connection-refresh", HttpStatus.OK);
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             var connect = executor.submit(() -> credentials.connect(USER, "dummy-code"));
@@ -423,14 +429,17 @@ class CalendarBusySlotsTests {
         google.verify();
     }
 
-    @Test
-    void evictsTheOldGenerationAfterReconnectAndDisconnectWithoutAffectingOtherUsers() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = HttpStatus.class, names = {"OK", "BAD_REQUEST"})
+    void evictsTheOldGenerationAfterReconnectAndDisconnectWithoutAffectingOtherUsers(HttpStatus revokeStatus)
+            throws Exception {
         CalendarConnection old = save(USER, VALID);
         save(OTHER, VALID);
         expectFreeBusy(ACCESS, busyBetween(FROM, TO));
         expectFreeBusy(ACCESS, EMPTY);
         expectReconnect();
         expectFreeBusy("reconnected-access", EMPTY);
+        expectRevocation("reconnected-refresh", revokeStatus);
 
         mvc.perform(preview(USER)).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(preview(OTHER)).andExpect(jsonPath("$.length()").value(0));
@@ -510,6 +519,8 @@ class CalendarBusySlotsTests {
         if (reconnect) {
             expectReconnect();
             expectFreeBusy("reconnected-access", EMPTY);
+        } else {
+            expectRevocation(REFRESH, HttpStatus.OK);
         }
 
         try (var executor = Executors.newSingleThreadExecutor()) {
@@ -586,6 +597,11 @@ class CalendarBusySlotsTests {
                         """, MediaType.APPLICATION_JSON));
         google.expect(requestTo(USERINFO_URL))
                 .andRespond(withSuccess("{\"email\":\"reconnected@example.test\"}", MediaType.APPLICATION_JSON));
+    }
+
+    private void expectRevocation(String refreshToken, HttpStatus status) {
+        google.expect(requestTo(REVOKE_URL)).andExpect(content().string("token=" + refreshToken))
+                .andRespond(withStatus(status));
     }
 
     private void expectRefresh(String response) {
