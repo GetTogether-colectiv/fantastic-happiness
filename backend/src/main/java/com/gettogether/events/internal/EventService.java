@@ -2,6 +2,8 @@ package com.gettogether.events.internal;
 
 import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventSummary;
+import com.gettogether.users.UserSummary;
+import com.gettogether.users.UsersApi;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,41 +13,68 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 class EventService {
 
-    private final EventRepository eventRepository;
+    static final int MIN_SEARCH_LENGTH = 2;
 
-    EventService(EventRepository eventRepository) {
+    private final EventRepository eventRepository;
+    private final UsersApi usersApi;
+
+    EventService(EventRepository eventRepository, UsersApi usersApi) {
         this.eventRepository = eventRepository;
+        this.usersApi = usersApi;
     }
 
     Page<EventSummary> find(EventQuery query, MapArea area, Pageable pageable) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
                 EventSpecifications.matching(query, Instant.now()),
+                searchFilter(query.q()),
                 EventSpecifications.insideArea(area),
                 EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
-        return eventRepository.findAll(filters, pageable).map(EventMapper::toSummary);
+        Page<Event> events = eventRepository.findAll(filters, pageable);
+        return events.map(summarizer(events.getContent()));
     }
 
     List<EventSummary> findByIds(Collection<Long> ids) {
-        return eventRepository.findAllById(ids).stream().map(EventMapper::toSummary).toList();
+        List<Event> events = eventRepository.findAllById(ids);
+        return events.stream().map(summarizer(events)).toList();
     }
 
     List<EventSummary> findUpcoming(Collection<Long> excludedIds, EventQuery query, int limit) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
                 EventSpecifications.matching(query, Instant.now()),
+                searchFilter(query.q()),
                 EventSpecifications.excludingIds(excludedIds),
                 EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
-        return eventRepository.findAll(filters, PageRequest.of(0, limit)).stream()
-                .map(EventMapper::toSummary)
-                .toList();
+        List<Event> events = eventRepository.findAll(filters, PageRequest.of(0, limit)).getContent();
+        return events.stream().map(summarizer(events)).toList();
     }
 
     List<String> findCities() {
         return eventRepository.findCities();
+    }
+
+    /** A search shorter than {@link #MIN_SEARCH_LENGTH} characters, once trimmed, does not filter anything. */
+    private Specification<Event> searchFilter(String search) {
+        String text = search == null ? "" : search.trim();
+        if (text.length() < MIN_SEARCH_LENGTH) {
+            return Specification.unrestricted();
+        }
+        return EventSpecifications.matchingText(text, usersApi.findIdsByNameContaining(text));
+    }
+
+    /** Looks up the organizer names of the whole list at once, not once per event. */
+    private Function<Event, EventSummary> summarizer(List<Event> events) {
+        Map<Long, String> organizerNames = usersApi.findByIds(
+                        events.stream().map(Event::getOrganizerId).distinct().toList()).stream()
+                .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+        return event -> EventMapper.toSummary(event, organizerNames.get(event.getOrganizerId()));
     }
 }

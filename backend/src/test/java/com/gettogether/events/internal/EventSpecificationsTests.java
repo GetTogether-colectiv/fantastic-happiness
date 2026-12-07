@@ -82,11 +82,16 @@ class EventSpecificationsTests {
     }
 
     @Test
-    void searchLooksInTheTextFieldsIgnoringCaseAndTreatsWildcardsAsText() {
-        assertThat(titles(EventSpecifications.containing("UPCO"))).containsExactly("upcoming");
-        assertThat(titles(EventSpecifications.containing("turda"))).containsExactly("later");
-        assertThat(titles(EventSpecifications.containing("%"))).isEmpty();
-        assertThat(titles(EventSpecifications.containing("_"))).isEmpty();
+    void searchLooksInTheTitleIgnoringCaseAndTreatsWildcardsAsText() {
+        assertThat(titles(EventSpecifications.matchingText("UPCO", List.of()))).containsExactly("upcoming");
+        assertThat(titles(EventSpecifications.matchingText("%", List.of()))).isEmpty();
+        assertThat(titles(EventSpecifications.matchingText("_", List.of()))).isEmpty();
+    }
+
+    @Test
+    void searchAlsoFindsEventsOfTheGivenOrganizers() {
+        assertThat(titles(EventSpecifications.matchingText("nothing like this", List.of(1L)))).hasSize(4);
+        assertThat(titles(EventSpecifications.matchingText("nothing like this", List.of(999_999L)))).isEmpty();
     }
 
     @Test

@@ -51,6 +51,14 @@ class PopulatedJoinComponent {
   readonly event = input.required<EventDetails>();
 }
 
+@Component({
+  selector: 'app-event-friends',
+  template: '',
+})
+class FriendsStubComponent {
+  readonly event = input.required<EventDetails>();
+}
+
 const EVENT: EventDetails = {
   id: 7,
   title: 'Evening concert',
@@ -165,6 +173,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
+    http.expectOne('/api/me/friends-events?size=10').flush([]);
   });
 
   it('uses browser back after in-app navigation', async () => {
@@ -175,6 +184,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
+    http.expectOne('/api/me/friends-events?size=10').flush([]);
     await loadEvent(harness);
     const location = TestBed.inject(Location);
     vi.spyOn(location, 'getState').mockReturnValue({ navigationId: 2 });
@@ -191,6 +201,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
+    http.expectOne('/api/me/friends-events?size=10').flush([]);
     const card = TestBed.createComponent(EventCardComponent);
     card.componentRef.setInput('event', EVENT);
     card.detectChanges();
@@ -224,6 +235,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
+    http.expectOne('/api/me/friends-events?size=10').flush([]);
   });
 
   it.each(['abc', '0', '-1', '1.5', '9007199254740992'])(
@@ -300,14 +312,10 @@ describe('Event details navigation', () => {
     const nextEvent = { ...EVENT, id: 8, title: 'Another concert' };
     await loadEvent(harness, nextEvent);
 
-    const sectionComponents = [
-      EventMapComponent,
-      ChatStubComponent,
-      EventFriendsComponent,
-      PostsStubComponent,
-    ];
-    expect(harness.routeNativeElement?.querySelectorAll('.event-section')).toHaveLength(4);
+    const sectionComponents = [EventMapComponent, ChatStubComponent, PostsStubComponent];
+    expect(harness.routeNativeElement?.querySelectorAll('.event-section')).toHaveLength(3);
     expect(harness.routeDebugElement!.query(By.directive(JoinStubComponent))).toBeNull();
+    expect(harness.routeDebugElement!.query(By.directive(EventFriendsComponent))).toBeNull();
     for (const component of sectionComponents) {
       const section = harness.routeDebugElement!.query(By.directive(component));
       expect(section.componentInstance.event()).toEqual(nextEvent);
@@ -326,8 +334,22 @@ describe('Event details section extension', () => {
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.overrideComponent(EventDetailsPageComponent, {
-      remove: { imports: [EventJoinComponent, EventChatComponent, EventPostsComponent] },
-      add: { imports: [PopulatedJoinComponent, ChatStubComponent, PostsStubComponent] },
+      remove: {
+        imports: [
+          EventJoinComponent,
+          EventChatComponent,
+          EventPostsComponent,
+          EventFriendsComponent,
+        ],
+      },
+      add: {
+        imports: [
+          PopulatedJoinComponent,
+          ChatStubComponent,
+          PostsStubComponent,
+          FriendsStubComponent,
+        ],
+      },
     });
     const http = TestBed.inject(HttpTestingController);
     signIn();
@@ -341,6 +363,11 @@ describe('Event details section extension', () => {
     expect(
       harness.routeNativeElement?.querySelector('.event-section--join button')?.textContent,
     ).toBe(`Join ${EVENT.title}`);
+    expect(
+      harness.routeNativeElement?.querySelector(
+        '.event-section--join + .event-section--friends app-event-friends',
+      ),
+    ).not.toBeNull();
     expect(harness.routeNativeElement?.querySelector('app-event-map')?.textContent).toBe('');
     http.verify();
   });

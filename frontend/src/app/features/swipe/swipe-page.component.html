@@ -13,6 +13,7 @@
       <app-swipe-card
         [event]="event"
         [busy]="busy()"
+        [friendsGoingCount]="friendsGoingCounts().get(event.id) ?? 0"
         [decision]="decision()"
         (decide)="decide($event)"
         (exited)="exited()"

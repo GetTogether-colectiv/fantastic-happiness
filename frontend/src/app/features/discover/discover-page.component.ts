@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, effect, inject, signal, viewChild } fr
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, distinctUntilChanged, map, merge, switchMap, tap } from 'rxjs';
-import { EventQuery, parseEventQuery, resetFilters, sameEventQuery, toQueryParams } from '../../core/event-query';
+import { EventQuery, activeSearch, parseEventQuery, resetFilters, sameEventQuery, toQueryParams } from '../../core/event-query';
 import { EventSummary, Page } from '../../core/models/event.model';
 import { EventsService } from '../../core/services/events.service';
 import { LocationService } from '../../core/services/location.service';
@@ -11,6 +11,8 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { EventCardComponent } from '../../shared/components/event-card/event-card.component';
 import { EventFiltersPanelComponent } from '../../shared/components/event-filters-panel/event-filters-panel.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
+import { EventSearchBarComponent } from './event-search-bar/event-search-bar.component';
+import { FriendsEventsRowComponent } from './friends-events-row/friends-events-row.component';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
@@ -30,6 +32,8 @@ const PREFETCH_THRESHOLD = 0.6;
     ErrorStateComponent,
     EventCardComponent,
     EventFiltersPanelComponent,
+    EventSearchBarComponent,
+    FriendsEventsRowComponent,
     SkeletonCardComponent,
   ],
   templateUrl: './discover-page.component.html',
@@ -51,6 +55,7 @@ export class DiscoverPageComponent {
   );
 
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
+  protected readonly search = computed(() => activeSearch(this.filter()));
   protected readonly state = signal<DiscoverState>('loading');
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly loadingMore = signal(false);
@@ -90,6 +95,18 @@ export class DiscoverPageComponent {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: toQueryParams(resetFilters(this.filter())),
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected clearSearch(): void {
+    this.setSearch(undefined);
+  }
+
+  protected setSearch(q: string | undefined): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: q ?? null },
       queryParamsHandling: 'merge',
     });
   }

@@ -1,4 +1,9 @@
-<app-event-filters-panel class="filters" mode="discover" />
+<app-friends-events-row />
+
+<section class="filters">
+  <app-event-search-bar [value]="filter().q" (searchChange)="setSearch($event)" />
+  <app-event-filters-panel mode="discover" />
+</section>
 
 @switch (state()) {
   @case ('loading') {
@@ -26,11 +31,19 @@
     }
   }
   @case ('empty') {
-    <app-empty-state
-      title="No events match your filters"
-      actionLabel="Clear filters"
-      (action)="clearFilters()"
-    />
+    @if (search(); as text) {
+      <app-empty-state
+        [title]="'No events match &quot;' + text + '&quot;'"
+        actionLabel="Clear search"
+        (action)="clearSearch()"
+      />
+    } @else {
+      <app-empty-state
+        title="No events match your filters"
+        actionLabel="Clear filters"
+        (action)="clearFilters()"
+      />
+    }
   }
   @case ('error') {
     <app-error-state message="We couldn't load the events." (retry)="retry()" />

@@ -8,7 +8,7 @@ final class EventMapper {
     private EventMapper() {
     }
 
-    static EventSummary toSummary(Event event) {
+    static EventSummary toSummary(Event event, String organizerName) {
         return new EventSummary(
                 event.getId(),
                 event.getTitle(),
@@ -21,7 +21,8 @@ final class EventMapper {
                 event.getLongitude(),
                 event.getImageUrl(),
                 event.getCapacity(),
-                event.getGoingCount());
+                event.getGoingCount(),
+                organizerName);
     }
 
     static EventDetails toDetails(Event event) {

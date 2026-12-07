@@ -1,0 +1,22 @@
+@if (items().length) {
+  <section class="friends-events" aria-labelledby="friends-events-title">
+    <h2 id="friends-events-title">Friends are going</h2>
+    <ul class="row">
+      @for (item of items(); track item.event.id) {
+        <li>
+          <a class="card" [routerLink]="['/events', item.event.id]">
+            <div class="image">
+              <img [src]="item.event.imageUrl | eventImage" alt="" loading="lazy" />
+              <app-avatar-stack class="friends" [users]="item.friends" />
+            </div>
+            <div class="body">
+              <h3>{{ item.event.title }}</h3>
+              <p class="date">{{ item.event.startsAt | eventDate }}</p>
+              <p>{{ item.friends.length | friendsGoing }}</p>
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

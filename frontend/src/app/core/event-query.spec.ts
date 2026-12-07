@@ -1,6 +1,7 @@
 import { convertToParamMap } from '@angular/router';
 import {
   DEFAULT_EVENT_QUERY,
+  activeSearch,
   EventQuery,
   filterChips,
   forMode,
@@ -123,6 +124,23 @@ describe('event query', () => {
       expect(needsLocation(DEFAULT_EVENT_QUERY)).toBe(false);
       expect(needsLocation({ ...DEFAULT_EVENT_QUERY, radiusKm: 5 })).toBe(true);
       expect(needsLocation({ ...DEFAULT_EVENT_QUERY, sort: 'DISTANCE' })).toBe(true);
+    });
+  });
+
+  describe('search', () => {
+    it('reads the search without surrounding spaces', () => {
+      expect(fromUrl({ q: '  jazz brunch ' }).q).toBe('jazz brunch');
+    });
+
+    it('treats a blank search as no search', () => {
+      expect(fromUrl({ q: '   ' }).q).toBeUndefined();
+    });
+
+    it('ignores a search shorter than 2 characters', () => {
+      expect(activeSearch({ q: 'j' })).toBeUndefined();
+      expect(activeSearch({ q: 'ja' })).toBe('ja');
+      expect(toEventParams({ ...DEFAULT_EVENT_QUERY, q: 'j' })['q']).toBeUndefined();
+      expect(toEventParams({ ...DEFAULT_EVENT_QUERY, q: 'ja' })['q']).toBe('ja');
     });
   });
 

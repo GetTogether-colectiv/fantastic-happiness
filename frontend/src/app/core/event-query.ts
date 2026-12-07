@@ -74,6 +74,9 @@ export const EVENT_QUERY_PARAMS = [
   'dir',
 ] as const;
 
+/** The API ignores shorter searches, so the pages treat them as no search too. */
+export const MIN_SEARCH_LENGTH = 2;
+
 const LIST_SEPARATOR = ',';
 
 function pick<T extends string>(values: readonly T[], value: string | null): T | undefined {
@@ -128,6 +131,11 @@ export function toQueryParams(query: EventQuery): Record<string, string | null> 
   };
 }
 
+/** The text that is really searched for, or undefined when there is none or it is too short. */
+export function activeSearch({ q }: Pick<EventQuery, 'q'>): string | undefined {
+  return q && q.length >= MIN_SEARCH_LENGTH ? q : undefined;
+}
+
 export function needsLocation(query: EventQuery): boolean {
   return query.radiusKm !== undefined || query.sort === 'DISTANCE';
 }
@@ -138,8 +146,9 @@ export function needsLocation(query: EventQuery): boolean {
  */
 export function toEventParams(query: EventQuery, coordinates?: Coordinates | null): EventParams {
   const params: EventParams = {};
-  if (query.q) {
-    params['q'] = query.q;
+  const search = activeSearch(query);
+  if (search) {
+    params['q'] = search;
   }
   if (query.categories.length) {
     params['categories'] = query.categories;

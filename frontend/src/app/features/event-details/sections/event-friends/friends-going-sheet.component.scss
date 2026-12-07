@@ -1,0 +1,70 @@
+@use 'breakpoints' as *;
+
+:host {
+  display: block;
+  color: var(--text-color);
+}
+
+.sheet {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg) max(var(--space-xl), env(safe-area-inset-bottom));
+
+  @include tablet-up {
+    padding: var(--space-xl);
+  }
+}
+
+.handle {
+  width: 2.5rem;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--border-color);
+
+  @include tablet-up {
+    display: none;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--primary-container-color);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: var(--space-xs);
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.city {
+  margin-left: auto;
+  color: var(--muted-color);
+  font-size: var(--font-size-sm);
+}

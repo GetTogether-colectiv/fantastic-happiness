@@ -5,9 +5,11 @@ import com.gettogether.events.EventSort;
 import com.gettogether.events.EventTime;
 import com.gettogether.events.SortDirection;
 import com.gettogether.shared.EventCategory;
+import com.gettogether.shared.LikePattern;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -15,6 +17,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 final class EventSpecifications {
 
@@ -41,11 +44,27 @@ final class EventSpecifications {
                 builder.between(event.get("longitude"), area.minLongitude(), area.maxLongitude()));
     }
 
+    /**
+     * Events whose title or description contains the text, or that are organized by one of the given users,
+     * ignoring case. {@code text} must already be trimmed. %, _ and \ in it are matched literally.
+     */
+    static Specification<Event> matchingText(String text, Collection<Long> organizerIds) {
+        String pattern = "%" + LikePattern.escape(text.toLowerCase(Locale.ROOT)) + "%";
+        return (event, query, builder) -> {
+            List<Predicate> alternatives = new ArrayList<>();
+            alternatives.add(builder.like(builder.lower(event.get("title")), pattern, LikePattern.ESCAPE));
+            alternatives.add(builder.like(builder.lower(event.get("description")), pattern, LikePattern.ESCAPE));
+            if (!organizerIds.isEmpty()) {
+                alternatives.add(event.get("organizerId").in(organizerIds));
+            }
+            return builder.or(alternatives.toArray(Predicate[]::new));
+        };
+    }
+
     /** Every filter of the query, without the sorting. */
     static Specification<Event> matching(EventQuery query, Instant now) {
         return Specification.allOf(
                 happening(query.when(), now),
-                containing(query.q()),
                 inCategories(query.categories()),
                 inCity(query.city()),
                 startsBetween(query.from(), query.to()),
@@ -62,18 +81,6 @@ final class EventSpecifications {
             case PAST -> builder.lessThan(event.get("endsAt"), now);
             case ALL -> null;
         };
-    }
-
-    static Specification<Event> containing(String text) {
-        if (text == null) {
-            return Specification.unrestricted();
-        }
-        String pattern = "%" + escapeLike(text.toLowerCase()) + "%";
-        return (event, query, builder) -> builder.or(
-                like(builder, event.get("title"), pattern),
-                like(builder, event.get("description"), pattern),
-                like(builder, event.get("city"), pattern),
-                like(builder, event.get("locationName"), pattern));
     }
 
     static Specification<Event> inCategories(Collection<EventCategory> categories) {
@@ -118,7 +125,7 @@ final class EventSpecifications {
         double latitudeDelta = radiusKm / KM_PER_DEGREE;
         double longitudeDelta = radiusKm / (KM_PER_DEGREE * Math.cos(Math.toRadians(latitude)));
         return (event, query, builder) -> {
-            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            List<Predicate> predicates = new ArrayList<>();
             predicates.add(builder.between(event.get("latitude"),
                     Math.max(latitude - latitudeDelta, -MAX_LATITUDE), Math.min(latitude + latitudeDelta, MAX_LATITUDE)));
             boolean longitudeIsBounded = Double.isFinite(longitudeDelta)
@@ -129,7 +136,7 @@ final class EventSpecifications {
                         longitude - longitudeDelta, longitude + longitudeDelta));
             }
             predicates.add(builder.lessThanOrEqualTo(distanceKm(event, builder, latitude, longitude), radiusKm));
-            return builder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+            return builder.and(predicates.toArray(Predicate[]::new));
         };
     }
 
@@ -200,14 +207,5 @@ final class EventSpecifications {
 
     private static Expression<Double> radians(CriteriaBuilder builder, Expression<Double> degrees) {
         return builder.function("radians", Double.class, degrees);
-    }
-
-    private static jakarta.persistence.criteria.Predicate like(CriteriaBuilder builder,
-                                                               Expression<String> column, String pattern) {
-        return builder.like(builder.lower(column), pattern, LIKE_ESCAPE);
-    }
-
-    private static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

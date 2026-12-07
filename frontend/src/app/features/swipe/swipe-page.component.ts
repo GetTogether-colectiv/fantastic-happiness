@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, distinctUntilChanged, map, switchMap } from 'rxjs';
+import { Subscription, catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import {
   DEFAULT_EVENT_QUERY,
   EventQuery,
@@ -13,6 +13,7 @@ import {
 } from '../../core/event-query';
 import { EventSummary } from '../../core/models/event.model';
 import { ParticipationStatus } from '../../core/models/participation.model';
+import { FriendsService } from '../../core/services/friends.service';
 import { LocationService } from '../../core/services/location.service';
 import { ParticipationService } from '../../core/services/participation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -23,6 +24,7 @@ import { EventImagePipe } from '../../shared/pipes/event-image.pipe';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
 
 const REFILL_THRESHOLD = 3;
+const FRIENDS_EVENTS_SIZE = 50;
 
 function isTypingTarget(target: EventTarget | null): boolean {
   return (
@@ -54,7 +56,18 @@ export class SwipePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(LocationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly friendsService = inject(FriendsService);
   private readonly decidedIds = new Set<number>();
+  protected readonly friendsGoingCounts = toSignal(
+    this.friendsService.getFriendsEvents(FRIENDS_EVENTS_SIZE).pipe(
+      map(
+        (items) =>
+          new Map(items.map((item): [number, number] => [item.event.id, item.friends.length])),
+      ),
+      catchError(() => of(new Map<number, number>())),
+    ),
+    { initialValue: new Map<number, number>() },
+  );
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly currentEvents = computed(() => this.events().slice(0, 1));
   protected readonly loading = signal(false);
