@@ -1,0 +1,6 @@
+@if (friends().length) {
+  <button class="friends" type="button" aria-haspopup="dialog" (click)="openList()">
+    <app-avatar-stack [users]="friends()" />
+    <span class="text">{{ text() }}</span>
+  </button>
+}

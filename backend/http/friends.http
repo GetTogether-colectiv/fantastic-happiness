@@ -56,3 +56,11 @@ Authorization: Bearer {{token}}
 ### Relation to one user (200; NONE, REQUESTED, INCOMING or FRIENDS; 400 for yourself)
 GET {{baseUrl}}/users/{{strangerId}}/relation
 Authorization: Bearer {{token}}
+
+### Friends going to an event (200; only your friends, sorted by name; 404 for an unknown event). Seed: event 19 is Pastry Masterclass, with Iulia Dragomir
+GET {{baseUrl}}/events/19/friends-going
+Authorization: Bearer {{token}}
+
+### Upcoming events your friends are going to (200; most friends first, then by start; size 1 to 50, default 10)
+GET {{baseUrl}}/me/friends-events?size=10
+Authorization: Bearer {{token}}
