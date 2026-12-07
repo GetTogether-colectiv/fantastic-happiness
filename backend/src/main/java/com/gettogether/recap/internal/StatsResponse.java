@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.util.Map;
 
-@JsonPropertyOrder({"unlocked", "title", "eventsAttended"})
+@JsonPropertyOrder({"unlocked", "philus", "animus", "eventsAttended"})
 sealed interface StatsResponse {
 
     @JsonProperty
@@ -26,7 +26,7 @@ sealed interface StatsResponse {
         }
     }
 
-    record Unlocked(StatsTitle title, int eventsAttended, long hoursSpent, CategoryStat favoriteCategory,
+    record Unlocked(StatsTitle philus, StatsTitle animus, int eventsAttended, long hoursSpent, CategoryStat favoriteCategory,
             DayOfWeek favoriteWeekday, LocationStat topLocation, BigDecimal averageRating, EventBuddy buddy,
             Integer rightSwipePercent, Map<EventCategory, Long> categoryCounts) implements StatsResponse {
 

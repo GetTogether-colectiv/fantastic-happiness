@@ -10,11 +10,11 @@ class StatsService {
     static final int MIN_EVENTS_TO_UNLOCK = 3;
 
     private final RecapDataLoader dataLoader;
-    private final EventBuddyFinder buddyFinder;
+    private final FriendsAtEventsFinder friendsFinder;
 
-    StatsService(RecapDataLoader dataLoader, EventBuddyFinder buddyFinder) {
+    StatsService(RecapDataLoader dataLoader, FriendsAtEventsFinder friendsFinder) {
         this.dataLoader = dataLoader;
-        this.buddyFinder = buddyFinder;
+        this.friendsFinder = friendsFinder;
     }
 
     StatsResponse statsFor(Long userId) {
@@ -23,10 +23,11 @@ class StatsService {
             return new StatsResponse.Locked(data.attendedEvents().size());
         }
 
-        EventBuddy buddy = buddyFinder.find(userId, data.attendedEvents()).orElse(null);
-        RecapStats stats = StatsCalculator.calculate(data.attendedEvents(), data.ratings(), data.swipeCounts(), buddy);
+        FriendsAtEvents friends = friendsFinder.find(userId, data.attendedEvents());
+        RecapStats stats = StatsCalculator.calculate(data.attendedEvents(), data.ratings(), data.swipeCounts(), friends);
         return new StatsResponse.Unlocked(
-                TitleBadges.pick(data.attendedEvents(), stats),
+                PhilusTitles.pick(stats),
+                AnimusTitles.pick(data.attendedEvents(), stats),
                 stats.eventsAttended(),
                 stats.hoursSpent(),
                 stats.favoriteCategory(),

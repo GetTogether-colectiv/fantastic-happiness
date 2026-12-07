@@ -3,8 +3,9 @@ import { EventCategory } from './event.model';
 export type Weekday =
   'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
+/** One of the user's two titles. `type` is a stable id, e.g. NIGHT_OWL, used to pick the icon. */
 export interface StatsTitle {
-  emoji: string;
+  type: string;
   name: string;
   reason: string;
 }
@@ -17,7 +18,10 @@ export interface LockedStats {
 /** Fields are null when the user has no data for them; their tiles are hidden. */
 export interface UnlockedStats {
   unlocked: true;
-  title: StatsTitle;
+  /** What kind of events the user loves, e.g. Melomaniac. */
+  philus: StatsTitle;
+  /** How the user goes out, e.g. Night Owl. */
+  animus: StatsTitle;
   eventsAttended: number;
   hoursSpent: number;
   favoriteCategory: { category: EventCategory; events: number } | null;

@@ -56,16 +56,41 @@ p {
   background: var(--primary-hover-color);
 }
 
-.badge {
-  display: flex;
-  align-items: center;
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: var(--space-md);
   margin-bottom: var(--space-lg);
 }
 
-.badge-emoji {
-  font-size: 2.5rem;
-  line-height: 1;
+.badge {
+  --badge-color: var(--primary-color);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--badge-color) 10%, var(--surface-color));
+}
+
+.badge-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--badge-color);
+  color: var(--surface-color);
+}
+
+.badge-kind {
+  color: var(--badge-color);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .badge-name {
@@ -93,7 +118,10 @@ p {
   text-align: center;
 }
 
-.locked-emoji {
+.locked-icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--muted-color);
   font-size: 2rem;
 }
 

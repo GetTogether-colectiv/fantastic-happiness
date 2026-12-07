@@ -33,7 +33,7 @@ class StatsCalculatorTests {
                 event(2, EventCategory.SPORTS, FRIDAY_EVENING.minus(Duration.ofDays(3)), Duration.ofMinutes(90), FLIGHT_PARK),
                 event(3, EventCategory.MUSIC, FRIDAY_EVENING, Duration.ofMinutes(210), FORM_SPACE));
 
-        RecapStats stats = StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, null);
+        RecapStats stats = StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, FriendsAtEvents.NONE);
 
         assertThat(stats.eventsAttended()).isEqualTo(3);
         assertThat(stats.hoursSpent()).isEqualTo(7); // 2 h + 1.5 h + 3.5 h
@@ -49,7 +49,7 @@ class StatsCalculatorTests {
         List<EventSummary> events = List.of(
                 event(1, EventCategory.ART, FRIDAY_EVENING, Duration.ofMinutes(100), FORM_SPACE));
 
-        assertThat(StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, null).hoursSpent()).isEqualTo(2);
+        assertThat(StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, FriendsAtEvents.NONE).hoursSpent()).isEqualTo(2);
     }
 
     @Test
@@ -58,7 +58,7 @@ class StatsCalculatorTests {
                 event(1, EventCategory.MUSIC, FRIDAY_EVENING.minus(Duration.ofDays(30)), Duration.ofHours(2), FORM_SPACE),
                 event(2, EventCategory.SPORTS, FRIDAY_EVENING, Duration.ofHours(2), FLIGHT_PARK));
 
-        RecapStats stats = StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, null);
+        RecapStats stats = StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, FriendsAtEvents.NONE);
 
         assertThat(stats.favoriteCategory()).isEqualTo(new CategoryStat(EventCategory.SPORTS, 1));
         assertThat(stats.topLocation()).isEqualTo(new LocationStat(FLIGHT_PARK, 1));
@@ -74,7 +74,7 @@ class StatsCalculatorTests {
                 event(2, EventCategory.NIGHTLIFE, lateFridayUtc.minus(Duration.ofDays(7)), Duration.ofHours(3), FORM_SPACE),
                 event(3, EventCategory.MUSIC, FRIDAY_EVENING, Duration.ofHours(2), FORM_SPACE));
 
-        assertThat(StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, null).favoriteWeekday())
+        assertThat(StatsCalculator.calculate(events, NO_RATINGS, NO_SWIPES, FriendsAtEvents.NONE).favoriteWeekday())
                 .isEqualTo(DayOfWeek.SATURDAY);
     }
 
@@ -82,7 +82,7 @@ class StatsCalculatorTests {
     void averagesRatingsRoundedToOneDecimal() {
         Map<Long, Integer> ratings = Map.of(1L, 4, 2L, 5, 3L, 4);
 
-        assertThat(StatsCalculator.calculate(List.of(), ratings, NO_SWIPES, null).averageRating())
+        assertThat(StatsCalculator.calculate(List.of(), ratings, NO_SWIPES, FriendsAtEvents.NONE).averageRating())
                 .isEqualTo(new BigDecimal("4.3"));
     }
 
@@ -91,20 +91,23 @@ class StatsCalculatorTests {
         Map<ParticipationStatus, Long> swipes =
                 Map.of(ParticipationStatus.GOING, 7L, ParticipationStatus.NOT_INTERESTED, 13L);
 
-        assertThat(StatsCalculator.calculate(List.of(), NO_RATINGS, swipes, null).rightSwipePercent())
+        assertThat(StatsCalculator.calculate(List.of(), NO_RATINGS, swipes, FriendsAtEvents.NONE).rightSwipePercent())
                 .isEqualTo(35);
     }
 
     @Test
-    void passesTheEventBuddyThrough() {
+    void passesTheFriendStatsThrough() {
         EventBuddy buddy = new EventBuddy(2L, "Ana Pop", null, 5);
 
-        assertThat(StatsCalculator.calculate(List.of(), NO_RATINGS, NO_SWIPES, buddy).buddy()).isSameAs(buddy);
+        RecapStats stats = StatsCalculator.calculate(List.of(), NO_RATINGS, NO_SWIPES, new FriendsAtEvents(buddy, 7));
+
+        assertThat(stats.buddy()).isSameAs(buddy);
+        assertThat(stats.eventsWithFriends()).isEqualTo(7);
     }
 
     @Test
     void leavesFieldsWithoutDataEmpty() {
-        RecapStats stats = StatsCalculator.calculate(List.of(), NO_RATINGS, NO_SWIPES, null);
+        RecapStats stats = StatsCalculator.calculate(List.of(), NO_RATINGS, NO_SWIPES, FriendsAtEvents.NONE);
 
         assertThat(stats.eventsAttended()).isZero();
         assertThat(stats.hoursSpent()).isZero();
@@ -114,6 +117,7 @@ class StatsCalculatorTests {
         assertThat(stats.topLocation()).isNull();
         assertThat(stats.averageRating()).isNull();
         assertThat(stats.buddy()).isNull();
+        assertThat(stats.eventsWithFriends()).isZero();
         assertThat(stats.rightSwipePercent()).isNull();
     }
 

@@ -9,7 +9,16 @@ const STATS_URL = '/api/me/stats';
 
 const UNLOCKED: UnlockedStats = {
   unlocked: true,
-  title: { emoji: '🦉', name: 'Night Owl', reason: '7 of your 10 events started after 20:00' },
+  philus: {
+    type: 'MELOMANIAC',
+    name: 'Melomaniac',
+    reason: 'Music is your top category (6 of your 10 events)',
+  },
+  animus: {
+    type: 'NIGHT_OWL',
+    name: 'Night Owl',
+    reason: '7 of your 10 events started at or after 20:00',
+  },
   eventsAttended: 10,
   hoursSpent: 31,
   favoriteCategory: { category: 'MUSIC', events: 6 },
@@ -43,7 +52,7 @@ describe('StatsCardComponent', () => {
     fixture.detectChanges();
   }
 
-  /** Each tile as "emoji value label", one space between its parts. */
+  /** Each tile as "icon value label", one space between its parts. */
   function tileTexts(): string[] {
     return Array.from(card.querySelectorAll('app-stat-tile'), (tile) =>
       Array.from(tile.children, (part) => part.textContent!.trim()).join(' '),
@@ -56,23 +65,49 @@ describe('StatsCardComponent', () => {
     expect(card.querySelector('[role="status"]')).toBeNull();
   });
 
-  it('shows the title badge and one tile per stat', () => {
+  it('shows the Philus and Animus badges with their icons', () => {
     respond(UNLOCKED);
 
-    expect(card.querySelector('.badge-emoji')?.textContent).toBe('🦉');
-    expect(card.querySelector('.badge-name')?.textContent).toBe('Night Owl');
-    expect(card.querySelector('.badge-reason')?.textContent).toBe(
-      '7 of your 10 events started after 20:00',
-    );
+    const badges = Array.from(card.querySelectorAll('.badge'), (badge) => ({
+      icon: badge.querySelector('mat-icon')?.textContent?.trim(),
+      kind: badge.querySelector('.badge-kind')?.textContent,
+      name: badge.querySelector('.badge-name')?.textContent,
+      reason: badge.querySelector('.badge-reason')?.textContent,
+    }));
+    expect(badges).toEqual([
+      {
+        icon: 'music_note',
+        kind: 'Philus',
+        name: 'Melomaniac',
+        reason: 'Music is your top category (6 of your 10 events)',
+      },
+      {
+        icon: 'bedtime',
+        kind: 'Animus',
+        name: 'Night Owl',
+        reason: '7 of your 10 events started at or after 20:00',
+      },
+    ]);
+  });
+
+  it('falls back to a generic icon for an unknown title type', () => {
+    respond({ ...UNLOCKED, animus: { type: 'SOMETHING_NEW', name: 'New', reason: 'Soon' } });
+
+    expect(card.querySelectorAll('.badge mat-icon')[1].textContent?.trim()).toBe('emoji_events');
+  });
+
+  it('shows one tile per stat, with icons instead of emojis', () => {
+    respond(UNLOCKED);
+
     expect(tileTexts()).toEqual([
-      '🎟️ 10 events attended',
-      '⏱️ 31 h spent at events',
-      '❤️ Music favorite category (6 events)',
-      '📅 Friday your favorite day out',
-      '📍 Form Space your most visited place (4 times)',
-      '⭐ 4.3 average rating you give',
-      '🤝 Ana your event buddy (5 events together)',
-      '👉 35% right swipes',
+      'confirmation_number 10 events attended',
+      'schedule 31 h spent at events',
+      'music_note Music favorite category (6 events)',
+      'calendar_today Friday your favorite day out',
+      'place Form Space your most visited place (4 times)',
+      'star 4.3 average rating you give',
+      'people Ana your event buddy (5 events together)',
+      'swipe_right 35% right swipes',
     ]);
     expect(card.querySelectorAll('app-category-bars li')).toHaveLength(2);
   });
@@ -88,7 +123,10 @@ describe('StatsCardComponent', () => {
       rightSwipePercent: null,
     });
 
-    expect(tileTexts()).toEqual(['🎟️ 10 events attended', '⏱️ 31 h spent at events']);
+    expect(tileTexts()).toEqual([
+      'confirmation_number 10 events attended',
+      'schedule 31 h spent at events',
+    ]);
   });
 
   it('uses the singular for one event or visit', () => {
@@ -98,8 +136,8 @@ describe('StatsCardComponent', () => {
       topLocation: { name: 'Gallery', visits: 1 },
     });
 
-    expect(tileTexts()).toContain('❤️ Art favorite category (1 event)');
-    expect(tileTexts()).toContain('📍 Gallery your most visited place (1 time)');
+    expect(tileTexts()).toContain('palette Art favorite category (1 event)');
+    expect(tileTexts()).toContain('place Gallery your most visited place (1 time)');
   });
 
   it.each([
@@ -121,6 +159,7 @@ describe('StatsCardComponent', () => {
       'Attend a few events to unlock your stats',
     );
     expect(card.querySelector('.discover-link')?.getAttribute('href')).toBe('/discover');
+    expect(card.querySelector('.locked mat-icon')?.textContent?.trim()).toBe('lock');
     expect(card.querySelector('.badge')).toBeNull();
     expect(card.querySelector('app-stat-tile')).toBeNull();
     expect(card.querySelector('app-category-bars')).toBeNull();
@@ -138,6 +177,6 @@ describe('StatsCardComponent', () => {
     respond(UNLOCKED);
 
     expect(card.querySelector('[role="alert"]')).toBeNull();
-    expect(card.querySelector('.badge-name')?.textContent).toBe('Night Owl');
+    expect(card.querySelector('.badge-name')?.textContent).toBe('Melomaniac');
   });
 });

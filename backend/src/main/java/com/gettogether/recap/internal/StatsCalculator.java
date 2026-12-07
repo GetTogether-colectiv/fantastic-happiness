@@ -31,7 +31,7 @@ final class StatsCalculator {
     }
 
     static RecapStats calculate(List<EventSummary> attendedEvents, Map<Long, Integer> ratings,
-            Map<ParticipationStatus, Long> swipeCounts, EventBuddy buddy) {
+            Map<ParticipationStatus, Long> swipeCounts, FriendsAtEvents friends) {
         Map<EventCategory, List<EventSummary>> byCategory = groupByPopularity(attendedEvents, EventSummary::category);
         Map<DayOfWeek, List<EventSummary>> byWeekday = groupByPopularity(attendedEvents,
                 event -> event.startsAt().atZone(EVENTS_TIME_ZONE).getDayOfWeek());
@@ -48,7 +48,8 @@ final class StatsCalculator {
                 first(byWeekday, (weekday, events) -> weekday),
                 first(byLocation, (location, events) -> new LocationStat(location, events.size())),
                 averageRating(ratings),
-                buddy,
+                friends.buddy(),
+                friends.eventsWithFriends(),
                 rightSwipePercent(swipeCounts));
     }
 

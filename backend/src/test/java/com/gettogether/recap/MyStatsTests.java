@@ -82,9 +82,12 @@ class MyStatsTests {
         mockMvc.perform(get("/me/stats").header(HttpHeaders.AUTHORIZATION, tokens.bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unlocked").value(true))
-                .andExpect(jsonPath("$.title.emoji").value("🦉"))
-                .andExpect(jsonPath("$.title.name").value("Night Owl"))
-                .andExpect(jsonPath("$.title.reason").value("2 of your 3 events started after 20:00"))
+                .andExpect(jsonPath("$.philus.type").value("MELOMANIAC"))
+                .andExpect(jsonPath("$.philus.name").value("Melomaniac"))
+                .andExpect(jsonPath("$.philus.reason").value("Music is your top category (2 of your 3 events)"))
+                .andExpect(jsonPath("$.animus.type").value("NIGHT_OWL"))
+                .andExpect(jsonPath("$.animus.name").value("Night Owl"))
+                .andExpect(jsonPath("$.animus.reason").value("2 of your 3 events started at or after 20:00"))
                 .andExpect(jsonPath("$.eventsAttended").value(3))
                 .andExpect(jsonPath("$.hoursSpent").value(7))
                 .andExpect(jsonPath("$.favoriteCategory.category").value("MUSIC"))
@@ -124,7 +127,8 @@ class MyStatsTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unlocked").value(false))
                 .andExpect(jsonPath("$.eventsAttended").value(2))
-                .andExpect(jsonPath("$.title").doesNotExist());
+                .andExpect(jsonPath("$.philus").doesNotExist())
+                .andExpect(jsonPath("$.animus").doesNotExist());
     }
 
     @Test

@@ -10,18 +10,25 @@
       <button type="button" class="retry" (click)="load()">Try again</button>
     </div>
   } @else if (state.stats.unlocked) {
-    <div class="badge">
-      <span class="badge-emoji" aria-hidden="true">{{ state.stats.title.emoji }}</span>
-      <div>
-        <p class="badge-name">{{ state.stats.title.name }}</p>
-        <p class="badge-reason">{{ state.stats.title.reason }}</p>
-      </div>
+    <div class="badges">
+      @for (badge of badges(); track badge.kind) {
+        <div class="badge">
+          <span class="badge-icon" aria-hidden="true">
+            <mat-icon>{{ badge.icon }}</mat-icon>
+          </span>
+          <div>
+            <p class="badge-kind">{{ badge.kind }}</p>
+            <p class="badge-name">{{ badge.name }}</p>
+            <p class="badge-reason">{{ badge.reason }}</p>
+          </div>
+        </div>
+      }
     </div>
 
     <div class="tiles">
       @for (tile of tiles(); track tile.label) {
         <app-stat-tile
-          [emoji]="tile.emoji"
+          [icon]="tile.icon"
           [value]="tile.value"
           [label]="tile.label"
           [comment]="tile.comment ?? null"
@@ -32,7 +39,7 @@
     <app-category-bars [counts]="state.stats.categoryCounts" />
   } @else {
     <div class="locked">
-      <span class="locked-emoji" aria-hidden="true">🔒</span>
+      <mat-icon class="locked-icon" aria-hidden="true">lock</mat-icon>
       <p>Attend a few events to unlock your stats</p>
       <a class="discover-link" routerLink="/discover">Discover events</a>
     </div>
