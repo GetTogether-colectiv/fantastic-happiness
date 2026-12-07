@@ -7,6 +7,7 @@ import {
   EventDetails,
   EventFilter,
   EventRequest,
+  EventSort,
   EventSummary,
   MapArea,
   Page,
@@ -14,6 +15,7 @@ import {
 
 const DEFAULT_PAGE_SIZE = 10;
 const MAP_AREA_LIMIT = 200;
+const MAP_AREA_SORT: EventSort = 'soonest';
 
 @Injectable({ providedIn: 'root' })
 export class EventsService {
@@ -35,7 +37,8 @@ export class EventsService {
       .set('maxLatitude', area.maxLatitude)
       .set('minLongitude', area.minLongitude)
       .set('maxLongitude', area.maxLongitude)
-      .set('size', MAP_AREA_LIMIT);
+      .set('size', MAP_AREA_LIMIT)
+      .set('sort', MAP_AREA_SORT);
     if (category) {
       params = params.set('category', category);
     }

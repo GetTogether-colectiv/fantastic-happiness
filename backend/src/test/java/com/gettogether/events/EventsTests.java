@@ -48,7 +48,7 @@ class EventsTests {
 
     @Test
     void returnsTheFirstPageOrderedByStartTime() throws Exception {
-        mockMvc.perform(getAsDemoUser("/events"))
+        mockMvc.perform(getAsDemoUser("/events").param("sort", "soonest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(10)))
                 .andExpect(jsonPath("$.page").value(0))

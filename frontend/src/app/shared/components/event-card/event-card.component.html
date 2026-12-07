@@ -3,7 +3,12 @@
     <img [src]="event().imageUrl | eventImage" alt="" loading="lazy" />
   </div>
   <div class="body">
-    <app-category-chip class="chip" [category]="event().category" [selected]="true" />
+    <div class="tags">
+      <app-category-chip [category]="event().category" [selected]="true" />
+      @if (event().forYou) {
+        <app-for-you-tag />
+      }
+    </div>
     <h3>{{ event().title }}</h3>
     @if (event().organizerName) {
       <p class="organizer">by {{ event().organizerName }}</p>

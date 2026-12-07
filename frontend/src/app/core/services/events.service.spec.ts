@@ -46,6 +46,20 @@ describe('EventsService', () => {
     expect(request.params.get('category')).toBe('MUSIC');
   });
 
+  it('sends the sort when it is chosen', () => {
+    service.getEvents({ sort: 'soonest' }).subscribe();
+
+    const { request } = controller.expectOne((req) => req.url === '/api/events');
+    expect(request.params.get('sort')).toBe('soonest');
+  });
+
+  it('leaves the sort out when it is not chosen', () => {
+    service.getEvents({ category: 'MUSIC', sort: undefined }).subscribe();
+
+    const { request } = controller.expectOne((req) => req.url === '/api/events');
+    expect(request.params.has('sort')).toBe(false);
+  });
+
   it('does not send an empty search', () => {
     service.getEvents({ q: undefined }).subscribe();
 
@@ -64,6 +78,7 @@ describe('EventsService', () => {
     expect(request.params.get('maxLongitude')).toBe('0');
     expect(request.params.get('category')).toBe('MUSIC');
     expect(request.params.get('size')).toBe('200');
+    expect(request.params.get('sort')).toBe('soonest');
   });
 
   it('loads a map area without a category', () => {
@@ -72,6 +87,7 @@ describe('EventsService', () => {
 
     const { request } = controller.expectOne((req) => req.url === '/api/events');
     expect(request.params.has('category')).toBe(false);
+    expect(request.params.get('sort')).toBe('soonest');
   });
 
   it('loads a single event', () => {

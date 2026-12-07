@@ -36,6 +36,26 @@ describe('EventCardComponent', () => {
     return (fixture.nativeElement as HTMLElement).querySelector('.organizer')?.textContent?.trim();
   }
 
+  function tagCount(forYou: boolean | undefined): number {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EventCardComponent);
+    fixture.componentRef.setInput('event', { ...EVENT, forYou });
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelectorAll('app-for-you-tag').length;
+  }
+
+  it('tags the events picked for the user', () => {
+    expect(tagCount(true)).toBe(1);
+  });
+
+  it('shows no tag when the event is not picked for the user', () => {
+    expect(tagCount(false)).toBe(0);
+  });
+
+  it('shows no tag when the flag was not sent', () => {
+    expect(tagCount(undefined)).toBe(0);
+  });
+
   it('shows who organizes the event', () => {
     expect(organizerLine('Ana Pop')).toBe('by Ana Pop');
   });

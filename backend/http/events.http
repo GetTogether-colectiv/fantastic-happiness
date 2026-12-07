@@ -1,5 +1,9 @@
-### List events (first page, ordered by start time)
+### List events (first page, the ones that suit the current user best first)
 GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
+
+### List events, soonest first
+GET {{baseUrl}}/events?sort=soonest
 Authorization: Bearer {{token}}
 
 ### Filter by category
@@ -7,7 +11,7 @@ GET {{baseUrl}}/events?category=MUSIC
 Authorization: Bearer {{token}}
 
 ### Combine filters and paginate
-GET {{baseUrl}}/events?category=TECH&city=Cluj-Napoca&from=2026-11-01T00:00:00Z&to=2026-12-31T23:59:59Z&page=0&size=5
+GET {{baseUrl}}/events?category=TECH&city=Cluj-Napoca&from=2026-11-01T00:00:00Z&to=2026-12-31T23:59:59Z&sort=soonest&page=0&size=5
 Authorization: Bearer {{token}}
 
 ### Get event details

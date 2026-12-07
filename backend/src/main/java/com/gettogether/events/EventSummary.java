@@ -17,5 +17,6 @@ public record EventSummary(
         String imageUrl,
         Integer capacity,
         Integer goingCount,
-        String organizerName) {
+        String organizerName,
+        boolean forYou) {
 }

@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, effect, inject, signal, viewChild } fr
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, map, merge, switchMap, tap } from 'rxjs';
-import { EventSummary, Page } from '../../core/models/event.model';
+import { DEFAULT_EVENT_SORT, EventSort, EventSummary, Page } from '../../core/models/event.model';
 import { EventsService } from '../../core/services/events.service';
 import { CategoryFilterComponent } from '../../shared/components/category-filter/category-filter.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -18,6 +18,7 @@ import {
 } from './discover-filter';
 import { EventSearchBarComponent } from './event-search-bar/event-search-bar.component';
 import { FriendsEventsRowComponent } from './friends-events-row/friends-events-row.component';
+import { SortSwitchComponent } from './sort-switch/sort-switch.component';
 
 type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
@@ -41,6 +42,7 @@ const PREFETCH_THRESHOLD = 0.6;
     EventSearchBarComponent,
     FriendsEventsRowComponent,
     SkeletonCardComponent,
+    SortSwitchComponent,
   ],
   templateUrl: './discover-page.component.html',
   styleUrl: './discover-page.component.scss',
@@ -57,6 +59,7 @@ export class DiscoverPageComponent {
 
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
   protected readonly search = computed(() => activeSearch(this.filter()));
+  protected readonly sort = computed(() => this.filter().sort ?? DEFAULT_EVENT_SORT);
   protected readonly state = signal<DiscoverState>('loading');
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly loadingMore = signal(false);
@@ -101,6 +104,10 @@ export class DiscoverPageComponent {
       queryParams,
       queryParamsHandling: 'merge',
     });
+  }
+
+  protected changeSort(sort: EventSort): void {
+    this.updateFilter({ sort: sort === DEFAULT_EVENT_SORT ? undefined : sort });
   }
 
   protected clearFilters(): void {
