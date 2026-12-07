@@ -5,6 +5,9 @@
   <div class="body">
     <app-category-chip class="chip" [category]="event().category" [selected]="true" />
     <h3>{{ event().title }}</h3>
+    @if (event().organizerName) {
+      <p class="organizer">by {{ event().organizerName }}</p>
+    }
     <p class="date">{{ event().startsAt | eventDate }}</p>
     <p class="location">{{ event().locationName }}</p>
     <p class="going">{{ event().goingCount }} going</p>
