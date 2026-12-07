@@ -179,6 +179,22 @@ describe('event query', () => {
       ]);
     });
 
+    it('marks distance chips as inactive while the location is off', () => {
+      const query = { ...DEFAULT_EVENT_QUERY, radiusKm: 5, sort: 'DISTANCE' as const };
+
+      expect(filterChips(query, 'discover', true)).toEqual([
+        { id: 'radius', label: 'Within 5 km (location off)', inactive: true },
+        { id: 'sort', label: 'Distance ↑ (location off)', inactive: true },
+      ]);
+      expect(filterChips(query, 'discover').every((chip) => !chip.inactive)).toBe(true);
+    });
+
+    it('leaves other chips alone while the location is off', () => {
+      const chips = filterChips({ ...DEFAULT_EVENT_QUERY, hasFreeSpots: true }, 'discover', true);
+
+      expect(chips).toEqual([{ id: 'free', label: 'Free spots' }]);
+    });
+
     it('has no sort chip on the map', () => {
       expect(filterChips(FULL, 'map').map((chip) => chip.id)).not.toContain('sort');
     });

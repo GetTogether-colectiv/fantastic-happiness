@@ -13,7 +13,11 @@
     </button>
     @if (!open()) {
       @for (chip of chips(); track chip.id) {
-        <button type="button" class="chip" [attr.aria-label]="'Remove filter ' + chip.label" (click)="removeChip(chip.id)">
+        <button
+          type="button"
+          class="chip"
+          [class.inactive]="chip.inactive"
+          [attr.aria-label]="'Remove filter ' + chip.label" (click)="removeChip(chip.id)">
           {{ chip.label }}
           <mat-icon aria-hidden="true">close</mat-icon>
         </button>

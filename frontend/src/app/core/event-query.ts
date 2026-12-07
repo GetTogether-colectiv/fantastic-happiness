@@ -25,6 +25,8 @@ export type EventParams = Record<string, string | string[]>;
 export interface FilterChip {
   id: string;
   label: string;
+  /** The filter is in the URL but cannot be applied, because the user's location is not available. */
+  inactive?: boolean;
 }
 
 export const EVENT_TIMES: { value: EventTime; label: string }[] = [
@@ -78,6 +80,7 @@ export const EVENT_QUERY_PARAMS = [
 export const MIN_SEARCH_LENGTH = 2;
 
 const LIST_SEPARATOR = ',';
+const LOCATION_OFF = ' (location off)';
 
 function pick<T extends string>(values: readonly T[], value: string | null): T | undefined {
   return values.find((candidate) => candidate === value);
@@ -205,7 +208,11 @@ export function isSortChanged(query: EventQuery): boolean {
 }
 
 /** One chip per active filter, as shown on the collapsed panel. */
-export function filterChips(query: EventQuery, mode: FiltersMode): FilterChip[] {
+export function filterChips(
+  query: EventQuery,
+  mode: FiltersMode,
+  locationOff = false,
+): FilterChip[] {
   const chips: FilterChip[] = query.categories.map((category) => ({
     id: `category:${category}`,
     label: category.charAt(0) + category.slice(1).toLowerCase(),
@@ -223,11 +230,20 @@ export function filterChips(query: EventQuery, mode: FiltersMode): FilterChip[] 
     chips.push({ id: 'free', label: 'Free spots' });
   }
   if (query.radiusKm) {
-    chips.push({ id: 'radius', label: `Within ${query.radiusKm} km` });
+    chips.push({
+      id: 'radius',
+      label: `Within ${query.radiusKm} km${locationOff ? LOCATION_OFF : ''}`,
+      inactive: locationOff,
+    });
   }
   if (mode !== 'map' && isSortChanged(query)) {
     const label = SORT_OPTIONS.find((option) => option.value === query.sort)!.label;
-    chips.push({ id: 'sort', label: `${label} ${query.direction === 'ASC' ? '↑' : '↓'}` });
+    const unavailable = locationOff && query.sort === 'DISTANCE';
+    chips.push({
+      id: 'sort',
+      label: `${label} ${query.direction === 'ASC' ? '↑' : '↓'}${unavailable ? LOCATION_OFF : ''}`,
+      inactive: unavailable,
+    });
   }
   return chips;
 }

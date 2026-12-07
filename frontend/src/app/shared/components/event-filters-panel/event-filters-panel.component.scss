@@ -38,6 +38,11 @@ mat-icon {
   font-weight: 600;
 }
 
+.chip.inactive {
+  color: var(--muted-color);
+  border-style: dashed;
+}
+
 .toggle.active,
 .option.selected {
   border-color: var(--primary-color);

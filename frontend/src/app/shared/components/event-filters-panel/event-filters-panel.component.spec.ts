@@ -69,6 +69,18 @@ describe('EventFiltersPanelComponent', () => {
     ]);
   });
 
+  it('shows the distance chip as inactive when the location is off', () => {
+    create({ radius: '5' });
+    expect(root.querySelector('.chip')!.classList).not.toContain('inactive');
+
+    location.state.set('denied');
+    fixture.detectChanges();
+
+    const chip = root.querySelector('.chip')!;
+    expect(chip.classList).toContain('inactive');
+    expect(chip.textContent).toContain('Within 5 km (location off)');
+  });
+
   it('removes a filter when its chip is clicked and leaves the others', () => {
     create({ categories: 'MUSIC,TECH', free: '1' });
 

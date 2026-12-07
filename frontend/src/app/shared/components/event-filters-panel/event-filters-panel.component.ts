@@ -51,7 +51,6 @@ export class EventFiltersPanelComponent {
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly applied = computed(() => forMode(parseEventQuery(this.params()), this.mode()));
   protected readonly open = computed(() => this.params().get(PANEL_PARAM) === PANEL_OPEN);
-  protected readonly chips = computed(() => filterChips(this.applied(), this.mode()));
   /** What the user is editing; it starts over from the applied query whenever the panel opens or the URL changes. */
   protected readonly draft = linkedSignal<[EventQuery, boolean], EventQuery>({
     source: () => [this.applied(), this.open()],
@@ -75,6 +74,9 @@ export class EventFiltersPanelComponent {
   protected readonly radii = RADIUS_OPTIONS_KM;
   protected readonly showSort = computed(() => this.mode() !== 'map');
   protected readonly locationRefused = computed(() => this.location.state() === 'denied');
+  protected readonly chips = computed(() =>
+    filterChips(this.applied(), this.mode(), this.locationRefused()),
+  );
 
   constructor() {
     effect(() => {
