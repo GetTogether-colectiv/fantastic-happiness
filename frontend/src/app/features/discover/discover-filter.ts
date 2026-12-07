@@ -1,5 +1,10 @@
 import { ParamMap } from '@angular/router';
-import { EVENT_CATEGORIES, EventCategory, EventFilter } from '../../core/models/event.model';
+import {
+  EVENT_CATEGORIES,
+  EventCategory,
+  EventFilter,
+  EventSort,
+} from '../../core/models/event.model';
 import { endOfDay, parseIsoDate } from './date-range/date-range.utils';
 
 /** The API ignores shorter searches, so the page treats them as no search too. */
@@ -10,6 +15,7 @@ export interface DiscoverFilter {
   from?: string;
   to?: string;
   q?: string;
+  sort?: EventSort;
 }
 
 export function parseDiscoverFilter(params: ParamMap): DiscoverFilter {
@@ -21,6 +27,7 @@ export function parseDiscoverFilter(params: ParamMap): DiscoverFilter {
     from: from && parseIsoDate(from) ? from : undefined,
     to: to && parseIsoDate(to) ? to : undefined,
     q: q || undefined,
+    sort: params.get('sort') === 'soonest' ? 'soonest' : undefined,
   };
 }
 
@@ -31,7 +38,7 @@ export function activeSearch({ q }: DiscoverFilter): string | undefined {
 
 /** The URL holds whole local days, while the API compares instants, so `to` runs until the end of its day. */
 export function toEventFilter(filter: DiscoverFilter): EventFilter {
-  const { category, from, to } = filter;
+  const { category, from, to, sort } = filter;
   const fromDate = from ? parseIsoDate(from) : undefined;
   const toDate = to ? parseIsoDate(to) : undefined;
   return {
@@ -39,5 +46,6 @@ export function toEventFilter(filter: DiscoverFilter): EventFilter {
     from: fromDate?.toISOString(),
     to: toDate ? endOfDay(toDate).toISOString() : undefined,
     q: activeSearch(filter),
+    sort,
   };
 }

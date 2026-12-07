@@ -65,6 +65,15 @@ describe('SwipeCardComponent', () => {
     fixture.detectChanges();
   }
 
+  it('tags the event when it was picked for the user', () => {
+    expect(card.querySelector('app-for-you-tag')).toBeNull();
+
+    fixture.componentRef.setInput('event', { ...EVENT, forYou: true });
+    fixture.detectChanges();
+
+    expect(card.querySelector('app-for-you-tag')?.textContent?.trim()).toBe('For you');
+  });
+
   it('renders all card information', () => {
     expect(card.textContent).toContain(EVENT.title);
     expect(card.textContent).toContain('Central Park, Cluj-Napoca');

@@ -2,6 +2,7 @@ package com.gettogether.events.internal;
 
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventSummary;
+import com.gettogether.events.RankedEvent;
 
 final class EventMapper {
 
@@ -22,7 +23,27 @@ final class EventMapper {
                 event.getImageUrl(),
                 event.getCapacity(),
                 goingCount,
-                organizerName);
+                organizerName,
+                false);
+    }
+
+    static EventSummary toSummary(RankedEvent ranked) {
+        EventSummary event = ranked.event();
+        return new EventSummary(
+                event.id(),
+                event.title(),
+                event.category(),
+                event.startsAt(),
+                event.endsAt(),
+                event.city(),
+                event.locationName(),
+                event.latitude(),
+                event.longitude(),
+                event.imageUrl(),
+                event.capacity(),
+                event.goingCount(),
+                event.organizerName(),
+                ranked.forYou());
     }
 
     static EventDetails toDetails(Event event) {

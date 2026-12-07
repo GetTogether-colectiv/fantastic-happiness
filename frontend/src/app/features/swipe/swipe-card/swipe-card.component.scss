@@ -48,8 +48,11 @@
     transparent 100%
   );
 }
-.category {
-  display: block;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
   margin-bottom: var(--space-sm);
 }
 h2 {

@@ -6,7 +6,14 @@
     [selected]="filter().category"
     (selectedChange)="updateFilter({ category: $event })"
   />
-  <app-date-range [from]="filter().from" [to]="filter().to" (rangeChange)="updateFilter($event)" />
+  <div class="options">
+    <app-date-range
+      [from]="filter().from"
+      [to]="filter().to"
+      (rangeChange)="updateFilter($event)"
+    />
+    <app-sort-switch [sort]="sort()" (sortChange)="changeSort($event)" />
+  </div>
 </section>
 
 @switch (state()) {
