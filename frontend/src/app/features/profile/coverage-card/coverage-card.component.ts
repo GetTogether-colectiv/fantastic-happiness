@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import type { Position } from 'geojson';
-import { COUNTY_COUNT, countyStyle, summarize } from '../../coverage/coverage-style';
+import { COUNTY_COUNT, countyStyle, primaryColor, summarize } from '../../coverage/coverage-style';
 import { Coverage, CoverageService } from '../../coverage/coverage.service';
 import { CountyFeature, boundingBox, ringsOf } from '../../coverage/region-locator';
 
@@ -59,8 +59,10 @@ export class CoverageCardComponent {
   }
 
   private show({ counties, assignment }: Coverage): void {
+    const visitedFill = primaryColor();
     const shapes = counties.features.map((feature) => {
-      const style = countyStyle(summarize(assignment.byCounty.get(feature.properties.code)));
+      const counts = assignment.byCounty.get(feature.properties.code);
+      const style = countyStyle(summarize(counts), visitedFill);
       return {
         code: feature.properties.code,
         path: toSvgPath(feature),

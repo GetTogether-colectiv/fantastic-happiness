@@ -12,12 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import * as L from 'leaflet';
-import {
-  CATEGORY_COLORS,
-  CATEGORY_LABELS,
-  EVENT_CATEGORIES,
-  EventCategory,
-} from '../../core/models/event.model';
+import { CATEGORY_LABELS, EventCategory } from '../../core/models/event.model';
 import { CategoryFilterComponent } from '../../shared/components/category-filter/category-filter.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { addOpenStreetMapTiles } from '../../shared/map/map.utils';
@@ -26,6 +21,7 @@ import {
   INTENSITY_LEVELS,
   UNVISITED_FILL,
   countyStyle,
+  primaryColor,
   summarize,
 } from './coverage-style';
 import { Coverage, CoverageService } from './coverage.service';
@@ -33,8 +29,6 @@ import { CountyProperties } from './region-locator';
 
 const ROMANIA_CENTER: L.LatLngTuple = [45.94, 24.97];
 const COUNTRY_ZOOM = 6;
-// Used in an HTML style binding, so a CSS variable works here (unlike in Leaflet's SVG attributes).
-const NEUTRAL_LEGEND_COLOR = 'var(--primary-color)';
 const COUNTIES_ATTRIBUTION =
   'Counties: <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0)';
 
@@ -52,17 +46,13 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
 
   private map!: L.Map;
   private countiesLayer?: L.GeoJSON<CountyProperties>;
+  private visitedFill = '';
 
   protected readonly coverage = signal<Coverage | null>(null);
   protected readonly loadFailed = signal(false);
   protected readonly selectedCategory = signal<EventCategory | undefined>(undefined);
 
   protected readonly countyCount = COUNTY_COUNT;
-  protected readonly categories = EVENT_CATEGORIES.map((category) => ({
-    category,
-    label: CATEGORY_LABELS[category],
-    color: CATEGORY_COLORS[category],
-  }));
   protected readonly intensityLevels = INTENSITY_LEVELS;
   protected readonly unvisitedColor = UNVISITED_FILL;
 
@@ -71,12 +61,9 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
   protected readonly withoutLocationCount = computed(
     () => this.coverage()?.assignment.withoutLocation.length ?? 0,
   );
-  protected readonly intensityColor = computed(() => {
-    const category = this.selectedCategory();
-    return category ? CATEGORY_COLORS[category] : NEUTRAL_LEGEND_COLOR;
-  });
 
   ngAfterViewInit(): void {
+    this.visitedFill = primaryColor();
     this.map = L.map(this.mapElement().nativeElement).setView(ROMANIA_CENTER, COUNTRY_ZOOM);
     addOpenStreetMapTiles(this.map);
     this.map.attributionControl.addAttribution(COUNTIES_ATTRIBUTION);
@@ -119,7 +106,7 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
 
   private styleFor(county: CountyProperties | undefined): L.PathOptions {
     const counts = county ? this.coverage()?.assignment.byCounty.get(county.code) : undefined;
-    return countyStyle(summarize(counts, this.selectedCategory()));
+    return countyStyle(summarize(counts, this.selectedCategory()), this.visitedFill);
   }
 
   private popupFor(county: CountyProperties): HTMLElement {
@@ -138,11 +125,7 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
     if (counts && summary.total > 0) {
       const breakdown = element('ul', 'county-popup__breakdown');
       for (const [current, count] of [...counts].sort(([, a], [, b]) => b - a)) {
-        const row = element('li');
-        const swatch = element('span', 'county-popup__swatch');
-        swatch.style.background = CATEGORY_COLORS[current];
-        row.append(swatch, `${CATEGORY_LABELS[current]} ${count}`);
-        breakdown.append(row);
+        breakdown.append(element('li', '', `${CATEGORY_LABELS[current]} ${count}`));
       }
       popup.append(breakdown, this.eventsLink());
     }

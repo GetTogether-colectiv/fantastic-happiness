@@ -1,4 +1,4 @@
-import { CATEGORY_COLORS, EventCategory } from '../../core/models/event.model';
+import { EventCategory } from '../../core/models/event.model';
 import { UNVISITED_FILL, countyStyle, fillOpacity, summarize } from './coverage-style';
 
 function counts(...entries: [EventCategory, number][]): Map<EventCategory, number> {
@@ -29,11 +29,15 @@ describe('coverage style', () => {
     expect([1, 2, 3, 4, 6, 7, 20].map(fillOpacity)).toEqual([0.25, 0.45, 0.45, 0.65, 0.65, 0.85, 0.85]);
   });
 
-  it('fills unvisited counties grey and visited ones with the dominant color', () => {
-    expect(countyStyle(summarize(undefined)).fillColor).toBe(UNVISITED_FILL);
+  it('fills unvisited counties grey and visited ones with the same color whatever the category', () => {
+    const visitedFill = '#123456';
+    expect(countyStyle(summarize(undefined), visitedFill).fillColor).toBe(UNVISITED_FILL);
 
-    const style = countyStyle(summarize(counts(['TECH', 4])));
-    expect(style.fillColor).toBe(CATEGORY_COLORS.TECH);
-    expect(style.fillOpacity).toBe(0.65);
+    const tech = countyStyle(summarize(counts(['TECH', 4])), visitedFill);
+    const music = countyStyle(summarize(counts(['MUSIC', 1])), visitedFill);
+    expect(tech.fillColor).toBe(visitedFill);
+    expect(tech.fillOpacity).toBe(0.65);
+    expect(music.fillColor).toBe(visitedFill);
+    expect(music.fillOpacity).toBe(0.25);
   });
 });

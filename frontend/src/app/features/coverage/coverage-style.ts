@@ -1,5 +1,5 @@
 import type { PathOptions } from 'leaflet';
-import { CATEGORY_COLORS, EventCategory } from '../../core/models/event.model';
+import { EventCategory } from '../../core/models/event.model';
 import { CategoryCounts } from './region-locator';
 
 export const COUNTY_COUNT = 42;
@@ -8,6 +8,14 @@ export const COUNTY_COUNT = 42;
 export const UNVISITED_FILL = '#d5dcde';
 const UNVISITED_OPACITY = 0.7;
 const BORDER_COLOR = '#ffffff';
+
+/**
+ * The theme's primary color, used for every visited county. Leaflet needs a real color for its SVG attributes,
+ * so it is read from the --primary-color CSS variable instead of being copied here.
+ */
+export function primaryColor(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim();
+}
 
 export interface IntensityLevel {
   label: string;
@@ -61,10 +69,11 @@ export function fillOpacity(total: number): number {
   return level?.opacity ?? 1;
 }
 
-export function countyStyle(summary: CountySummary): PathOptions {
+/** Visited counties all get `visitedFill`; only the strength changes with the number of events. */
+export function countyStyle(summary: CountySummary, visitedFill: string): PathOptions {
   const base: PathOptions = { color: BORDER_COLOR, weight: 1, opacity: 1 };
-  if (!summary.dominant) {
+  if (summary.total === 0) {
     return { ...base, fillColor: UNVISITED_FILL, fillOpacity: UNVISITED_OPACITY };
   }
-  return { ...base, fillColor: CATEGORY_COLORS[summary.dominant], fillOpacity: fillOpacity(summary.total) };
+  return { ...base, fillColor: visitedFill, fillOpacity: fillOpacity(summary.total) };
 }

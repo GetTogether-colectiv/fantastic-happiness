@@ -40,18 +40,6 @@
 
 <section class="legend" aria-label="Legend">
   <div class="legend__group">
-    <h2>Most attended category</h2>
-    <ul class="legend__items">
-      @for (item of categories; track item.category) {
-        <li [class.dimmed]="selectedCategory() && selectedCategory() !== item.category">
-          <span class="swatch" [style.background]="item.color"></span>
-          {{ item.label }}
-        </li>
-      }
-    </ul>
-  </div>
-
-  <div class="legend__group">
     <h2>Events attended</h2>
     <ul class="legend__items">
       <li>
@@ -60,7 +48,7 @@
       </li>
       @for (level of intensityLevels; track level.label) {
         <li>
-          <span class="swatch" [style.background]="intensityColor()" [style.opacity]="level.opacity"></span>
+          <span class="swatch visited" [style.opacity]="level.opacity"></span>
           {{ level.label }}
         </li>
       }

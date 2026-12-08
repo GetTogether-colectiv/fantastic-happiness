@@ -96,10 +96,6 @@
     align-items: center;
     gap: var(--space-xs);
   }
-
-  .dimmed {
-    opacity: 0.4;
-  }
 }
 
 .swatch {
@@ -107,4 +103,8 @@
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 3px;
+
+  &.visited {
+    background: var(--primary-color);
+  }
 }
