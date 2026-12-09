@@ -2,10 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, ParamMap, Router, convertToParamMap } from '@angular/router';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, Subject, map, of } from 'rxjs';
 import { EventSummary } from '../../core/models/event.model';
 import { FriendsEvent } from '../../core/models/friend.model';
 import { ParticipationResponse, ParticipationStatus } from '../../core/models/participation.model';
+import { CalendarService } from '../../core/services/calendar.service';
 import { EventsService } from '../../core/services/events.service';
 import { FriendsService } from '../../core/services/friends.service';
 import { ParticipationService } from '../../core/services/participation.service';
@@ -58,7 +59,7 @@ describe('SwipePageComponent', () => {
       getFeed: vi.fn(() => {
         const response = new Subject<EventSummary[]>();
         feeds.push(response);
-        return response;
+        return response.pipe(map((content) => ({ content, hiddenCount: 0, calendarUnavailable: false })));
       }),
       setStatus: vi.fn(() => {
         const response = new Subject<ParticipationResponse>();
@@ -77,6 +78,7 @@ describe('SwipePageComponent', () => {
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { queryParamMap: query } },
         { provide: EventsService, useValue: { getCities: () => of([]) } },
+        { provide: CalendarService, useValue: { getStatus: () => of({ connected: false, email: null }) } },
       ],
     });
     fixture = TestBed.createComponent(SwipePageComponent);

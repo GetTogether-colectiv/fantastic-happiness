@@ -3,6 +3,13 @@
 <section class="filters">
   <app-event-search-bar [value]="filter().q" (searchChange)="setSearch($event)" />
   <app-event-filters-panel mode="discover" />
+  <app-availability-toggle
+    [checked]="onlyAvailable()"
+    [hiddenCount]="hiddenCount()"
+    [calendarUnavailable]="calendarUnavailable()"
+    [connectHint]="true"
+    (checkedChange)="setOnlyAvailable($event)"
+  />
 </section>
 
 @switch (state()) {

@@ -21,7 +21,7 @@ describe('ParticipationService', () => {
     service.getFeed().subscribe((feed) => (events = feed));
     http.expectOne('/api/participation/feed?size=10')
       .flush({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
-    expect(events).toEqual([{ id: 1 }]);
+    expect(events).toEqual({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
     service.getFeed(3).subscribe();
     http.expectOne('/api/participation/feed?size=3')
       .flush({ content: [], hiddenCount: 0, calendarUnavailable: false });
