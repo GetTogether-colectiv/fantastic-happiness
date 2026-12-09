@@ -188,8 +188,8 @@ export class DiscoverPageComponent {
 
   private showPage(request: PageRequest, result: EventPage): void {
     this.events.update((events) => [...events, ...result.content]);
-    this.hiddenCount.update((count) => count + (result.hiddenCount ?? 0));
-    this.calendarUnavailable.update((unavailable) => unavailable || !!result.calendarUnavailable);
+    this.hiddenCount.update((count) => count + result.hiddenCount);
+    this.calendarUnavailable.update((unavailable) => unavailable || result.calendarUnavailable);
     this.loadedPage = result.page;
     this.lastPage.set(result.last);
     // Hiding busy events can empty a whole page; fetch the next one so the list never stalls.

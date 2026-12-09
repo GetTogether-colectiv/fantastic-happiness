@@ -26,6 +26,7 @@ class CalendarAvailabilityTests {
     private static final long USER = 1L;
     private static final Instant FROM = Instant.parse("2030-01-01T00:00:00Z");
     private static final Instant TO = Instant.parse("2030-01-02T00:00:00Z");
+    private static final BusySlot BUSY_10_TO_12 = new BusySlot(at("10:00"), at("12:00"));
 
     private final CalendarConnectionRepository connections = mock(CalendarConnectionRepository.class);
     private final CalendarService calendar = mock(CalendarService.class);
@@ -42,7 +43,7 @@ class CalendarAvailabilityTests {
 
     @Test
     void loadsBusySlotsOnceAndRejectsOnlyOverlappingRanges() {
-        when(calendar.busySlots(USER, FROM, TO)).thenReturn(List.of(slot("10:00", "12:00")));
+        when(calendar.busySlots(USER, FROM, TO)).thenReturn(List.of(BUSY_10_TO_12));
 
         AvailabilityFilter filter = availability.availabilityFilter(USER, FROM, TO);
 
@@ -93,10 +94,6 @@ class CalendarAvailabilityTests {
         assertThat(availability.availabilityFilter(USER, TO, FROM).test(range("10:00", "12:00"))).isTrue();
         assertThat(availability.availabilityFilter(USER, FROM, FROM).unavailable()).isFalse();
         verifyNoInteractions(calendar);
-    }
-
-    private static BusySlot slot(String start, String end) {
-        return new BusySlot(at(start), at(end));
     }
 
     private static TimeRange range(String start, String end) {
