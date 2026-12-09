@@ -19,7 +19,6 @@ import { addOpenStreetMapTiles } from '../../shared/map/map.utils';
 import {
   COUNTY_COUNT,
   INTENSITY_LEVELS,
-  UNVISITED_FILL,
   countyStyle,
   primaryColor,
   summarize,
@@ -27,8 +26,13 @@ import {
 import { Coverage, CoverageService } from './coverage.service';
 import { CountyProperties } from './region-locator';
 
-const ROMANIA_CENTER: L.LatLngTuple = [45.94, 24.97];
-const COUNTRY_ZOOM = 6;
+/** Romania's south-west and north-east corners, so the map opens on the country before the counties load. */
+const ROMANIA_BOUNDS: L.LatLngBoundsLiteral = [
+  [43.62, 20.26],
+  [48.27, 29.76],
+];
+// Whole zoom levels would leave a wide margin around the country; quarter steps let the fit hug it.
+const ZOOM_SNAP = 0.25;
 const COUNTIES_ATTRIBUTION =
   'Counties: <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0)';
 
@@ -59,7 +63,6 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
 
   protected readonly countyCount = COUNTY_COUNT;
   protected readonly intensityLevels = INTENSITY_LEVELS;
-  protected readonly unvisitedColor = UNVISITED_FILL;
 
   protected readonly exploredCount = computed(() => this.coverage()?.assignment.byCounty.size ?? 0);
   protected readonly outsideCount = computed(() => this.coverage()?.assignment.outside.length ?? 0);
@@ -69,7 +72,7 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.visitedFill = primaryColor();
-    this.map = L.map(this.mapElement().nativeElement).setView(ROMANIA_CENTER, COUNTRY_ZOOM);
+    this.map = L.map(this.mapElement().nativeElement, { zoomSnap: ZOOM_SNAP }).fitBounds(ROMANIA_BOUNDS);
     addOpenStreetMapTiles(this.map);
     this.map.attributionControl.addAttribution(COUNTIES_ATTRIBUTION);
     this.load();

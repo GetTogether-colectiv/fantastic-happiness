@@ -46,7 +46,8 @@ p {
   height: 5rem;
 
   path {
-    stroke: var(--surface-color);
+    // Unvisited counties have no fill, so the borders are what draws the country.
+    stroke: var(--border-color);
     stroke-width: 0.03;
   }
 }

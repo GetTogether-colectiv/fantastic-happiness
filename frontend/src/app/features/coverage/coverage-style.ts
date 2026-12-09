@@ -4,9 +4,8 @@ import { CategoryCounts } from './region-locator';
 
 export const COUNTY_COUNT = 42;
 
-/** Fill of counties with no events. Leaflet writes it as an SVG attribute, so it can't be a CSS variable. */
-export const UNVISITED_FILL = '#d5dcde';
-const UNVISITED_OPACITY = 0.7;
+/** Counties with no events show only their borders, so the map underneath stays visible. */
+export const UNVISITED_FILL_OPACITY = 0;
 const BORDER_COLOR = '#ffffff';
 
 /**
@@ -73,7 +72,8 @@ export function fillOpacity(total: number): number {
 export function countyStyle(summary: CountySummary, visitedFill: string): PathOptions {
   const base: PathOptions = { color: BORDER_COLOR, weight: 1, opacity: 1 };
   if (summary.total === 0) {
-    return { ...base, fillColor: UNVISITED_FILL, fillOpacity: UNVISITED_OPACITY };
+    // Still filled, just invisibly, so clicking inside the county opens its popup.
+    return { ...base, fillColor: visitedFill, fillOpacity: UNVISITED_FILL_OPACITY };
   }
   return { ...base, fillColor: visitedFill, fillOpacity: fillOpacity(summary.total) };
 }
