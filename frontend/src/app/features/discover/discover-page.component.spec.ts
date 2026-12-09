@@ -53,12 +53,12 @@ describe('DiscoverPageComponent search', () => {
   }
 
   it('asks for the search from the URL together with the filters', async () => {
-    await open('/discover?q=jazz&category=MUSIC');
+    await open('/discover?q=jazz&categories=MUSIC');
 
     const pending = http.expectOne((req) => req.url === '/api/events');
     const { request } = pending;
     expect(request.params.get('q')).toBe('jazz');
-    expect(request.params.get('category')).toBe('MUSIC');
+    expect(request.params.get('categories')).toBe('MUSIC');
     pending.flush(EMPTY_PAGE);
   });
 
@@ -70,7 +70,7 @@ describe('DiscoverPageComponent search', () => {
   });
 
   it('tells the user nothing matches the search, and clears only the search', async () => {
-    const page = await open('/discover?q=jazz%20brunch&category=MUSIC');
+    const page = await open('/discover?q=jazz%20brunch&categories=MUSIC');
     respond();
 
     expect(page.querySelector('app-empty-state h2')?.textContent).toBe(
@@ -83,16 +83,16 @@ describe('DiscoverPageComponent search', () => {
     await harness.fixture.whenStable();
     TestBed.tick();
 
-    expect(url()).toBe('/discover?category=MUSIC');
+    expect(url()).toBe('/discover?categories=MUSIC');
     const pending = http.expectOne((req) => req.url === '/api/events');
     const { request } = pending;
     expect(request.params.has('q')).toBe(false);
-    expect(request.params.get('category')).toBe('MUSIC');
+    expect(request.params.get('categories')).toBe('MUSIC');
     pending.flush(EMPTY_PAGE);
   });
 
   it('keeps the filters message when nothing is searched', async () => {
-    const page = await open('/discover?category=MUSIC');
+    const page = await open('/discover?categories=MUSIC');
     respond();
 
     expect(page.querySelector('app-empty-state h2')?.textContent).toBe(
@@ -114,7 +114,7 @@ describe('DiscoverPageComponent search', () => {
   });
 
   it('puts what the user types in the URL without resetting the filters', async () => {
-    const page = await open('/discover?category=MUSIC&from=2999-01-01');
+    const page = await open('/discover?categories=MUSIC&from=2999-01-01');
     respond();
 
     vi.useFakeTimers();
@@ -126,11 +126,11 @@ describe('DiscoverPageComponent search', () => {
     await harness.fixture.whenStable();
     TestBed.tick();
 
-    expect(url()).toBe('/discover?category=MUSIC&from=2999-01-01&q=jazz');
+    expect(url()).toBe('/discover?categories=MUSIC&from=2999-01-01&q=jazz');
     const pending = http.expectOne((req) => req.url === '/api/events');
     const { request } = pending;
     expect(request.params.get('q')).toBe('jazz');
-    expect(request.params.get('category')).toBe('MUSIC');
+    expect(request.params.get('categories')).toBe('MUSIC');
     expect(request.params.has('from')).toBe(true);
     expect(request.params.get('page')).toBe('0');
     pending.flush(EMPTY_PAGE);

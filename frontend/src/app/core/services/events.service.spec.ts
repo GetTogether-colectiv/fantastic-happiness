@@ -28,50 +28,52 @@ describe('EventsService', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
-  it('sends only the filters that are set', () => {
-    service.getEvents({ category: 'MUSIC', city: undefined }, 2, 5).subscribe();
+  it('sends the page and every filter, a list as repeated values', () => {
+    service.getEvents({ categories: ['MUSIC', 'TECH'], city: 'Cluj-Napoca', sort: 'PUBLISHED' }, 2, 5).subscribe();
 
     const { request } = controller.expectOne((req) => req.url === '/api/events');
-    expect(request.params.get('category')).toBe('MUSIC');
-    expect(request.params.has('city')).toBe(false);
+    expect(request.params.getAll('categories')).toEqual(['MUSIC', 'TECH']);
+    expect(request.params.get('city')).toBe('Cluj-Napoca');
+    expect(request.params.get('sort')).toBe('PUBLISHED');
     expect(request.params.get('page')).toBe('2');
     expect(request.params.get('size')).toBe('5');
   });
 
-  it('sends the search text with the other filters', () => {
-    service.getEvents({ category: 'MUSIC', q: 'jazz brunch' }).subscribe();
+  it('sends nothing extra without filters', () => {
+    service.getEvents().subscribe();
 
     const { request } = controller.expectOne((req) => req.url === '/api/events');
-    expect(request.params.get('q')).toBe('jazz brunch');
-    expect(request.params.get('category')).toBe('MUSIC');
+    expect(request.params.keys().sort()).toEqual(['page', 'size']);
   });
 
-  it('does not send an empty search', () => {
-    service.getEvents({ q: undefined }).subscribe();
-
-    const { request } = controller.expectOne((req) => req.url === '/api/events');
-    expect(request.params.has('q')).toBe(false);
-  });
-
-  it('loads the events inside a map area, including edges at zero', () => {
+  it('loads the events inside a map area, including edges at zero, with the filters', () => {
     const area: MapArea = { minLatitude: 0, maxLatitude: 1, minLongitude: -1, maxLongitude: 0 };
-    service.getEventsInArea(area, 'MUSIC').subscribe();
+    service.getEventsInArea(area, { categories: ['MUSIC'], hasFreeSpots: 'true' }).subscribe();
 
     const { request } = controller.expectOne((req) => req.url === '/api/events');
     expect(request.params.get('minLatitude')).toBe('0');
     expect(request.params.get('maxLatitude')).toBe('1');
     expect(request.params.get('minLongitude')).toBe('-1');
     expect(request.params.get('maxLongitude')).toBe('0');
-    expect(request.params.get('category')).toBe('MUSIC');
+    expect(request.params.getAll('categories')).toEqual(['MUSIC']);
+    expect(request.params.get('hasFreeSpots')).toBe('true');
     expect(request.params.get('size')).toBe('200');
   });
 
-  it('loads a map area without a category', () => {
+  it('loads a map area without filters', () => {
     const area: MapArea = { minLatitude: 46, maxLatitude: 47, minLongitude: 23, maxLongitude: 24 };
     service.getEventsInArea(area).subscribe();
 
     const { request } = controller.expectOne((req) => req.url === '/api/events');
-    expect(request.params.has('category')).toBe(false);
+    expect(request.params.has('categories')).toBe(false);
+  });
+
+  it('loads the cities that have events', () => {
+    let cities: string[] = [];
+    service.getCities().subscribe((result) => (cities = result));
+
+    controller.expectOne('/api/events/cities').flush(['Cluj-Napoca', 'Turda']);
+    expect(cities).toEqual(['Cluj-Napoca', 'Turda']);
   });
 
   it('loads a single event', () => {

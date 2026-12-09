@@ -11,7 +11,10 @@ public interface EventsApi {
 
     List<EventSummary> findByIds(Collection<Long> ids);
 
-    List<EventSummary> findUpcoming(Collection<Long> excludedIds, int limit);
+    /**
+     * Events matching the query, minus the excluded ones, in the order the query asks for.
+     */
+    List<EventSummary> findUpcoming(Collection<Long> excludedIds, EventQuery query, int limit);
 
     boolean exists(Long id);
 

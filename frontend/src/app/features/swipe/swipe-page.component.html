@@ -1,4 +1,5 @@
 <section class="swipe-page" aria-label="Swipe events">
+  <app-event-filters-panel class="filters" mode="swipe" />
   @if (loading() && !events().length) {
     <div role="status" aria-label="Loading events"><app-skeleton-card /></div>
   }
@@ -33,7 +34,7 @@
   }
   @if (!events().length && !loading() && !feedError()) {
     <app-empty-state
-      title="You're all caught up — check back later or browse Discover"
+      [title]="emptyTitle()"
       actionLabel="Browse Discover"
       (action)="goToDiscover()"
     />

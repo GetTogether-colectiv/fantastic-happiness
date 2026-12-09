@@ -1,12 +1,8 @@
 <app-friends-events-row />
 
 <section class="filters">
-  <app-event-search-bar [value]="filter().q" (searchChange)="updateFilter({ q: $event })" />
-  <app-category-filter
-    [selected]="filter().category"
-    (selectedChange)="updateFilter({ category: $event })"
-  />
-  <app-date-range [from]="filter().from" [to]="filter().to" (rangeChange)="updateFilter($event)" />
+  <app-event-search-bar [value]="filter().q" (searchChange)="setSearch($event)" />
+  <app-event-filters-panel mode="discover" />
 </section>
 
 @switch (state()) {
@@ -31,7 +27,7 @@
     @if (loadingMore()) {
       <div class="spinner" role="status" aria-label="Loading more events"></div>
     } @else if (lastPage()) {
-      <p class="end">You've seen all upcoming events</p>
+      <p class="end">You've seen all events</p>
     }
   }
   @case ('empty') {

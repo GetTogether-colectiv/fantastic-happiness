@@ -31,14 +31,6 @@ export interface Page<T> {
   last: boolean;
 }
 
-export interface EventFilter {
-  category?: EventCategory;
-  city?: string;
-  from?: string;
-  to?: string;
-  q?: string;
-}
-
 export interface MapArea {
   minLatitude: number;
   maxLatitude: number;

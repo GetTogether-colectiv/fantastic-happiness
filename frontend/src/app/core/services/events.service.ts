@@ -2,10 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
+import { EventParams } from '../event-query';
 import {
-  EventCategory,
   EventDetails,
-  EventFilter,
   EventRequest,
   EventSummary,
   MapArea,
@@ -15,31 +14,35 @@ import {
 const DEFAULT_PAGE_SIZE = 10;
 const MAP_AREA_LIMIT = 200;
 
+/** Adds the filters to the parameters, a list as repeated values. */
+export function withFilter(params: HttpParams, filter: EventParams): HttpParams {
+  return params.appendAll(filter);
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly http = inject(HttpClient);
 
-  getEvents(filter: EventFilter = {}, page = 0, size = DEFAULT_PAGE_SIZE): Observable<Page<EventSummary>> {
-    let params = new HttpParams().set('page', page).set('size', size);
-    for (const [name, value] of Object.entries(filter)) {
-      if (value) {
-        params = params.set(name, value);
-      }
-    }
+  getEvents(filter: EventParams = {}, page = 0, size = DEFAULT_PAGE_SIZE): Observable<Page<EventSummary>> {
+    const params = withFilter(new HttpParams().set('page', page).set('size', size), filter);
     return this.http.get<Page<EventSummary>>(`${API_BASE_URL}/events`, { params });
   }
 
-  getEventsInArea(area: MapArea, category?: EventCategory): Observable<Page<EventSummary>> {
-    let params = new HttpParams()
-      .set('minLatitude', area.minLatitude)
-      .set('maxLatitude', area.maxLatitude)
-      .set('minLongitude', area.minLongitude)
-      .set('maxLongitude', area.maxLongitude)
-      .set('size', MAP_AREA_LIMIT);
-    if (category) {
-      params = params.set('category', category);
-    }
+  getEventsInArea(area: MapArea, filter: EventParams = {}): Observable<Page<EventSummary>> {
+    const params = withFilter(
+      new HttpParams()
+        .set('minLatitude', area.minLatitude)
+        .set('maxLatitude', area.maxLatitude)
+        .set('minLongitude', area.minLongitude)
+        .set('maxLongitude', area.maxLongitude)
+        .set('size', MAP_AREA_LIMIT),
+      filter,
+    );
     return this.http.get<Page<EventSummary>>(`${API_BASE_URL}/events`, { params });
+  }
+
+  getCities(): Observable<string[]> {
+    return this.http.get<string[]>(`${API_BASE_URL}/events/cities`);
   }
 
   getEvent(id: number): Observable<EventDetails> {

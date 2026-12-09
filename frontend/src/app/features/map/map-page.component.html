@@ -9,11 +9,7 @@
     <a class="pill show-all" routerLink="/map">Show all events</a>
   </div>
 } @else {
-  <app-category-filter
-    class="filter"
-    [selected]="selectedCategory()"
-    (selectedChange)="filterByCategory($event)"
-  />
+  <app-event-filters-panel class="filter" mode="map" />
 }
 
 <div class="bottom">
