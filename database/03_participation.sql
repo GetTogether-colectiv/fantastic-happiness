@@ -2572,3 +2572,9 @@ VALUES (292, 3, 'NOT_INTERESTED', date_trunc('day', now()) + INTERVAL '-1 days 9
        (302, 13, 'NOT_INTERESTED', date_trunc('day', now()) + INTERVAL '-1 days 17 hours 0 minutes'),
        (302, 17, 'NOT_INTERESTED', date_trunc('day', now()) + INTERVAL '-2 days 9 hours 0 minutes'),
        (302, 56, 'NOT_INTERESTED', date_trunc('day', now()) + INTERVAL '-1 days 18 hours 0 minutes');
+
+-- Going counts of the events (kept in sync by the events module afterwards)
+UPDATE events
+SET going_count = going.total
+FROM (SELECT event_id, count(*) AS total FROM participations WHERE status = 'GOING' GROUP BY event_id) going
+WHERE events.id = going.event_id;

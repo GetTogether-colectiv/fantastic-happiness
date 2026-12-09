@@ -1,0 +1,140 @@
+<section class="panel" aria-label="Event filters">
+  <div class="summary">
+    <button
+      type="button"
+      class="toggle"
+      [class.active]="chips().length"
+      aria-controls="event-filters"
+      [attr.aria-expanded]="open()"
+      (click)="toggle()"
+    >
+      <mat-icon aria-hidden="true">tune</mat-icon>
+      <span>Filters{{ chips().length ? ' (' + chips().length + ')' : '' }}</span>
+    </button>
+    @if (!open()) {
+      @for (chip of chips(); track chip.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.inactive]="chip.inactive"
+          [attr.aria-label]="'Remove filter ' + chip.label" (click)="removeChip(chip.id)">
+          {{ chip.label }}
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      }
+    }
+  </div>
+
+  @if (open()) {
+    <div id="event-filters" class="body">
+      <div class="field wide">
+        <span class="label">Categories</span>
+        <app-category-filter [selected]="draft().categories" (selectedChange)="setCategories($event)" />
+      </div>
+
+      <label class="field">
+        <span class="label">City</span>
+        <select class="city" [value]="draft().city ?? ''" (change)="setCity($any($event.target).value)">
+          <option value="">Any city</option>
+          @for (city of cities(); track city) {
+            <option [value]="city" [selected]="city === draft().city">{{ city }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="field">
+        <span class="label">When</span>
+        <div class="options" role="group" aria-label="When">
+          @for (time of times(); track time.value) {
+            <button
+              type="button"
+              class="option"
+              [class.selected]="draft().when === time.value"
+              [attr.aria-pressed]="draft().when === time.value"
+              (click)="setWhen(time.value)"
+            >
+              {{ time.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Dates</span>
+        <app-date-range [from]="draft().from" [to]="draft().to" (rangeChange)="setDates($event)" />
+      </div>
+
+      <label class="field switch">
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="draft().hasFreeSpots"
+          (change)="setFreeSpots($any($event.target).checked)"
+        />
+        <span class="label">Has free spots</span>
+      </label>
+
+      <div class="field">
+        <span class="label">Distance</span>
+        <div class="options" role="group" aria-label="Distance">
+          <button
+            type="button"
+            class="option"
+            [class.selected]="!draft().radiusKm"
+            [attr.aria-pressed]="!draft().radiusKm"
+            (click)="setRadius(undefined)"
+          >
+            Any
+          </button>
+          @for (radius of radii; track radius) {
+            <button
+              type="button"
+              class="option"
+              [class.selected]="draft().radiusKm === radius"
+              [attr.aria-pressed]="draft().radiusKm === radius"
+              [disabled]="locationRefused()"
+              (click)="setRadius(radius)"
+            >
+              {{ radius }} km
+            </button>
+          }
+        </div>
+        @if (locationRefused()) {
+          <p class="hint">Allow location access to use distance</p>
+        }
+      </div>
+
+      @if (showSort()) {
+        <div class="field">
+          <label class="label" for="event-sort">Sort by</label>
+          <div class="sort">
+            <select id="event-sort" [value]="draft().sort" (change)="setSort($any($event.target).value)">
+              @for (option of sortOptions; track option.value) {
+                <option
+                  [value]="option.value"
+                  [selected]="option.value === draft().sort"
+                  [disabled]="option.value === 'DISTANCE' && locationRefused()"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+            <button
+              type="button"
+              class="direction"
+              [attr.aria-label]="draft().direction === 'ASC' ? 'Ascending' : 'Descending'"
+              (click)="flipDirection()"
+            >
+              {{ draft().direction === 'ASC' ? '↑' : '↓' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="actions">
+        <button type="button" class="reset" (click)="reset()">Reset</button>
+        <button type="button" class="apply" (click)="apply()">Apply</button>
+      </div>
+    </div>
+  }
+</section>

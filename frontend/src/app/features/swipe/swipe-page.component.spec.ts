@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 import { EventSummary } from '../../core/models/event.model';
 import { FriendsEvent } from '../../core/models/friend.model';
 import { ParticipationResponse, ParticipationStatus } from '../../core/models/participation.model';
+import { EventsService } from '../../core/services/events.service';
 import { FriendsService } from '../../core/services/friends.service';
 import { ParticipationService } from '../../core/services/participation.service';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
@@ -46,6 +47,7 @@ describe('SwipePageComponent', () => {
   let requests: Subject<ParticipationResponse>[];
   let service: { getFeed: ReturnType<typeof vi.fn>; setStatus: ReturnType<typeof vi.fn> };
   let router: { navigate: ReturnType<typeof vi.fn> };
+  let query: BehaviorSubject<ParamMap>;
   let friendsEvents: Subject<FriendsEvent[]>;
   let friends: { getFriendsEvents: ReturnType<typeof vi.fn> };
 
@@ -65,6 +67,7 @@ describe('SwipePageComponent', () => {
       }),
     };
     router = { navigate: vi.fn() };
+    query = new BehaviorSubject(convertToParamMap({}));
     friendsEvents = new Subject<FriendsEvent[]>();
     friends = { getFriendsEvents: vi.fn(() => friendsEvents) };
     TestBed.configureTestingModule({
@@ -72,6 +75,8 @@ describe('SwipePageComponent', () => {
         { provide: ParticipationService, useValue: service },
         { provide: FriendsService, useValue: friends },
         { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query } },
+        { provide: EventsService, useValue: { getCities: () => of([]) } },
       ],
     });
     fixture = TestBed.createComponent(SwipePageComponent);
@@ -438,6 +443,40 @@ describe('SwipePageComponent', () => {
     expect(button.textContent.trim()).toBe('Browse Discover');
     button.click();
     expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/discover']);
+  });
+
+  it('starts the stack over with the new filters when the query changes', () => {
+    load([1, 2, 3]);
+
+    query.next(convertToParamMap({ categories: 'MUSIC', sort: 'PARTICIPANTS' }));
+    fixture.detectChanges();
+
+    expect(feeds[0].observed).toBe(false);
+    expect(service.getFeed).toHaveBeenLastCalledWith(undefined, {
+      categories: ['MUSIC'],
+      sort: 'PARTICIPANTS',
+    });
+    feeds[1].next([event(7)]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Event 7');
+    expect(fixture.nativeElement.textContent).not.toContain('Event 1');
+  });
+
+  it('keeps the stack when only the panel is opened or closed', () => {
+    load([1, 2, 3]);
+
+    query.next(convertToParamMap({ filters: 'open' }));
+    fixture.detectChanges();
+
+    expect(service.getFeed).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Event 1');
+  });
+
+  it('keeps past events out of the swipe stack even if the URL asks for them', () => {
+    query.next(convertToParamMap({ when: 'PAST' }));
+    fixture.detectChanges();
+
+    expect(service.getFeed).toHaveBeenCalledTimes(1);
   });
 
   it('asks once for the events the friends are going to', () => {

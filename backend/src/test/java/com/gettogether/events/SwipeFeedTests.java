@@ -130,7 +130,7 @@ class SwipeFeedTests {
         createEvent(Instant.now());
 
         expectIds(feed(LARGE_SIZE), feedEventIds);
-        assertThat(eventsApi.findUpcoming(existingEventIds, LARGE_SIZE))
+        assertThat(eventsApi.findUpcoming(existingEventIds, EventQuery.all(), LARGE_SIZE))
                 .extracting(EventSummary::id).containsExactlyElementsOf(feedEventIds);
     }
 
@@ -138,9 +138,9 @@ class SwipeFeedTests {
     void publicApiFiltersBeforeLimitingAndOrdersByStartThenId() {
         List<Long> excludedIds = new ArrayList<>(existingEventIds);
         excludedIds.add(feedEventIds.getFirst());
-        assertThat(eventsApi.findUpcoming(excludedIds, 3)).extracting(EventSummary::id)
+        assertThat(eventsApi.findUpcoming(excludedIds, EventQuery.all(), 3)).extracting(EventSummary::id)
                 .containsExactlyElementsOf(feedEventIds.subList(1, 4));
-        assertThat(eventsApi.findUpcoming(existingEventIds, EVENT_COUNT)).extracting(EventSummary::id)
+        assertThat(eventsApi.findUpcoming(existingEventIds, EventQuery.all(), EVENT_COUNT)).extracting(EventSummary::id)
                 .containsExactlyElementsOf(feedEventIds);
     }
 
@@ -151,13 +151,13 @@ class SwipeFeedTests {
                 Timestamp.from(Instant.now().plus(30, ChronoUnit.MINUTES)), lastCreatedEvent);
 
         feed(1).andExpect(jsonPath("$[0].id").value(lastCreatedEvent));
-        assertThat(eventsApi.findUpcoming(existingEventIds, 1)).extracting(EventSummary::id)
+        assertThat(eventsApi.findUpcoming(existingEventIds, EventQuery.all(), 1)).extracting(EventSummary::id)
                 .containsExactly(lastCreatedEvent);
     }
 
     @Test
     void publicApiAcceptsAnEmptyExclusionSet() {
-        assertThat(eventsApi.findUpcoming(List.of(), LARGE_SIZE)).isNotEmpty()
+        assertThat(eventsApi.findUpcoming(List.of(), EventQuery.all(), LARGE_SIZE)).isNotEmpty()
                 .allSatisfy(event -> assertThat(event.startsAt()).isAfter(Instant.now()));
     }
 
@@ -168,7 +168,7 @@ class SwipeFeedTests {
         feed(DEFAULT_SIZE).andExpect(jsonPath("$", hasSize(0)));
         List<Long> excludedIds = new ArrayList<>(existingEventIds);
         excludedIds.addAll(feedEventIds);
-        assertThat(eventsApi.findUpcoming(excludedIds, DEFAULT_SIZE)).isEmpty();
+        assertThat(eventsApi.findUpcoming(excludedIds, EventQuery.all(), DEFAULT_SIZE)).isEmpty();
     }
 
     @Test

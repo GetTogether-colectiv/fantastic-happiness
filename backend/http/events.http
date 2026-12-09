@@ -2,12 +2,20 @@
 GET {{baseUrl}}/events
 Authorization: Bearer {{token}}
 
-### Filter by category
-GET {{baseUrl}}/events?category=MUSIC
+### Filter by categories and sort by number of participants
+GET {{baseUrl}}/events?categories=MUSIC&categories=TECH&sort=PARTICIPANTS&direction=DESC
 Authorization: Bearer {{token}}
 
 ### Combine filters and paginate
-GET {{baseUrl}}/events?category=TECH&city=Cluj-Napoca&from=2026-11-01T00:00:00Z&to=2026-12-31T23:59:59Z&page=0&size=5
+GET {{baseUrl}}/events?categories=TECH&city=Cluj-Napoca&from=2026-11-01T00:00:00Z&to=2026-12-31T23:59:59Z&page=0&size=5
+Authorization: Bearer {{token}}
+
+### Search nearby: free spots only, within 10 km, closest first
+GET {{baseUrl}}/events?q=jazz&hasFreeSpots=true&latitude=46.7712&longitude=23.6236&radiusKm=10&sort=DISTANCE
+Authorization: Bearer {{token}}
+
+### Cities that have events
+GET {{baseUrl}}/events/cities
 Authorization: Bearer {{token}}
 
 ### Get event details

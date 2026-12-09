@@ -2,6 +2,7 @@ package com.gettogether.events.internal;
 
 import com.gettogether.shared.EventCategory;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -43,6 +44,9 @@ public class Event {
     private Integer capacity;
 
     private Long organizerId;
+
+    @Column(insertable = false, updatable = false)
+    private int goingCount;
 
     private Instant createdAt;
 
@@ -123,6 +127,10 @@ public class Event {
 
     public Long getOrganizerId() {
         return organizerId;
+    }
+
+    public int getGoingCount() {
+        return goingCount;
     }
 
     public Instant getCreatedAt() {
