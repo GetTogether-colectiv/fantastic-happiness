@@ -1,9 +1,9 @@
-<app-friends-events-row />
-
 <section class="filters">
   <app-event-search-bar [value]="filter().q" (searchChange)="setSearch($event)" />
   <app-event-filters-panel mode="discover" />
 </section>
+
+<app-friends-events-row />
 
 @switch (state()) {
   @case ('loading') {
