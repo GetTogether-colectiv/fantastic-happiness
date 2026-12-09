@@ -4,14 +4,11 @@ import { CategoryCounts } from './region-locator';
 
 export const COUNTY_COUNT = 42;
 
-/** Counties with no events show only their borders, so the map underneath stays visible. */
 export const UNVISITED_FILL_OPACITY = 0;
-const BORDER_COLOR = '#ffffff';
+const BORDER_OPACITY = 0.6;
+const BORDER_WEIGHT = 0.5;
 
-/**
- * The theme's primary color, used for every visited county. Leaflet needs a real color for its SVG attributes,
- * so it is read from the --primary-color CSS variable instead of being copied here.
- */
+
 export function primaryColor(): string {
   return getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim();
 }
@@ -32,15 +29,11 @@ export const INTENSITY_LEVELS: readonly IntensityLevel[] = [
 
 export interface CountySummary {
   total: number;
-  /** The most attended category; null when there are no events. */
   dominant: EventCategory | null;
   dominantCount: number;
 }
 
-/**
- * Totals for one county, counting only `category` when one is selected. Ties go to the category listed first,
- * which RegionLocator makes the one attended most recently.
- */
+
 export function summarize(counts: CategoryCounts | undefined, category?: EventCategory): CountySummary {
   if (!counts) {
     return { total: 0, dominant: null, dominantCount: 0 };
@@ -70,7 +63,7 @@ export function fillOpacity(total: number): number {
 
 /** Visited counties all get `visitedFill`; only the strength changes with the number of events. */
 export function countyStyle(summary: CountySummary, visitedFill: string): PathOptions {
-  const base: PathOptions = { color: BORDER_COLOR, weight: 1, opacity: 1 };
+  const base: PathOptions = { color: visitedFill, weight: BORDER_WEIGHT, opacity: BORDER_OPACITY };
   if (summary.total === 0) {
     // Still filled, just invisibly, so clicking inside the county opens its popup.
     return { ...base, fillColor: visitedFill, fillOpacity: UNVISITED_FILL_OPACITY };
