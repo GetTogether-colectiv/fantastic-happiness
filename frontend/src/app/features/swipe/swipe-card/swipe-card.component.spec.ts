@@ -204,6 +204,19 @@ describe('SwipeCardComponent', () => {
     },
   );
 
+  it('shows no friends badge by default', () => {
+    expect(card.querySelector('.friends-going')).toBeNull();
+  });
+
+  it.each([
+    [1, '1 friend going'],
+    [3, '3 friends going'],
+  ])('shows %i friends going as a badge', (count, text) => {
+    fixture.componentRef.setInput('friendsGoingCount', count);
+    fixture.detectChanges();
+    expect(card.querySelector('.friends-going')?.textContent).toBe(text);
+  });
+
   it('completes reduced-motion exits without waiting for a transition event', () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
     const exited = vi.fn();

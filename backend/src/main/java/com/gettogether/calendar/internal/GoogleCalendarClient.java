@@ -32,6 +32,7 @@ import static com.gettogether.calendar.CalendarAvailabilityException.Reason.UPST
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Reason.*;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.FREEBUSY;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.REFRESH;
+import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.REVOKE;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.TOKEN;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.Stage.USERINFO;
 import static com.gettogether.calendar.internal.CalendarOAuthDiagnostics.availability;
@@ -46,6 +47,7 @@ class GoogleCalendarClient {
     private static final String EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
     private static final String AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
+    private static final String REVOKE_URL = "https://oauth2.googleapis.com/revoke";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
     private static final String FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
 
@@ -127,6 +129,35 @@ class GoogleCalendarClient {
         }
         return Optional.of(new CalendarConnection(userId, email, tokens.accessToken(), tokens.refreshToken(),
                 expiresAt));
+    }
+
+    void revoke(String refreshToken) {
+        var form = new LinkedMultiValueMap<String, String>() {
+            @Override
+            public String toString() {
+                return "Google token revocation form";
+            }
+        };
+        form.add("token", refreshToken);
+
+        try {
+            restClient.post().uri(REVOKE_URL)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .exchange((ignored, response) -> {
+                        var status = response.getStatusCode();
+                        if (!status.is2xxSuccessful()) {
+                            recordHttpError(REVOKE, status.value());
+                        }
+                        return null;
+                    });
+        } catch (ResourceAccessException exception) {
+            record(REVOKE, TRANSPORT_ERROR);
+        } catch (RestClientException exception) {
+            record(REVOKE, INVALID_RESPONSE);
+        } catch (IllegalArgumentException exception) {
+            record(REVOKE, INVALID_REQUEST);
+        }
     }
 
     void refresh(CalendarConnection connection) {

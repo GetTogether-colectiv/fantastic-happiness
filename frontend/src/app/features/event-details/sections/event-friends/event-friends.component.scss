@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.friends {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  margin-top: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: var(--space-xs);
+  }
+}
+
+.text {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}

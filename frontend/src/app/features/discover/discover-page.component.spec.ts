@@ -1,0 +1,196 @@
+import { Location } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { NEVER, of, throwError } from 'rxjs';
+import { Page } from '../../core/models/event.model';
+import { FriendsEvent } from '../../core/models/friend.model';
+import { EventsService } from '../../core/services/events.service';
+import { FriendsService } from '../../core/services/friends.service';
+import { DiscoverPageComponent } from './discover-page.component';
+import { SEARCH_DEBOUNCE_MS } from './event-search-bar/event-search-bar.component';
+
+const EMPTY_PAGE: Page<never> = { content: [], page: 0, totalPages: 0, last: true };
+
+describe('DiscoverPageComponent search', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'discover', component: DiscoverPageComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // The friends row has its own tests; here it stays empty so only event requests are open.
+        { provide: FriendsService, useValue: { getFriendsEvents: () => of([]) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  async function open(url: string): Promise<HTMLElement> {
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url, DiscoverPageComponent);
+    TestBed.tick();
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function respond(page: Page<never> = EMPTY_PAGE): void {
+    http.expectOne((req) => req.url === '/api/events').flush(page);
+    harness.detectChanges();
+  }
+
+  function url(): string {
+    return TestBed.inject(Location).path();
+  }
+
+  it('asks for the search from the URL together with the filters', async () => {
+    await open('/discover?q=jazz&categories=MUSIC');
+
+    const pending = http.expectOne((req) => req.url === '/api/events');
+    const { request } = pending;
+    expect(request.params.get('q')).toBe('jazz');
+    expect(request.params.get('categories')).toBe('MUSIC');
+    pending.flush(EMPTY_PAGE);
+  });
+
+  it('shows the search in the search bar after a refresh', async () => {
+    const page = await open('/discover?q=jazz');
+    respond();
+
+    expect(page.querySelector<HTMLInputElement>('input')?.value).toBe('jazz');
+  });
+
+  it('tells the user nothing matches the search, and clears only the search', async () => {
+    const page = await open('/discover?q=jazz%20brunch&categories=MUSIC');
+    respond();
+
+    expect(page.querySelector('app-empty-state h2')?.textContent).toBe(
+      'No events match "jazz brunch"',
+    );
+    const clear = page.querySelector<HTMLButtonElement>('app-empty-state button');
+    expect(clear?.textContent?.trim()).toBe('Clear search');
+
+    clear?.click();
+    await harness.fixture.whenStable();
+    TestBed.tick();
+
+    expect(url()).toBe('/discover?categories=MUSIC');
+    const pending = http.expectOne((req) => req.url === '/api/events');
+    const { request } = pending;
+    expect(request.params.has('q')).toBe(false);
+    expect(request.params.get('categories')).toBe('MUSIC');
+    pending.flush(EMPTY_PAGE);
+  });
+
+  it('keeps the filters message when nothing is searched', async () => {
+    const page = await open('/discover?categories=MUSIC');
+    respond();
+
+    expect(page.querySelector('app-empty-state h2')?.textContent).toBe(
+      'No events match your filters',
+    );
+  });
+
+  it('ignores a search of one character', async () => {
+    const page = await open('/discover?q=j');
+
+    const pending = http.expectOne((req) => req.url === '/api/events');
+    const { request } = pending;
+    expect(request.params.has('q')).toBe(false);
+    pending.flush(EMPTY_PAGE);
+    harness.detectChanges();
+    expect(page.querySelector('app-empty-state h2')?.textContent).toBe(
+      'No events match your filters',
+    );
+  });
+
+  it('puts what the user types in the URL without resetting the filters', async () => {
+    const page = await open('/discover?categories=MUSIC&from=2999-01-01');
+    respond();
+
+    vi.useFakeTimers();
+    const input = page.querySelector<HTMLInputElement>('input') as HTMLInputElement;
+    input.value = 'jazz';
+    input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    vi.useRealTimers();
+    await harness.fixture.whenStable();
+    TestBed.tick();
+
+    expect(url()).toBe('/discover?categories=MUSIC&from=2999-01-01&q=jazz');
+    const pending = http.expectOne((req) => req.url === '/api/events');
+    const { request } = pending;
+    expect(request.params.get('q')).toBe('jazz');
+    expect(request.params.get('categories')).toBe('MUSIC');
+    expect(request.params.has('from')).toBe(true);
+    expect(request.params.get('page')).toBe('0');
+    pending.flush(EMPTY_PAGE);
+  });
+});
+
+const FRIENDS_EVENT: FriendsEvent = {
+  event: {
+    id: 7,
+    title: 'Evening concert',
+    category: 'MUSIC',
+    startsAt: '2999-01-01T18:00:00Z',
+    endsAt: '2999-01-01T20:00:00Z',
+    city: 'Cluj-Napoca',
+    locationName: 'Central Park',
+    latitude: null,
+    longitude: null,
+    imageUrl: null,
+    capacity: null,
+    goingCount: 5,
+  },
+  friends: [{ id: 2, displayName: 'Ana Pop', avatarUrl: null, city: null }],
+};
+
+describe('DiscoverPageComponent', () => {
+  let fixture: ComponentFixture<DiscoverPageComponent>;
+  let friendsEvents: ReturnType<typeof vi.fn>;
+
+  function render(): HTMLElement {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: EventsService, useValue: { getEvents: vi.fn(() => NEVER) } },
+        { provide: FriendsService, useValue: { getFriendsEvents: friendsEvents } },
+      ],
+    });
+    fixture = TestBed.createComponent(DiscoverPageComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  it('shows the friends row above the filters', () => {
+    friendsEvents = vi.fn(() => of([FRIENDS_EVENT]));
+    const page = render();
+    expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10);
+    expect(page.querySelector('app-friends-events-row + .filters')).not.toBeNull();
+    expect(page.querySelectorAll('app-friends-events-row a.card')).toHaveLength(1);
+  });
+
+  it('leaves out the friends row when no friend is going to anything', () => {
+    friendsEvents = vi.fn(() => of([]));
+    const page = render();
+    expect(page.querySelector('app-friends-events-row section')).toBeNull();
+    expect(page.querySelector('.filters')).not.toBeNull();
+  });
+
+  it('keeps the rest of the page when the friends row cannot load', () => {
+    friendsEvents = vi.fn(() => throwError(() => new Error('failed')));
+    const page = render();
+    expect(page.querySelector('app-friends-events-row section')).toBeNull();
+    expect(page.querySelector('.filters')).not.toBeNull();
+  });
+});

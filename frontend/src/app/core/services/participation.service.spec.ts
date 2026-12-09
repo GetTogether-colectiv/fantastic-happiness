@@ -23,6 +23,17 @@ describe('ParticipationService', () => {
     http.expectOne('/api/participation/feed?size=3').flush([]);
   });
 
+  it('sends the filters and sorting with the feed request', () => {
+    service.getFeed(5, { categories: ['MUSIC', 'ART'], sort: 'PARTICIPANTS' }).subscribe();
+
+    const testRequest = http.expectOne((req) => req.url === '/api/participation/feed');
+    const { params } = testRequest.request;
+    expect(params.get('size')).toBe('5');
+    expect(params.getAll('categories')).toEqual(['MUSIC', 'ART']);
+    expect(params.get('sort')).toBe('PARTICIPANTS');
+    testRequest.flush([]);
+  });
+
   it.each(['GOING', 'NOT_INTERESTED'] as const)(
     'sends %s to the participation endpoint',
     (status) => {

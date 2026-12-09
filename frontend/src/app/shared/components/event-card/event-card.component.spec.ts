@@ -28,6 +28,26 @@ describe('EventCardComponent', () => {
     return (fixture.nativeElement as HTMLElement).querySelector('img')?.getAttribute('src');
   }
 
+  function organizerLine(organizerName: string | null | undefined): string | undefined {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EventCardComponent);
+    fixture.componentRef.setInput('event', { ...EVENT, organizerName });
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('.organizer')?.textContent?.trim();
+  }
+
+  it('shows who organizes the event', () => {
+    expect(organizerLine('Ana Pop')).toBe('by Ana Pop');
+  });
+
+  it('shows no organizer line when the organizer no longer exists', () => {
+    expect(organizerLine(null)).toBeUndefined();
+  });
+
+  it('shows no organizer line when the name was not sent', () => {
+    expect(organizerLine(undefined)).toBeUndefined();
+  });
+
   it('shows the image of the event', () => {
     expect(imageSource('/concert.jpg')).toBe('/concert.jpg');
   });

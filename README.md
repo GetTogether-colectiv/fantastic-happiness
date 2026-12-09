@@ -59,7 +59,17 @@ npm install
 npm start
 ```
 
-For local development only, sign in at `/login` with `alexandra.pop@gettogether.test` and `password1`. Other seeded users use the same local demo password.
+For local development only, every seeded user signs in at `/login` with the password `password1`. Useful demo accounts:
+
+| Account | Email | What it shows |
+|---|---|---|
+| Ana (user 1) | `alexandra.pop@gettogether.test` | Main account: many friends, past events, posts, ratings, pending requests and notifications |
+| Night owl (user 15) | `carina.cristea@gettogether.test` | Prefers nightlife and music; posts about those get 5 stars, everything else 3 |
+| Sports fan (user 16) | `oana.neagu@gettogether.test` | Prefers sports and outdoors; posts about those get 5 stars, everything else 3 |
+| Traveler (user 17) | `catalin.enache@gettogether.test` | Has events in all eight cities |
+| Brand-new user (user 18) | `silviu.popescu@gettogether.test` | No friends, events or posts |
+
+The large demo data set (60 users, about 300 events in eight cities) is generated. It sits at the end of `database/01_users.sql` to `07_notifications.sql`, below the line `-- >>> GENERATED DEMO DATA ... >>>`. Never edit that part by hand: change `database/tools/generate_seed.py` instead. `./gradlew bootRun` and `./gradlew test` (in `backend/`) rerun the generator first, or run it yourself with `python database/tools/generate_seed.py`. The photos used by seeded posts are committed in `backend/uploads` (`demo-photo-<photographer>-<Pexels id>.jpg`, from Pexels); the generator only checks that they exist.
 
 Tests: `bash ./gradlew test` in `backend/` (the backend tests use isolated PostgreSQL containers and need Docker), `npm test` in `frontend/`. Lint: `npm run lint` in `frontend/`.
 

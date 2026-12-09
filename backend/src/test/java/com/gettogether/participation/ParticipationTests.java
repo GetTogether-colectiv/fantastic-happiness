@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -134,5 +135,21 @@ class ParticipationTests {
         assertThat(events.stream(EventJoined.class)).containsExactly(
                 new EventJoined(FIRST_USER, FIRST_EVENT), new EventJoined(FIRST_USER, FIRST_EVENT));
         assertThat(events.stream(EventLeft.class)).containsExactly(new EventLeft(FIRST_USER, FIRST_EVENT));
+    }
+
+    @Test
+    void groupsTheGoingUsersByEventForTheRequestedUsers() {
+        participationApi.setStatus(FIRST_USER, FIRST_EVENT, ParticipationStatus.GOING);
+        participationApi.setStatus(SECOND_USER, FIRST_EVENT, ParticipationStatus.GOING);
+        participationApi.setStatus(FIRST_USER, SECOND_EVENT, ParticipationStatus.GOING);
+        participationApi.setStatus(SECOND_USER, SECOND_EVENT, ParticipationStatus.NOT_INTERESTED);
+        participationApi.setStatus(THIRD_USER, THIRD_EVENT, ParticipationStatus.GOING);
+
+        var eventsByUsers = participationApi.goingEventIdsOf(List.of(FIRST_USER, SECOND_USER));
+
+        assertThat(eventsByUsers).containsOnlyKeys(FIRST_EVENT, SECOND_EVENT);
+        assertThat(eventsByUsers.get(FIRST_EVENT)).containsExactlyInAnyOrder(FIRST_USER, SECOND_USER);
+        assertThat(eventsByUsers.get(SECOND_EVENT)).containsExactly(FIRST_USER);
+        assertThat(participationApi.goingEventIdsOf(List.of())).isEmpty();
     }
 }

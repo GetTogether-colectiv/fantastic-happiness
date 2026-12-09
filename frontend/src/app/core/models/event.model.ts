@@ -14,6 +14,8 @@ export interface EventSummary {
   imageUrl: string | null;
   capacity: number | null;
   goingCount: number;
+  /** Sent with the event lists only, and null when the organizer no longer exists. The details have `organizerId`. */
+  organizerName?: string | null;
 }
 
 export interface EventDetails extends EventSummary {
@@ -37,13 +39,6 @@ export interface Page<T> {
   page: number;
   totalPages: number;
   last: boolean;
-}
-
-export interface EventFilter {
-  category?: EventCategory;
-  city?: string;
-  from?: string;
-  to?: string;
 }
 
 export interface MapArea {

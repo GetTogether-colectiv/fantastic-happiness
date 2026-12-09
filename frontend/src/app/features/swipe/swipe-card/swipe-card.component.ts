@@ -13,6 +13,7 @@ import { ParticipationStatus } from '../../../core/models/participation.model';
 import { CategoryChipComponent } from '../../../shared/components/category-chip/category-chip.component';
 import { EventDatePipe } from '../../../shared/pipes/event-date.pipe';
 import { EventImagePipe } from '../../../shared/pipes/event-image.pipe';
+import { FriendsGoingPipe } from '../../../shared/pipes/friends-going.pipe';
 
 const DRAG_THRESHOLD_PX = 5;
 const ROTATION_DIVISOR = 20;
@@ -22,13 +23,14 @@ const TRANSITION_FALLBACK_MS = 50;
 
 @Component({
   selector: 'app-swipe-card',
-  imports: [CategoryChipComponent, EventDatePipe, EventImagePipe],
+  imports: [CategoryChipComponent, EventDatePipe, EventImagePipe, FriendsGoingPipe],
   templateUrl: './swipe-card.component.html',
   styleUrl: './swipe-card.component.scss',
 })
 export class SwipeCardComponent {
   readonly event = input.required<EventSummary>();
   readonly busy = input(false);
+  readonly friendsGoingCount = input(0);
   readonly decision = input<ParticipationStatus | null>(null);
   readonly decide = output<ParticipationStatus>();
   readonly exited = output<void>();

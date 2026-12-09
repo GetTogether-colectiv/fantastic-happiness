@@ -26,14 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 class ParticipationSeedTests {
 
-    private static final int SEEDED_USER_COUNT = 14;
-    private static final int GOING_COUNT = 90;
     private static final int FULL_CAPACITY = 6;
     private static final long NON_ATTENDING_USER = 1L;
     private static final String FULL_EVENT_TITLE = "Pastry Masterclass";
-    private static final List<String> UPCOMING_TITLES = List.of(
-            "Indie Night at Form Space", "Morning Run in the Park", "Cluj JS Meetup", "Board Games Night");
-    private static final List<String> PAST_TITLES = List.of("Acoustic Sessions", "Book Swap");
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -46,33 +41,6 @@ class ParticipationSeedTests {
 
     @Autowired
     private TestJwtTokens tokens;
-
-    @Test
-    void everySeededUserHasTheRequiredUpcomingAndPastGoingEvents() {
-        List<Long> userIds = jdbc.queryForList("SELECT id FROM users", Long.class);
-        assertThat(userIds).hasSize(SEEDED_USER_COUNT);
-        for (Long userId : userIds) {
-            List<String> upcoming = jdbc.queryForList("""
-                    SELECT e.title FROM participations p JOIN events e ON e.id = p.event_id
-                    WHERE p.user_id = ? AND p.status = 'GOING' AND e.starts_at > now()
-                    """, String.class, userId);
-            List<String> past = jdbc.queryForList("""
-                    SELECT e.title FROM participations p JOIN events e ON e.id = p.event_id
-                    WHERE p.user_id = ? AND p.status = 'GOING' AND e.ends_at < now()
-                    """, String.class, userId);
-            assertThat(upcoming).as("Upcoming GOING events for user %s", userId)
-                    .hasSizeBetween(3, 5).containsAll(UPCOMING_TITLES);
-            assertThat(past).as("Past GOING events for user %s", userId)
-                    .hasSizeBetween(2, 3).containsAll(PAST_TITLES);
-        }
-    }
-
-    @Test
-    void seedsExactlyNinetyParticipationsAllGoing() {
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM participations", Integer.class)).isEqualTo(GOING_COUNT);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM participations WHERE status = 'GOING'", Integer.class))
-                .isEqualTo(GOING_COUNT);
-    }
 
     @Test
     void hasNoDuplicateUserEventPairs() {
@@ -125,7 +93,6 @@ class ParticipationSeedTests {
                 .andExpect(jsonPath("$.goingCount").value(FULL_CAPACITY))
                 .andExpect(jsonPath("$.capacity").value(FULL_CAPACITY));
         assertThat(participationApi.listGoingUserIds(eventId)).containsExactlyInAnyOrderElementsOf(attendeesBefore);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM participations", Integer.class)).isEqualTo(GOING_COUNT);
     }
 
     private Long fullEventId() {

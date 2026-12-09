@@ -1,6 +1,7 @@
 package com.gettogether.users;
 
 import com.gettogether.shared.EventCategory;
+import com.gettogether.shared.LikePattern;
 import com.gettogether.users.internal.User;
 import com.gettogether.users.internal.UserRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,13 +11,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 public class UsersApi {
-
-    private static final Pattern LIKE_WILDCARD = Pattern.compile("[\\%_]");
 
     private final UserRepository userRepository;
 
@@ -37,10 +34,18 @@ public class UsersApi {
     }
 
     public List<UserSummary> searchByName(String text, Long excludedUserId, int limit) {
-        String pattern = LIKE_WILDCARD.matcher(text).replaceAll(match -> Matcher.quoteReplacement("\\" + match.group()));
-        return userRepository.searchByDisplayName(pattern, excludedUserId, limit).stream()
+        return userRepository.searchByDisplayName(LikePattern.escape(text), excludedUserId, limit).stream()
                 .map(UsersApi::toSummary)
                 .toList();
+    }
+
+    /**
+     * Ids of every user whose display name contains the text, ignoring case. The characters %, _ and \ in the text
+     * are matched literally.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> findIdsByNameContaining(String text) {
+        return userRepository.findIdsByDisplayName(LikePattern.escape(text));
     }
 
     private static UserSummary toSummary(User user) {

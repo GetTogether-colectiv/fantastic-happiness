@@ -31,4 +31,6 @@ replay_pid*
 frontend/package-lock.json
 
 # Uploaded post photos (app.uploads.dir)
-uploads/
+**/uploads/*
+# Demo photos referenced by the seeded posts stay in the repository
+!**/uploads/demo-photo-*.jpg

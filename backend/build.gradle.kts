@@ -59,3 +59,36 @@ dependencyManagement {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+// Rebuilds the demo data (the generated blocks of database/01..07; the demo photos in uploads/ are committed) from
+// database/tools/generate_seed.py. The output is identical on every run and is committed, so a machine without
+// Python only skips this step.
+val python: String? by lazy {
+	listOf("python3", "python").firstOrNull { name ->
+		runCatching {
+			val probe = ProcessBuilder(name, "--version").redirectErrorStream(true).start()
+			probe.inputStream.bufferedReader().readText().startsWith("Python ") && probe.waitFor() == 0
+		}.getOrDefault(false)
+	}
+}
+
+val generateDemoData = tasks.register<Exec>("generateDemoData") {
+	group = "database"
+	description = "Generates the demo data scripts with database/tools/generate_seed.py"
+	val repositoryRoot = rootDir.parentFile
+	workingDir = repositoryRoot
+	onlyIf {
+		(python != null).also { found -> if (!found) logger.warn("Python was not found: keeping the committed demo data.") }
+	}
+	doFirst {
+		commandLine(python!!, File(repositoryRoot, "database/tools/generate_seed.py").path)
+	}
+}
+
+tasks.named("bootRun") {
+	dependsOn(generateDemoData)
+}
+
+tasks.withType<Test> {
+	dependsOn(generateDemoData)
+}

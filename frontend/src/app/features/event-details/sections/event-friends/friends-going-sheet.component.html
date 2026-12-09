@@ -1,0 +1,17 @@
+<section class="sheet" aria-labelledby="friends-going-title">
+  <div class="handle" aria-hidden="true"></div>
+  <h2 id="friends-going-title">Friends going</h2>
+  <ul>
+    @for (friend of data.friends; track friend.id) {
+      <li>
+        <a [routerLink]="['/users', friend.id]" (click)="close()">
+          <app-avatar [name]="friend.displayName" [imageUrl]="friend.avatarUrl" />
+          <span class="name">{{ friend.displayName }}</span>
+          @if (friend.city) {
+            <span class="city">{{ friend.city }}</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+</section>

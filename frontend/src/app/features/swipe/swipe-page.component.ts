@@ -1,17 +1,30 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import {
+  DEFAULT_EVENT_QUERY,
+  EventQuery,
+  filterChips,
+  forMode,
+  parseEventQuery,
+  sameEventQuery,
+} from '../../core/event-query';
 import { EventSummary } from '../../core/models/event.model';
 import { ParticipationStatus } from '../../core/models/participation.model';
+import { FriendsService } from '../../core/services/friends.service';
+import { LocationService } from '../../core/services/location.service';
 import { ParticipationService } from '../../core/services/participation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
+import { EventFiltersPanelComponent } from '../../shared/components/event-filters-panel/event-filters-panel.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { EventImagePipe } from '../../shared/pipes/event-image.pipe';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
 
 const REFILL_THRESHOLD = 3;
+const FRIENDS_EVENTS_SIZE = 50;
 
 function isTypingTarget(target: EventTarget | null): boolean {
   return (
@@ -25,6 +38,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   imports: [
     EmptyStateComponent,
     ErrorStateComponent,
+    EventFiltersPanelComponent,
     SkeletonCardComponent,
     SwipeCardComponent,
     EventImagePipe,
@@ -39,8 +53,21 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export class SwipePageComponent {
   private readonly participation = inject(ParticipationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(LocationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly friendsService = inject(FriendsService);
   private readonly decidedIds = new Set<number>();
+  protected readonly friendsGoingCounts = toSignal(
+    this.friendsService.getFriendsEvents(FRIENDS_EVENTS_SIZE).pipe(
+      map(
+        (items) =>
+          new Map(items.map((item): [number, number] => [item.event.id, item.friends.length])),
+      ),
+      catchError(() => of(new Map<number, number>())),
+    ),
+    { initialValue: new Map<number, number>() },
+  );
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly currentEvents = computed(() => this.events().slice(0, 1));
   protected readonly loading = signal(false);
@@ -48,11 +75,31 @@ export class SwipePageComponent {
   protected readonly message = signal('');
   protected readonly busy = signal(false);
   protected readonly decision = signal<ParticipationStatus | null>(null);
+  private readonly query = signal<EventQuery>(DEFAULT_EVENT_QUERY);
+  protected readonly emptyTitle = computed(() =>
+    filterChips(this.query(), 'swipe').length
+      ? 'No events match your filters — try changing them or browse Discover'
+      : "You're all caught up — check back later or browse Discover",
+  );
+  private feedRequest?: Subscription;
   private requestSucceeded = false;
   private animationFinished = false;
 
   constructor() {
-    this.loadFeed();
+    // A new filter or sorting replaces the stack. Opening or closing the panel changes the URL, not the query.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => forMode(parseEventQuery(params), 'swipe')),
+        distinctUntilChanged(sameEventQuery),
+        takeUntilDestroyed(),
+      )
+      .subscribe((query) => {
+        this.query.set(query);
+        this.feedRequest?.unsubscribe();
+        this.events.set([]);
+        this.loading.set(false);
+        this.loadFeed();
+      });
   }
 
   protected loadFeed(): void {
@@ -61,9 +108,12 @@ export class SwipePageComponent {
     }
     this.loading.set(true);
     this.feedError.set(false);
-    this.participation
-      .getFeed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.feedRequest = this.location
+      .eventParams(this.query())
+      .pipe(
+        switchMap((params) => this.participation.getFeed(undefined, params)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (incoming) => {
           this.events.update((events) => {
@@ -146,7 +196,10 @@ export class SwipePageComponent {
     if (!this.requestSucceeded || !this.animationFinished) {
       return;
     }
-    this.decidedIds.add(this.events()[0].id);
+    const decided = this.events()[0];
+    if (decided) {
+      this.decidedIds.add(decided.id);
+    }
     this.events.update((events) => events.slice(1));
     this.decision.set(null);
     this.busy.set(false);
