@@ -51,6 +51,11 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
   protected readonly coverage = signal<Coverage | null>(null);
   protected readonly loadFailed = signal(false);
   protected readonly selectedCategory = signal<EventCategory | undefined>(undefined);
+  /** The shared category filter takes a list; the map shows one category at a time. */
+  protected readonly selectedCategories = computed(() => {
+    const category = this.selectedCategory();
+    return category ? [category] : [];
+  });
 
   protected readonly countyCount = COUNTY_COUNT;
   protected readonly intensityLevels = INTENSITY_LEVELS;
@@ -86,7 +91,12 @@ export class CoveragePageComponent implements AfterViewInit, OnDestroy {
       });
   }
 
-  protected selectCategory(category: EventCategory | undefined): void {
+  /** The filter adds a tapped category at the end of the list, so the last one is the newly chosen one. */
+  protected selectCategories(categories: EventCategory[]): void {
+    this.selectCategory(categories.at(-1));
+  }
+
+  private selectCategory(category: EventCategory | undefined): void {
     this.selectedCategory.set(category);
     this.map.closePopup();
     // Restyles the existing shapes instead of rebuilding the layer.
