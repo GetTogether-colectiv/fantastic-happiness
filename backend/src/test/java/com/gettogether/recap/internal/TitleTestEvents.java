@@ -28,7 +28,7 @@ class TitleTestEvents {
                     .atZone(StatsCalculator.EVENTS_TIME_ZONE).toInstant();
             long id = events.size() + 1L;
             events.add(new EventSummary(id, "Event " + id, category, start, start.plus(Duration.ofHours(2)),
-                    "Cluj-Napoca", "Form Space", null, null, null, null, 0));
+                    "Cluj-Napoca", "Form Space", null, null, null, null, 0, null));
         }
         return this;
     }

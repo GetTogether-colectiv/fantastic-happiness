@@ -124,6 +124,6 @@ class StatsCalculatorTests {
     private static EventSummary event(long id, EventCategory category, Instant startsAt, Duration length,
             String location) {
         return new EventSummary(id, "Event " + id, category, startsAt, startsAt.plus(length), "Cluj-Napoca",
-                location, null, null, null, null, 0);
+                location, null, null, null, null, 0, null);
     }
 }

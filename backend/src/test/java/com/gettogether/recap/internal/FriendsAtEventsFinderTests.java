@@ -99,6 +99,6 @@ class FriendsAtEventsFinderTests {
     private static EventSummary event(long id, int daysAfterLastWeek) {
         Instant start = LAST_WEEK.plus(Duration.ofDays(daysAfterLastWeek));
         return new EventSummary(id, "Event " + id, EventCategory.OTHER, start, start.plus(Duration.ofHours(2)),
-                "Cluj-Napoca", "Form Space", null, null, null, null, 0);
+                "Cluj-Napoca", "Form Space", null, null, null, null, 0, null);
     }
 }
