@@ -1,0 +1,57 @@
+<header class="header">
+  <h1>My map</h1>
+  @if (coverage()) {
+    <p class="explored" role="status">
+      You've explored <strong>{{ exploredCount() }}</strong> of {{ countyCount }} counties
+    </p>
+  }
+</header>
+
+<app-category-filter
+  class="filter"
+  [selected]="selectedCategories()"
+  (selectedChange)="selectCategories($event)"
+/>
+
+<div class="map-frame">
+  <div #map class="map" role="region" aria-label="Map of the counties where you attended events"></div>
+
+  @if (coverage() && exploredCount() === 0) {
+    <p class="empty">Attend events to start coloring your map</p>
+  }
+
+  @if (loadFailed()) {
+    <div class="overlay">
+      <app-error-state message="We couldn't load your map." (retry)="load()" />
+    </div>
+  }
+</div>
+
+@if (outsideCount() || withoutLocationCount()) {
+  <p class="notes">
+    @if (outsideCount()) {
+      <span>{{ outsideCount() }} {{ outsideCount() === 1 ? 'event' : 'events' }} outside Romania</span>
+    }
+    @if (withoutLocationCount()) {
+      <span>{{ withoutLocationCount() }} {{ withoutLocationCount() === 1 ? 'event' : 'events' }} without a location</span>
+    }
+  </p>
+}
+
+<section class="legend" aria-label="Legend">
+  <div class="legend__group">
+    <h2>Events attended</h2>
+    <ul class="legend__items">
+      <li>
+        <span class="swatch unvisited"></span>
+        None
+      </li>
+      @for (level of intensityLevels; track level.label) {
+        <li>
+          <span class="swatch visited" [style.opacity]="level.opacity"></span>
+          {{ level.label }}
+        </li>
+      }
+    </ul>
+  </div>
+</section>

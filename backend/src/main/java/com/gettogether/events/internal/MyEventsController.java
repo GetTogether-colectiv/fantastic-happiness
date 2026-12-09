@@ -54,4 +54,23 @@ class MyEventsController {
                     .toList();
         };
     }
+
+    /**
+     * Events the current user was going to that have already ended, newest first, for the coverage map.
+     */
+    @GetMapping("/me/attended-events")
+    List<AttendedEventDto> getMyAttendedEvents() {
+        Long userId = currentUserProvider.currentUserId();
+        List<Long> eventIds = participationApi.listEventsFor(userId, ParticipationStatus.GOING);
+        if (eventIds.isEmpty()) {
+            return List.of();
+        }
+
+        Instant now = Instant.now();
+        return eventsApi.findByIds(eventIds).stream()
+                .filter(event -> event.endsAt().isBefore(now))
+                .sorted(Comparator.comparing(EventSummary::startsAt).reversed())
+                .map(AttendedEventDto::from)
+                .toList();
+    }
 }

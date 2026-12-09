@@ -54,3 +54,22 @@
   stroke: var(--surface-color);
   stroke-width: 3;
 }
+
+// Coverage map popups are built by Leaflet outside the component.
+.county-popup {
+  font-size: var(--font-size-sm);
+}
+
+.county-popup__heading {
+  margin: 0;
+}
+
+.county-popup__breakdown {
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.county-popup__link {
+  font-weight: 600;
+}

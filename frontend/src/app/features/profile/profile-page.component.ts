@@ -20,6 +20,7 @@ import { SkeletonCardComponent } from '../../shared/components/skeleton-card/ske
 import { CategoryPickerComponent } from '../../shared/components/category-picker/category-picker.component';
 import { CalendarCardComponent } from './calendar-card/calendar-card.component';
 import { StatsCardComponent } from './stats-card/stats-card.component';
+import { CoverageCardComponent } from './coverage-card/coverage-card.component';
 
 type ProfileState = 'loading' | 'loaded' | 'error';
 
@@ -37,6 +38,7 @@ const NOT_BLANK_PATTERN = /\S/;
     RouterLink,
     AvatarComponent,
     CalendarCardComponent,
+    CoverageCardComponent,
     CategoryPickerComponent,
     ErrorStateComponent,
     SkeletonCardComponent,

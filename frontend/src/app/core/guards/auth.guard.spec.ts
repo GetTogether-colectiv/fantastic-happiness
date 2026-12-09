@@ -8,12 +8,13 @@ import { LoginPageComponent } from '../../features/auth/login-page.component';
 import { RegisterPageComponent } from '../../features/auth/register-page.component';
 import { AuthService } from '../services/auth.service';
 import { AUTH_STORAGE_KEY, authResponse, signIn } from '../testing/auth-fixtures';
+import { STUB_COVERAGE } from '../testing/coverage-fixtures';
 
 describe('authGuard', () => {
   beforeEach(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), STUB_COVERAGE],
     });
   });
 
