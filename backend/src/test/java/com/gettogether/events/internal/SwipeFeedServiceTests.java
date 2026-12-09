@@ -1,5 +1,6 @@
 package com.gettogether.events.internal;
 
+import com.gettogether.calendar.CalendarApi;
 import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventSummary;
 import com.gettogether.events.EventTime;
@@ -28,7 +29,9 @@ class SwipeFeedServiceTests {
 
     private final EventsApi eventsApi = mock(EventsApi.class);
     private final ParticipationApi participationApi = mock(ParticipationApi.class);
-    private final SwipeFeedService service = new SwipeFeedService(eventsApi, participationApi);
+    private final CalendarApi calendarApi = mock(CalendarApi.class);
+    private final SwipeFeedService service =
+            new SwipeFeedService(eventsApi, participationApi, new EventAvailability(calendarApi));
 
     @Test
     void combinesBothStatusesAndDelegatesOrderingAndLimitingToEvents() {
@@ -38,7 +41,8 @@ class SwipeFeedServiceTests {
         List<EventSummary> result = List.of(mock(EventSummary.class));
         when(eventsApi.findUpcoming(Set.of(FIRST_EVENT, SECOND_EVENT), QUERY, SIZE)).thenReturn(result);
 
-        assertThat(service.findFeed(USER_ID, QUERY, SIZE)).isSameAs(result);
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false))
+                .isEqualTo(new SwipeFeedResponse(result, 0, false));
         verify(eventsApi).findUpcoming(Set.of(FIRST_EVENT, SECOND_EVENT), QUERY, SIZE);
     }
 
@@ -48,8 +52,19 @@ class SwipeFeedServiceTests {
         when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
         when(eventsApi.findUpcoming(Set.of(), QUERY, SIZE)).thenReturn(List.of());
 
-        assertThat(service.findFeed(USER_ID, QUERY, SIZE)).isEmpty();
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false).content()).isEmpty();
         verify(eventsApi).findUpcoming(Set.of(), QUERY, SIZE);
+    }
+
+    @Test
+    void loadsExtraCandidatesOnlyWhenHidingBusyEvents() {
+        int candidates = SIZE + SwipeFeedService.EXTRA_CANDIDATES;
+        when(participationApi.listEventsFor(USER_ID, ParticipationStatus.GOING)).thenReturn(List.of());
+        when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
+        when(eventsApi.findUpcoming(Set.of(), QUERY, candidates)).thenReturn(List.of());
+
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, true).content()).isEmpty();
+        verify(eventsApi).findUpcoming(Set.of(), QUERY, candidates);
     }
 
     @Test
@@ -60,7 +75,7 @@ class SwipeFeedServiceTests {
         when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
         when(eventsApi.findUpcoming(Set.of(), query, SIZE)).thenReturn(List.of());
 
-        service.findFeed(USER_ID, query, SIZE);
+        service.findFeed(USER_ID, query, SIZE, false);
 
         verify(eventsApi).findUpcoming(Set.of(), query, SIZE);
     }
@@ -70,7 +85,7 @@ class SwipeFeedServiceTests {
         for (EventTime when : List.of(EventTime.PAST, EventTime.ALL)) {
             EventQuery query = new EventQuery(null, null, null, when, null, null, null, null, null, null, null, null);
 
-            assertThatThrownBy(() -> service.findFeed(USER_ID, query, SIZE)).isInstanceOf(BadRequestException.class);
+            assertThatThrownBy(() -> service.findFeed(USER_ID, query, SIZE, false)).isInstanceOf(BadRequestException.class);
         }
     }
 }

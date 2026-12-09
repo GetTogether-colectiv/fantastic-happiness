@@ -79,20 +79,20 @@ class SwipeFeedTests {
     void defaultsToTenEventsAndReturnsEventSummaries() throws Exception {
         mockMvc.perform(get(FEED_URL).header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER_ID)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(DEFAULT_SIZE)))
-                .andExpect(jsonPath("$[0].id").value(feedEventIds.getFirst()))
-                .andExpect(jsonPath("$[0].title").value("Swipe feed test"))
-                .andExpect(jsonPath("$[0].category").value("OTHER"))
-                .andExpect(jsonPath("$[0].startsAt").isNotEmpty())
-                .andExpect(jsonPath("$[0].capacity").value(LARGE_SIZE))
-                .andExpect(jsonPath("$[0].goingCount").value(0));
+                .andExpect(jsonPath("$.content", hasSize(DEFAULT_SIZE)))
+                .andExpect(jsonPath("$.content[0].id").value(feedEventIds.getFirst()))
+                .andExpect(jsonPath("$.content[0].title").value("Swipe feed test"))
+                .andExpect(jsonPath("$.content[0].category").value("OTHER"))
+                .andExpect(jsonPath("$.content[0].startsAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].capacity").value(LARGE_SIZE))
+                .andExpect(jsonPath("$.content[0].goingCount").value(0));
     }
 
     @Test
     void acceptsCustomSizesWithoutAddingAnUpperCap() throws Exception {
-        feed(1).andExpect(jsonPath("$", hasSize(1)));
-        feed(3).andExpect(jsonPath("$", hasSize(3)));
-        feed(LARGE_SIZE).andExpect(jsonPath("$", hasSize(EVENT_COUNT)));
+        feed(1).andExpect(jsonPath("$.content", hasSize(1)));
+        feed(3).andExpect(jsonPath("$.content", hasSize(3)));
+        feed(LARGE_SIZE).andExpect(jsonPath("$.content", hasSize(EVENT_COUNT)));
     }
 
     @Test
@@ -119,8 +119,8 @@ class SwipeFeedTests {
         ResultActions response = feed(LARGE_SIZE);
         expectIds(response, feedEventIds);
         response
-                .andExpect(jsonPath("$[0].goingCount").value(1))
-                .andExpect(jsonPath("$[1].goingCount").value(0));
+                .andExpect(jsonPath("$.content[0].goingCount").value(1))
+                .andExpect(jsonPath("$.content[1].goingCount").value(0));
     }
 
     @Test
@@ -150,7 +150,7 @@ class SwipeFeedTests {
         jdbc.update("UPDATE events SET starts_at = ? WHERE id = ?",
                 Timestamp.from(Instant.now().plus(30, ChronoUnit.MINUTES)), lastCreatedEvent);
 
-        feed(1).andExpect(jsonPath("$[0].id").value(lastCreatedEvent));
+        feed(1).andExpect(jsonPath("$.content[0].id").value(lastCreatedEvent));
         assertThat(eventsApi.findUpcoming(existingEventIds, EventQuery.all(), 1)).extracting(EventSummary::id)
                 .containsExactly(lastCreatedEvent);
     }
@@ -165,7 +165,7 @@ class SwipeFeedTests {
     void returnsAnEmptyArrayWhenAllUpcomingEventsAreSwiped() throws Exception {
         feedEventIds.forEach(id -> participationApi.setStatus(USER_ID, id, ParticipationStatus.NOT_INTERESTED));
 
-        feed(DEFAULT_SIZE).andExpect(jsonPath("$", hasSize(0)));
+        feed(DEFAULT_SIZE).andExpect(jsonPath("$.content", hasSize(0)));
         List<Long> excludedIds = new ArrayList<>(existingEventIds);
         excludedIds.addAll(feedEventIds);
         assertThat(eventsApi.findUpcoming(excludedIds, EventQuery.all(), DEFAULT_SIZE)).isEmpty();
@@ -174,7 +174,7 @@ class SwipeFeedTests {
     @Test
     void newSwipesDisappearAndDeletingTheDecisionAllowsTheEventToReappear() throws Exception {
         Long eventId = feedEventIds.getFirst();
-        feed(1).andExpect(jsonPath("$[0].id").value(eventId));
+        feed(1).andExpect(jsonPath("$.content[0].id").value(eventId));
         mockMvc.perform(put("/events/{id}/participation", eventId).header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"GOING\"}"))
                 .andExpect(status().isOk());
@@ -182,7 +182,7 @@ class SwipeFeedTests {
 
         mockMvc.perform(delete("/events/{id}/participation", eventId).header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER_ID)))
                 .andExpect(status().isNoContent());
-        feed(1).andExpect(jsonPath("$[0].id").value(eventId));
+        feed(1).andExpect(jsonPath("$.content[0].id").value(eventId));
     }
 
     @Test
@@ -207,9 +207,9 @@ class SwipeFeedTests {
     }
 
     private void expectIds(ResultActions response, List<Long> ids) throws Exception {
-        response.andExpect(jsonPath("$", hasSize(ids.size())));
+        response.andExpect(jsonPath("$.content", hasSize(ids.size())));
         for (int index = 0; index < ids.size(); index++) {
-            response.andExpect(jsonPath("$[" + index + "].id").value(ids.get(index)));
+            response.andExpect(jsonPath("$.content[" + index + "].id").value(ids.get(index)));
         }
     }
 }
