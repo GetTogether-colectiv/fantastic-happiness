@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { UsersService } from './core/services/users.service';
 import { AUTH_STORAGE_KEY, authResponse, signIn } from './core/testing/auth-fixtures';
+import { STUB_COVERAGE } from './core/testing/coverage-fixtures';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -17,6 +18,7 @@ describe('App', () => {
         provideRouter(routes),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        STUB_COVERAGE,
       ],
     }).compileComponents();
   });
