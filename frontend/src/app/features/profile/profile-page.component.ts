@@ -19,6 +19,7 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { CategoryPickerComponent } from '../../shared/components/category-picker/category-picker.component';
 import { CalendarCardComponent } from './calendar-card/calendar-card.component';
+import { StatsCardComponent } from './stats-card/stats-card.component';
 import { CoverageCardComponent } from './coverage-card/coverage-card.component';
 
 type ProfileState = 'loading' | 'loaded' | 'error';
@@ -41,6 +42,7 @@ const NOT_BLANK_PATTERN = /\S/;
     CategoryPickerComponent,
     ErrorStateComponent,
     SkeletonCardComponent,
+    StatsCardComponent,
   ],
   templateUrl: './profile-page.component.html',
   styleUrl: './profile-page.component.scss',

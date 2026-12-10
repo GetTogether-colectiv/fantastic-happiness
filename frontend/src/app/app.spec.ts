@@ -66,6 +66,7 @@ describe('App', () => {
     http.expectOne('/api/friends').flush([]);
     fixture.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
 
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('app-main-nav')).not.toBeNull();

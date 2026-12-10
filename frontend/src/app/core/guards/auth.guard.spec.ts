@@ -57,6 +57,7 @@ describe('authGuard', () => {
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
     TestBed.inject(AuthService).clearSession();
 
     await harness.navigateByUrl('/profile?view=preferences', LoginPageComponent);
