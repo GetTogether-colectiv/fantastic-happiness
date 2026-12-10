@@ -86,11 +86,14 @@ export class SwipePageComponent {
   protected readonly onlyAvailable = this.preference.onlyAvailable;
   protected readonly hiddenCount = signal(0);
   protected readonly calendarUnavailable = signal(false);
-  protected readonly emptyTitle = computed(() =>
-    filterChips(this.query(), 'swipe').length
+  protected readonly emptyTitle = computed(() => {
+    if (this.onlyAvailable() && this.hiddenCount() > 0) {
+      return "The upcoming events overlap your busy time — turn off \"Only when I'm free\" to see them";
+    }
+    return filterChips(this.query(), 'swipe').length
       ? 'No events match your filters — try changing them or browse Discover'
-      : "You're all caught up — check back later or browse Discover",
-  );
+      : "You're all caught up — check back later or browse Discover";
+  });
   private feedRequest?: Subscription;
   private requestSucceeded = false;
   private animationFinished = false;
