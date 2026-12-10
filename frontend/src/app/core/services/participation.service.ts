@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
 import { EventParams } from '../event-query';
-import { EventSummary, SwipeFeed } from '../models/event.model';
+import { AttendedEvent, EventSummary, SwipeFeed } from '../models/event.model';
 import { withFilter } from './events.service';
 import { ParticipationResponse, ParticipationStatus } from '../models/participation.model';
 import { MyEventsWhen } from '../models/participation.model'
@@ -28,6 +28,11 @@ export class ParticipationService {
     return this.http.get<EventSummary[]>(`${API_BASE_URL}/me/events`, { params });
   }
 
+
+  /** Past events the current user went to, newest first. */
+  getAttendedEvents(): Observable<AttendedEvent[]> {
+    return this.http.get<AttendedEvent[]>(`${API_BASE_URL}/me/attended-events`);
+  }
 
   removeParticipation(eventId: number): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/events/${eventId}/participation`);

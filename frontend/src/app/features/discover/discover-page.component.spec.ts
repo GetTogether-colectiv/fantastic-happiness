@@ -175,11 +175,11 @@ describe('DiscoverPageComponent', () => {
     return fixture.nativeElement;
   }
 
-  it('shows the friends row above the filters', () => {
+  it('shows the friends row below the filters', () => {
     friendsEvents = vi.fn(() => of([FRIENDS_EVENT]));
     const page = render();
     expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10);
-    expect(page.querySelector('app-friends-events-row + .filters')).not.toBeNull();
+    expect(page.querySelector('.filters + app-friends-events-row')).not.toBeNull();
     expect(page.querySelectorAll('app-friends-events-row a.card')).toHaveLength(1);
   });
 

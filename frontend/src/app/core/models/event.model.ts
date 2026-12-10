@@ -24,6 +24,16 @@ export interface EventDetails extends EventSummary {
   createdAt: string;
 }
 
+/** A past event the current user went to, as returned by GET /me/attended-events. */
+export interface AttendedEvent {
+  id: number;
+  title: string;
+  category: EventCategory;
+  startsAt: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export interface Page<T> {
   content: T[];
   page: number;

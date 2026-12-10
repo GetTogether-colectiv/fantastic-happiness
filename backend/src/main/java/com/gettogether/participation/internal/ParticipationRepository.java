@@ -24,6 +24,10 @@ interface ParticipationRepository extends JpaRepository<Participation, Long> {
             + "where p.eventId in :eventIds and p.status = :status group by p.eventId")
     List<ParticipationCount> countByEventIds(Collection<Long> eventIds, ParticipationStatus status);
 
+    @Query("select p.status as status, count(p) as total from Participation p "
+            + "where p.userId = :userId group by p.status")
+    List<StatusCount> countByUserIdGroupedByStatus(Long userId);
+
     @Query("select p.eventId as eventId, p.userId as userId from Participation p "
             + "where p.userId in :userIds and p.status = :status")
     List<EventUserIds> findEventUserIdsByUserIdsAndStatus(Collection<Long> userIds, ParticipationStatus status);

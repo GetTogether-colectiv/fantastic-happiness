@@ -80,6 +80,14 @@ export const routes: Routes = [
             ),
         },
         {
+          path: 'coverage',
+          data: { title: 'My map' },
+          loadComponent: () =>
+            import('./features/coverage/coverage-page.component').then(
+              (m) => m.CoveragePageComponent,
+            ),
+        },
+        {
           path: 'notifications',
           data: { title: 'Notifications' },
           loadComponent: () =>
