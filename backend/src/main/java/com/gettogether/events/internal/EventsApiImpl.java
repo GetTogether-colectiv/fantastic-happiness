@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 class EventsApiImpl implements EventsApi {
@@ -40,6 +42,13 @@ class EventsApiImpl implements EventsApi {
     @Override
     public boolean exists(Long id) {
         return eventRepository.existsById(id);
+    }
+
+    @Override
+    public Map<Long, String> findDescriptions(Collection<Long> ids) {
+        return eventRepository.findAllById(ids).stream()
+                .filter(event -> event.getDescription() != null)
+                .collect(Collectors.toMap(Event::getId, Event::getDescription));
     }
 
     @Override

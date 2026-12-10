@@ -1,0 +1,71 @@
+<section class="wrapped">
+  @switch (state().status) {
+    @case ('idle') {}
+    @case ('generating') {
+      <div class="loading" role="status">
+        <mat-icon class="spark" aria-hidden="true">auto_awesome</mat-icon>
+        <p class="loading-title">The AI is reading your year…</p>
+        <p class="loading-hint">This can take a few minutes. You can leave this page, it keeps going.</p>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [message]="errorMessage()" (retry)="load(false)" />
+    }
+    @case ('ready') {
+      @if (loaded(); as wrapped) {
+      @if (current(); as slide) {
+        <div class="story" [attr.data-tone]="tone(slide)">
+          <ol class="progress" aria-hidden="true">
+            @for (item of slides(); track $index) {
+              <li [class.done]="$index <= index()"></li>
+            }
+          </ol>
+
+          <div class="slide">
+            @if (slide.kind === 'INTRO') {
+              <p class="eyebrow">Your {{ wrapped.year }} in events</p>
+              <h1><app-rich-text [text]="wrapped.headline" /></h1>
+              <p class="lead"><app-rich-text [text]="wrapped.personality" /></p>
+              <ul class="facts">
+                <li><strong>{{ wrapped.eventsAttended }}</strong> events</li>
+                <li><strong>{{ wrapped.hoursSpent }}</strong> hours</li>
+                <li>
+                  <mat-icon aria-hidden="true">{{ categoryIcons[wrapped.favoriteCategory] }}</mat-icon>
+                  {{ categoryLabels[wrapped.favoriteCategory] }}
+                </li>
+              </ul>
+            } @else {
+              <h2><app-rich-text [text]="slide.title" /></h2>
+              <p class="body"><app-rich-text [text]="slide.body" /></p>
+              @if (slide.events.length) {
+                <ul class="events">
+                  @for (event of slide.events; track event.id) {
+                    <li>
+                      <a [routerLink]="['/events', event.id]">{{ event.title }}</a>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </div>
+
+          <div class="controls">
+            <button type="button" (click)="previous()" [disabled]="isFirst()" aria-label="Previous page">
+              <mat-icon aria-hidden="true">chevron_left</mat-icon>
+            </button>
+            @if (isLast()) {
+              <button type="button" class="again" (click)="load(true)">
+                <mat-icon aria-hidden="true">refresh</mat-icon> Write it again
+              </button>
+            }
+            <button type="button" (click)="next()" [disabled]="isLast()" aria-label="Next page">
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          </div>
+          <p class="provider">Written by {{ wrapped.provider }}</p>
+        </div>
+      }
+      }
+    }
+  }
+</section>
