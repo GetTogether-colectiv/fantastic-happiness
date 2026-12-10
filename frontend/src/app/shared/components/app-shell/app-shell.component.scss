@@ -36,6 +36,16 @@
     gap: var(--space-xs);
   }
 
+  .wrapped-link {
+    padding: var(--space-xs) var(--space-md);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--on-primary-color);
+    white-space: nowrap;
+    background: var(--primary-color);
+    border-radius: var(--radius-pill);
+  }
+
   .profile-shortcut {
     display: grid;
     flex: none;

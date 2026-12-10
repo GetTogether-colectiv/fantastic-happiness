@@ -41,6 +41,12 @@ app:
     redirect-uri: "${GOOGLE_REDIRECT_URI:http://localhost:${server.port}${server.servlet.context-path}/calendar/oauth/callback}"
     frontend-origin: "${GOOGLE_FRONTEND_ORIGIN:http://localhost:4200}"
 
+  wrapped:
+    gemini:
+      api-key: ""
+    ollama:
+      enabled: "true"
+
 gettogether:
   cors:
     allowed-origins: http://localhost:4200

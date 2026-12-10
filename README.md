@@ -71,6 +71,22 @@ For local development only, every seeded user signs in at `/login` with the pass
 
 The large demo data set (60 users, about 300 events in eight cities) is generated. It sits at the end of `database/01_users.sql` to `07_notifications.sql`, below the line `-- >>> GENERATED DEMO DATA ... >>>`. Never edit that part by hand: change `database/tools/generate_seed.py` instead. `./gradlew bootRun` and `./gradlew test` (in `backend/`) rerun the generator first, or run it yourself with `python database/tools/generate_seed.py`. The photos used by seeded posts are committed in `backend/uploads` (`demo-photo-<photographer>-<Pexels id>.jpg`, from Pexels); the generator only checks that they exist.
 
+## AI Wrapped (test feature)
+
+The **Test AI Wrapped** button in the header opens a story about the events you attended this calendar year, written by an AI model from your statistics and the titles and descriptions of a few of your events. You need to have attended at least 3 events this year (the demo accounts have).
+
+The feature stays off, and the endpoint answers `503`, until a model is configured. Set these environment variables before starting the backend:
+
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEY` | A free key from [Google AI Studio](https://aistudio.google.com/apikey). Gemini is asked first. |
+| `WRAPPED_OLLAMA_ENABLED=true` | Use a local [Ollama](https://ollama.com) (`ollama pull llama3.1:8b`) when Gemini is not configured, fails or has run out of free quota. |
+| `APP_WRAPPED_GEMINI_MODEL`, `APP_WRAPPED_OLLAMA_MODEL`, `APP_WRAPPED_OLLAMA_BASE_URL` | Optional: other models or Ollama address. |
+
+Google offers no way to read the remaining free quota, so the app reacts to a quota error instead: that provider is skipped for an hour (`app.wrapped.quota-pause`) and the next one is used. The wrapped is written as a background job on the server (a local model can take minutes): leaving the page does not stop or restart it, asking again joins the running job, and the finished result is kept for 30 minutes per user. "Write it again" can regenerate it at most once a minute.
+
+Event titles and descriptions are written by other users, so they are cleaned (no links or markup, shortened) and sent to the model as marked data, the answer is checked (format, length, only your own events cited, no links, and only the tags `<b>`, `<i>` and `<span color="gold|coral|mint|sky|pink">` for highlights) and retried on failure, and the page turns those tags into styled text itself, never into HTML. The model gets no tools.
+
 Tests: `bash ./gradlew test` in `backend/` (the backend tests use isolated PostgreSQL containers and need Docker), `npm test` in `frontend/`. Lint: `npm run lint` in `frontend/`.
 
 API base URL: `http://localhost:8080/api`, Swagger UI: `http://localhost:8080/api/swagger-ui.html`. Every error response has the shape `{ "status", "message" }`, plus `fieldErrors` for validation errors.
