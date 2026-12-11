@@ -9,6 +9,7 @@ import com.gettogether.participation.ParticipationStatus;
 import com.gettogether.shared.BadRequestException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,21 +17,46 @@ import java.util.Set;
 @Service
 class SwipeFeedService {
 
+    /** Extra candidates loaded per batch when hiding busy events, so the deck still fills up. */
+    static final int EXTRA_CANDIDATES = 100;
+    /** Bounds the work of one request when the user is busy during many upcoming events. */
+    static final int MAX_BATCHES = 10;
+
     private final EventsApi eventsApi;
     private final ParticipationApi participationApi;
+    private final EventAvailability availability;
 
-    SwipeFeedService(EventsApi eventsApi, ParticipationApi participationApi) {
+    SwipeFeedService(EventsApi eventsApi, ParticipationApi participationApi, EventAvailability availability) {
         this.eventsApi = eventsApi;
         this.participationApi = participationApi;
+        this.availability = availability;
     }
 
-    List<EventSummary> findFeed(Long userId, EventQuery query, int size) {
+    SwipeFeedResponse findFeed(Long userId, EventQuery query, int size, boolean onlyAvailable) {
         if (query.when() == EventTime.PAST || query.when() == EventTime.ALL) {
             throw new BadRequestException("The swipe feed only shows events that have not ended");
         }
 
         Set<Long> excludedIds = new HashSet<>(participationApi.listEventsFor(userId, ParticipationStatus.GOING));
         excludedIds.addAll(participationApi.listEventsFor(userId, ParticipationStatus.NOT_INTERESTED));
-        return eventsApi.findUpcoming(excludedIds, query, size);
+
+        List<EventSummary> visible = new ArrayList<>();
+        int hidden = 0;
+        boolean calendarUnavailable = false;
+        // A batch that leaves the deck short was entirely checked, so the next one starts after it.
+        for (int batch = 0; batch < MAX_BATCHES && visible.size() < size; batch++) {
+            int wanted = size - visible.size();
+            int batchSize = onlyAvailable ? (int) Math.min((long) wanted + EXTRA_CANDIDATES, Integer.MAX_VALUE) : wanted;
+            List<EventSummary> candidates = eventsApi.findUpcoming(Set.copyOf(excludedIds), query, batchSize);
+            EventAvailability.Result result = availability.filter(userId, onlyAvailable, candidates, wanted);
+            visible.addAll(result.visible());
+            hidden += result.hiddenCount();
+            calendarUnavailable |= result.calendarUnavailable();
+            if (candidates.size() < batchSize) {
+                break;
+            }
+            candidates.forEach(event -> excludedIds.add(event.id()));
+        }
+        return new SwipeFeedResponse(List.copyOf(visible), hidden, calendarUnavailable);
     }
 }

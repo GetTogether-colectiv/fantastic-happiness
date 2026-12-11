@@ -41,6 +41,18 @@ export interface Page<T> {
   last: boolean;
 }
 
+/** Events hidden because the user is busy, and whether the calendar could not be checked. */
+export interface AvailabilityInfo {
+  hiddenCount: number;
+  calendarUnavailable: boolean;
+}
+
+export type EventPage = Page<EventSummary> & AvailabilityInfo;
+
+export interface SwipeFeed extends AvailabilityInfo {
+  content: EventSummary[];
+}
+
 export interface MapArea {
   minLatitude: number;
   maxLatitude: number;

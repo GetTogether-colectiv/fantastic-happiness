@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { Page } from '../../core/models/event.model';
 import { FriendsEvent } from '../../core/models/friend.model';
+import { CalendarService } from '../../core/services/calendar.service';
 import { EventsService } from '../../core/services/events.service';
 import { FriendsService } from '../../core/services/friends.service';
 import { DiscoverPageComponent } from './discover-page.component';
@@ -26,6 +27,7 @@ describe('DiscoverPageComponent search', () => {
         provideHttpClientTesting(),
         // The friends row has its own tests; here it stays empty so only event requests are open.
         { provide: FriendsService, useValue: { getFriendsEvents: () => of([]) } },
+        { provide: CalendarService, useValue: { getStatus: () => of({ connected: false, email: null }) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -165,6 +167,7 @@ describe('DiscoverPageComponent', () => {
         provideRouter([]),
         { provide: EventsService, useValue: { getEvents: vi.fn(() => NEVER) } },
         { provide: FriendsService, useValue: { getFriendsEvents: friendsEvents } },
+        { provide: CalendarService, useValue: { getStatus: () => of({ connected: false, email: null }) } },
       ],
     });
     fixture = TestBed.createComponent(DiscoverPageComponent);

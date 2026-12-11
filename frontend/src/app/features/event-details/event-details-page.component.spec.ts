@@ -174,6 +174,7 @@ describe('Event details navigation', () => {
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 
   it('uses browser back after in-app navigation', async () => {
@@ -185,6 +186,7 @@ describe('Event details navigation', () => {
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     await loadEvent(harness);
     const location = TestBed.inject(Location);
     vi.spyOn(location, 'getState').mockReturnValue({ navigationId: 2 });
@@ -202,6 +204,7 @@ describe('Event details navigation', () => {
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     const card = TestBed.createComponent(EventCardComponent);
     card.componentRef.setInput('event', EVENT);
     card.detectChanges();
@@ -236,6 +239,7 @@ describe('Event details navigation', () => {
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 
   it.each(['abc', '0', '-1', '1.5', '9007199254740992'])(
