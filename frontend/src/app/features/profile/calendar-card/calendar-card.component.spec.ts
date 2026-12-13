@@ -10,6 +10,7 @@ import { authInterceptor } from '../../../core/interceptors/auth.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { CalendarConnectionStatus } from '../../../core/services/calendar.service';
 import { AUTH_STORAGE_KEY, signIn } from '../../../core/testing/auth-fixtures';
+import { STUB_COVERAGE } from '../../../core/testing/coverage-fixtures';
 import { ProfilePageComponent } from '../profile-page.component';
 
 const STATUS_URL = '/api/calendar/status';
@@ -39,6 +40,7 @@ describe('Profile Google Calendar card', () => {
         provideRouter(routes),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        STUB_COVERAGE,
         { provide: MatSnackBar, useValue: snackBar },
         {
           provide: MAT_DIALOG_DEFAULT_OPTIONS,
@@ -67,6 +69,7 @@ describe('Profile Google Calendar card', () => {
     http.expectOne('/api/users/me').flush({ ...auth.user, preferredCategories: [] });
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
   }
 
   function card(): HTMLElement {

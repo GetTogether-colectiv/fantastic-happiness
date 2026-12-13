@@ -142,9 +142,9 @@ class EventSearchTests {
 
         perform(search("zqxcombo"))
                 .andExpect(jsonPath("$.content[*].title", containsInAnyOrder(tech, food, elsewhere)));
-        perform(search("zqxcombo").param("category", "TECH"))
+        perform(search("zqxcombo").param("categories", "TECH"))
                 .andExpect(jsonPath("$.content[*].title", containsInAnyOrder(tech, elsewhere)));
-        perform(search("zqxcombo").param("category", "TECH").param("city", "sibiu"))
+        perform(search("zqxcombo").param("categories", "TECH").param("city", "sibiu"))
                 .andExpect(jsonPath("$.content[*].title", contains(elsewhere)));
     }
 

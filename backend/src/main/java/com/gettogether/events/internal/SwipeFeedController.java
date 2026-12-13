@@ -1,14 +1,14 @@
 package com.gettogether.events.internal;
 
-import com.gettogether.events.EventSummary;
+import com.gettogether.events.EventQuery;
 import com.gettogether.users.CurrentUserProvider;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/participation/feed")
@@ -25,7 +25,9 @@ class SwipeFeedController {
     }
 
     @GetMapping
-    List<EventSummary> findFeed(@RequestParam(defaultValue = "" + DEFAULT_FEED_SIZE) @Min(1) int size) {
-        return swipeFeedService.findFeed(currentUserProvider.currentUserId(), size);
+    SwipeFeedResponse findFeed(@ParameterObject @Valid EventQuery query,
+                               @RequestParam(defaultValue = "" + DEFAULT_FEED_SIZE) @Min(1) int size,
+                               @RequestParam(defaultValue = "false") boolean onlyAvailable) {
+        return swipeFeedService.findFeed(currentUserProvider.currentUserId(), query, size, onlyAvailable);
     }
 }

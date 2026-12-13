@@ -54,8 +54,11 @@ class CalendarCredentials {
     @Transactional
     void disconnect(long userId) {
         lockConnection(userId);
-        connections.findGeneration(userId).ifPresent(generation -> evictAfterCommit(userId, generation));
-        connections.deleteById(userId);
+        connections.findById(userId).ifPresent(connection -> {
+            google.revoke(connection.getRefreshToken());
+            connections.delete(connection);
+            evictAfterCommit(userId, connection.getGeneration());
+        });
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

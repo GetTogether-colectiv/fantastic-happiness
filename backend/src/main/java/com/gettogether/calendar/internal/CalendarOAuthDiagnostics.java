@@ -8,7 +8,7 @@ final class CalendarOAuthDiagnostics {
     private static final Logger LOG = LoggerFactory.getLogger("com.gettogether.calendar.oauth");
 
     enum Stage {
-        CALLBACK, STATE, TOKEN, USERINFO, PERSISTENCE, REFRESH, FREEBUSY
+        CALLBACK, STATE, TOKEN, USERINFO, PERSISTENCE, REFRESH, FREEBUSY, REVOKE
     }
 
     enum Reason {

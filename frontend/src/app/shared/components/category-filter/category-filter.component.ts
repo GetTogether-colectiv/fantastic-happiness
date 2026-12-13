@@ -10,12 +10,24 @@ import { CategoryChipComponent } from '../category-chip/category-chip.component'
   styleUrl: './category-filter.component.scss',
 })
 export class CategoryFilterComponent {
-  readonly selected = input<EventCategory | undefined>();
-  readonly selectedChange = output<EventCategory | undefined>();
+  readonly selected = input<EventCategory[]>([]);
+  readonly selectedChange = output<EventCategory[]>();
 
   protected readonly categories = EVENT_CATEGORIES;
 
-  protected select(category: EventCategory | undefined): void {
-    this.selectedChange.emit(this.selected() === category ? undefined : category);
+  protected isSelected(category: EventCategory): boolean {
+    return this.selected().includes(category);
+  }
+
+  protected toggle(category: EventCategory): void {
+    this.selectedChange.emit(
+      this.isSelected(category)
+        ? this.selected().filter((selected) => selected !== category)
+        : [...this.selected(), category],
+    );
+  }
+
+  protected clear(): void {
+    this.selectedChange.emit([]);
   }
 }

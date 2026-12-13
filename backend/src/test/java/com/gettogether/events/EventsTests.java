@@ -48,7 +48,7 @@ class EventsTests {
 
     @Test
     void returnsTheFirstPageOrderedByStartTime() throws Exception {
-        mockMvc.perform(getAsDemoUser("/events").param("sort", "soonest"))
+        mockMvc.perform(getAsDemoUser("/events"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(10)))
                 .andExpect(jsonPath("$.page").value(0))
@@ -58,7 +58,7 @@ class EventsTests {
 
     @Test
     void combinesFilters() throws Exception {
-        mockMvc.perform(getAsDemoUser("/events").param("category", "TECH").param("city", "cluj-napoca"))
+        mockMvc.perform(getAsDemoUser("/events").param("categories", "TECH").param("city", "cluj-napoca"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].category", everyItem(is("TECH"))))
                 .andExpect(jsonPath("$.content[*].city", everyItem(is("Cluj-Napoca"))));
@@ -89,7 +89,7 @@ class EventsTests {
 
     @Test
     void combinesTheMapAreaWithACategory() throws Exception {
-        mockMvc.perform(inArea(AROUND_FORM_SPACE).param("category", "TECH"))
+        mockMvc.perform(inArea(AROUND_FORM_SPACE).param("categories", "TECH"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", not(empty())))
                 .andExpect(jsonPath("$.content[*].category", everyItem(is("TECH"))))

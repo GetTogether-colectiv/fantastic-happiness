@@ -42,7 +42,7 @@ class DiscoverSortTests {
     private static final long ORGANIZER_ID = 1L;
     private static final String PASSWORD_HASH = "$2y$10$8RwEChWvA32vO5ycMdKDD.otPCR1PZ0LejeGqsh/nwRArp3GZvan.";
     private static final int CROWD = 205;
-    private static final int CANDIDATE_LIMIT = 200;
+    private static final int PAGE_SIZE = 200;
 
     @Autowired
     private MockMvc mockMvc;
@@ -75,50 +75,57 @@ class DiscoverSortTests {
     }
 
     @Test
-    void ranksByTheUsersPreferencesByDefaultAndTagsTheMatchingEvents() throws Exception {
+    void forYouRanksByTheUsersPreferencesAndTagsTheMatchingEvents() throws Exception {
         preferCategories(EventCategory.SPORTS);
 
-        ResultActions response = perform(discover());
+        ResultActions response = perform(forYou());
 
         expectIds(response, sports, plain, music, tech);
         expectForYou(response, true, false, false, false);
     }
 
     @Test
-    void forYouIsTheDefaultAndIgnoresCase() throws Exception {
-        preferCategories(EventCategory.SPORTS);
-
-        expectIds(perform(discover().param("sort", "forYou")), sports, plain, music, tech);
-        expectIds(perform(discover().param("sort", "FORYOU")), sports, plain, music, tech);
-    }
-
-    @Test
-    void soonestGivesTheStartTimeOrderWhateverTheUserPrefers() throws Exception {
+    void theDefaultSortStaysByStartTimeWhateverTheUserPrefers() throws Exception {
         preferCategories(EventCategory.SPORTS);
         befriend(viewer, friend);
         participationApi.setStatus(friend, tech, ParticipationStatus.GOING);
 
-        ResultActions response = perform(discover().param("sort", "soonest"));
+        ResultActions response = perform(discover());
 
         expectIds(response, plain, music, sports, tech);
         expectForYou(response, false, false, false, false);
     }
 
     @Test
-    void keepsTheStartTimeOrderWhenNothingSuitsTheUser() throws Exception {
-        expectIds(perform(discover()), plain, music, sports, tech);
+    void startsAtGivesTheStartTimeOrderWhateverTheUserPrefers() throws Exception {
+        preferCategories(EventCategory.SPORTS);
+        befriend(viewer, friend);
+        participationApi.setStatus(friend, tech, ParticipationStatus.GOING);
+
+        ResultActions response = perform(discover().param("sort", "STARTS_AT"));
+
+        expectIds(response, plain, music, sports, tech);
+        expectForYou(response, false, false, false, false);
+    }
+
+    @Test
+    void forYouKeepsTheStartTimeOrderWhenNothingSuitsTheUser() throws Exception {
+        ResultActions response = perform(forYou());
+
+        expectIds(response, plain, music, sports, tech);
+        expectForYou(response, false, false, false, false);
     }
 
     @Test
     void changingThePreferredCategoriesChangesTheOrder() throws Exception {
         preferCategories(EventCategory.SPORTS);
-        expectIds(perform(discover()), sports, plain, music, tech);
+        expectIds(perform(forYou()), sports, plain, music, tech);
 
         preferCategories(EventCategory.TECH);
-        expectIds(perform(discover()), tech, plain, music, sports);
+        expectIds(perform(forYou()), tech, plain, music, sports);
 
         preferCategories(EventCategory.MUSIC, EventCategory.TECH);
-        expectIds(perform(discover()), music, tech, plain, sports);
+        expectIds(perform(forYou()), music, tech, plain, sports);
     }
 
     @Test
@@ -126,59 +133,61 @@ class DiscoverSortTests {
         befriend(viewer, friend);
         participationApi.setStatus(friend, tech, ParticipationStatus.GOING);
 
-        ResultActions response = perform(discover());
+        ResultActions response = perform(forYou());
 
         expectIds(response, tech, plain, music, sports);
         expectForYou(response, false, false, false, false);
     }
 
     @Test
+    void forYouIgnoresTheDirection() throws Exception {
+        preferCategories(EventCategory.SPORTS);
+
+        expectIds(perform(forYou().param("direction", "ASC")), sports, plain, music, tech);
+        expectIds(perform(forYou().param("direction", "DESC")), sports, plain, music, tech);
+    }
+
+    @Test
     void pagesTheRankedList() throws Exception {
         preferCategories(EventCategory.TECH);
 
-        ResultActions first = perform(discover().param("size", "2"));
+        ResultActions first = perform(forYou().param("size", "2"));
         expectIds(first, tech, plain);
         first.andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.last").value(false));
 
-        ResultActions second = perform(discover().param("size", "2").param("page", "1"));
+        ResultActions second = perform(forYou().param("size", "2").param("page", "1"));
         expectIds(second, music, sports);
         second.andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.last").value(true));
 
-        perform(discover().param("size", "2").param("page", "7"))
+        perform(forYou().param("size", "2").param("page", "7"))
                 .andExpect(jsonPath("$.content", hasSize(0)))
                 .andExpect(jsonPath("$.last").value(true));
     }
 
     @Test
-    void soonestPagesInTheDatabase() throws Exception {
+    void startsAtPagesInTheDatabase() throws Exception {
         preferCategories(EventCategory.TECH);
 
-        ResultActions second = perform(discover().param("sort", "soonest").param("size", "2").param("page", "1"));
+        ResultActions second = perform(discover().param("sort", "STARTS_AT").param("size", "2").param("page", "1"));
 
         expectIds(second, sports, tech);
         second.andExpect(jsonPath("$.page").value(1)).andExpect(jsonPath("$.last").value(true));
     }
 
     @Test
-    void keepsTheOtherFiltersWorking() throws Exception {
+    void forYouKeepsTheOtherFiltersWorking() throws Exception {
         preferCategories(EventCategory.SPORTS);
 
-        expectIds(perform(discover().param("category", "TECH")), tech);
-        expectIds(perform(discover().param("q", "discover sort test")), sports, plain, music, tech);
-        expectIds(perform(discover().param("q", "nomatchzqx")));
+        expectIds(perform(forYou().param("categories", "TECH")), tech);
+        expectIds(perform(forYou().param("q", "discover sort test")), sports, plain, music, tech);
+        expectIds(perform(forYou().param("q", "nomatchzqx")));
     }
 
     @Test
-    void rejectsAnUnknownSort() throws Exception {
-        mockMvc.perform(discover().param("sort", "best").header(HttpHeaders.AUTHORIZATION, tokens.bearer(viewer)))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void ranksOnlyTheFirstTwoHundredMatchesByStartTime() throws Exception {
+    void forYouRanksPastTwoHundredMatchesAndReachesTheLastPage() throws Exception {
         jdbc.update("""
                 INSERT INTO events (title, category, starts_at, ends_at, city, location_name, capacity, organizer_id)
                 SELECT 'Discover crowd test', CASE WHEN n = ? THEN 'SPORTS' ELSE 'OTHER' END,
@@ -187,21 +196,32 @@ class DiscoverSortTests {
                        ?, 'Test location', 100, ?
                 FROM generate_series(1, ?) AS n
                 """, CROWD, CROWDED_CITY, ORGANIZER_ID, CROWD);
+        Long lastByStartTime = jdbc.queryForObject("""
+                SELECT id FROM events WHERE title = 'Discover crowd test' AND category = 'SPORTS'
+                """, Long.class);
         preferCategories(EventCategory.SPORTS);
 
-        perform(get("/events").param("city", CROWDED_CITY).param("size", "200"))
-                .andExpect(jsonPath("$.content", hasSize(CANDIDATE_LIMIT)))
-                .andExpect(jsonPath("$.content[0].forYou").value(false))
+        perform(crowd().param("sort", "FOR_YOU").param("size", String.valueOf(PAGE_SIZE)))
+                .andExpect(jsonPath("$.content", hasSize(PAGE_SIZE)))
+                .andExpect(jsonPath("$.content[0].id").value(lastByStartTime))
+                .andExpect(jsonPath("$.content[0].forYou").value(true))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.last").value(false));
+        perform(crowd().param("sort", "FOR_YOU").param("size", String.valueOf(PAGE_SIZE)).param("page", "1"))
+                .andExpect(jsonPath("$.content", hasSize(CROWD - PAGE_SIZE)))
                 .andExpect(jsonPath("$.last").value(true));
-        perform(get("/events").param("city", CROWDED_CITY).param("size", "200").param("page", "1"))
-                .andExpect(jsonPath("$.content", hasSize(0)));
-        perform(get("/events").param("city", CROWDED_CITY).param("size", "200").param("page", "1")
-                .param("sort", "soonest"))
-                .andExpect(jsonPath("$.content", hasSize(CROWD - CANDIDATE_LIMIT)));
     }
 
     private MockHttpServletRequestBuilder discover() {
         return get("/events").param("city", CITY);
+    }
+
+    private MockHttpServletRequestBuilder forYou() {
+        return discover().param("sort", "FOR_YOU");
+    }
+
+    private MockHttpServletRequestBuilder crowd() {
+        return get("/events").param("city", CROWDED_CITY);
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {

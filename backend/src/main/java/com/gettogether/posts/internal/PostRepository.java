@@ -13,6 +13,9 @@ interface PostRepository extends JpaRepository<Post, Long> {
     @Query("select p.userId from Post p where p.eventId = :eventId")
     List<Long> findUserIdsByEventId(@Param("eventId") Long eventId);
 
+    @Query("select p.eventId as eventId, p.rating as rating from Post p where p.userId = :userId")
+    List<EventRating> findRatingsByUserId(@Param("userId") Long userId);
+
     List<Post> findByEventIdOrderByCreatedAtDesc(Long eventId);
 
     @Query(value = """

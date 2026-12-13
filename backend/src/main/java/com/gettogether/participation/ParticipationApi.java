@@ -24,5 +24,7 @@ public interface ParticipationApi {
 
     List<Long> listEventsFor(Long userId, ParticipationStatus status);
 
+    Map<ParticipationStatus, Long> countByStatus(Long userId);
+
     Map<Long, List<Long>> goingEventIdsOf(Collection<Long> userIds);
 }

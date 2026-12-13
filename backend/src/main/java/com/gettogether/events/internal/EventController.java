@@ -1,24 +1,23 @@
 package com.gettogether.events.internal;
 
-import com.gettogether.shared.EventCategory;
+import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventSummary;
 import com.gettogether.shared.NotFoundException;
-import com.gettogether.shared.PageResponse;
 import com.gettogether.users.CurrentUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
+import java.util.List;
 
 @RestController
 @RequestMapping("/events")
@@ -26,45 +25,48 @@ class EventController {
 
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int MAX_PAGE_SIZE = 200;
-    private static final Sort ORDER_BY_START = Sort.by("startsAt", "id");
 
     private final EventRepository eventRepository;
+    private final EventService eventService;
     private final DiscoverService discoverService;
+    private final EventAvailability availability;
     private final CurrentUserProvider currentUserProvider;
 
-    EventController(EventRepository eventRepository, DiscoverService discoverService,
-                    CurrentUserProvider currentUserProvider) {
+    EventController(EventRepository eventRepository, EventService eventService, DiscoverService discoverService,
+                    EventAvailability availability, CurrentUserProvider currentUserProvider) {
         this.eventRepository = eventRepository;
+        this.eventService = eventService;
         this.discoverService = discoverService;
+        this.availability = availability;
         this.currentUserProvider = currentUserProvider;
     }
 
     @GetMapping
-    @Operation(summary = "List upcoming events, the ones that suit the current user best first or the soonest first, "
-            + "optionally filtered by category, city, dates, map area and a search text. Events that already ended "
-            + "are left out")
-    PageResponse<EventSummary> findAll(
-            @RequestParam(required = false) EventCategory category,
-            @RequestParam(required = false) String city,
-            @Parameter(description = "Only events starting at or after this instant (ISO-8601)")
-            @RequestParam(required = false) Instant from,
-            @Parameter(description = "Only events starting at or before this instant (ISO-8601)")
-            @RequestParam(required = false) Instant to,
+    @Operation(summary = "List events, optionally filtered by search text, categories, city, time, dates, free "
+            + "spots, distance and map area, in the order asked for (soonest first by default, or the events that "
+            + "suit the current user best first with sort=FOR_YOU)")
+    EventPageResponse findAll(
+            @ParameterObject @Valid EventQuery query,
             @ParameterObject @Valid MapArea area,
-            @Parameter(description = "Search text: events whose title, description or organizer name contains it, "
-                    + "ignoring case. Ignored when shorter than 2 characters after trimming")
-            @RequestParam(required = false) String q,
-            @Parameter(description = "forYou (default) puts the events that suit the current user best first, "
-                    + "ranking the first " + DiscoverService.CANDIDATE_LIMIT + " matches by start time. soonest "
-                    + "orders every match by start time")
-            @RequestParam(defaultValue = "forYou") String sort,
             @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size, between 1 and " + MAX_PAGE_SIZE)
-            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
-        EventSort eventSort = EventSort.fromParameter(sort);
-        PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), ORDER_BY_START);
-        return PageResponse.from(discoverService.findUpcoming(currentUserProvider.currentUserId(), eventSort,
-                category, city, from, to, area, q, pageRequest));
+            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size,
+            @Parameter(description = "Hide events that overlap the caller's busy calendar time. "
+                    + "Ignored when no calendar is connected")
+            @RequestParam(defaultValue = "false") boolean onlyAvailable) {
+        PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
+        Page<EventSummary> events = discoverService.find(currentUserProvider.currentUserId(), query, area,
+                pageRequest);
+        EventAvailability.Result result =
+                availability.filter(currentUserProvider.currentUserId(), onlyAvailable, events.getContent());
+        return new EventPageResponse(result.visible(), events.getNumber(), events.getTotalPages(), events.isLast(),
+                result.hiddenCount(), result.calendarUnavailable());
+    }
+
+    @GetMapping("/cities")
+    @Operation(summary = "The cities that have events, alphabetically")
+    List<String> findCities() {
+        return eventService.findCities();
     }
 
     @GetMapping("/{id}")

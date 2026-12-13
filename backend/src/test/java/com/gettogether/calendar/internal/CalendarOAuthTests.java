@@ -26,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -88,6 +89,7 @@ class CalendarOAuthTests {
     private static final String CONNECTED = FRONTEND + "/profile?calendar=connected";
     private static final String ERROR = FRONTEND + "/profile?calendar=error";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
+    private static final String REVOKE_URL = "https://oauth2.googleapis.com/revoke";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
     private static final String SCOPES = "https://www.googleapis.com/auth/calendar.freebusy "
             + "https://www.googleapis.com/auth/userinfo.email";
@@ -163,7 +165,7 @@ class CalendarOAuthTests {
         CalendarConnection connected = repository.findById(USER).orElseThrow();
         assertThat(connected.getGoogleEmail()).isEqualTo("first@example.test");
         assertThat(connected.getAccessToken()).isEqualTo("dummy-access");
-        assertThat(connected.getRefreshToken()).isEqualTo("dummy-refresh");
+        assertThat(connected.getRefreshToken()).isEqualTo("dummy-refresh+/=");
         assertThat(connected.getExpiresAt()).isAfter(Instant.now());
         google.verify();
         google.reset();
@@ -172,6 +174,7 @@ class CalendarOAuthTests {
         expectExchange("second@example.test");
         callback(second, CODE).andExpect(redirectedUrl(CONNECTED));
         google.verify();
+        google.reset();
         assertThat(repository.findById(USER).orElseThrow().getConnectedAt()).isEqualTo(connected.getConnectedAt());
         assertThat(repository.count()).isEqualTo(2);
         String bearer = tokens.bearer(USER);
@@ -182,11 +185,14 @@ class CalendarOAuthTests {
                 .andExpect(jsonPath("$.accessToken").doesNotExist())
                 .andExpect(jsonPath("$.refreshToken").doesNotExist());
 
+        expectRevocation("dummy-refresh%2B%2F%3D", withStatus(HttpStatus.OK));
         for (int attempt = 0; attempt < 2; attempt++) {
             var result = mvc.perform(delete(CONNECTION).contextPath(CONTEXT).header(HttpHeaders.AUTHORIZATION, bearer))
                     .andExpect(status().isNoContent()).andReturn();
             assertThat(result.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();
         }
+        google.verify();
+        assertThat(repository.findById(USER)).isEmpty();
         mvc.perform(get(STATUS).contextPath(CONTEXT).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.connected").value(false));
         mvc.perform(get("/api/users/me").contextPath(CONTEXT).header(HttpHeaders.AUTHORIZATION, bearer))
@@ -289,12 +295,37 @@ class CalendarOAuthTests {
             mvc.perform(authenticated(CONNECT, USER)).andExpect(status().isServiceUnavailable());
             callback(attempt, CODE).andExpect(redirectedUrl(ERROR));
             mvc.perform(authenticated(STATUS, USER)).andExpect(jsonPath("$.email").value("existing@example.test"));
+            expectRevocation("refresh", withStatus(HttpStatus.OK));
             mvc.perform(delete(CONNECTION).contextPath(CONTEXT).header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER)))
                     .andExpect(status().isNoContent());
             google.verify();
         } finally {
             properties.setClientSecret(original);
         }
+    }
+
+    @ParameterizedTest
+    @MethodSource("revocationFailures")
+    void disconnectsLocallyWhenRevocationFails(ResponseCreator response, String reason, CapturedOutput logs)
+            throws Exception {
+        repository.save(new CalendarConnection(USER, "existing@example.test", "dummy-access", "dummy-refresh",
+                Instant.now()));
+        expectRevocation("dummy-refresh", response);
+
+        mvc.perform(delete(CONNECTION).contextPath(CONTEXT).header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER)))
+                .andExpect(status().isNoContent());
+
+        assertThat(repository.findById(USER)).isEmpty();
+        google.verify();
+        assertThat(logs.getAll()).contains("stage=REVOKE reason=" + reason)
+                .doesNotContain("dummy-provider-error", "dummy-failure-detail", "dummy-access", "dummy-refresh",
+                        "dummy-client-id", "dummy-client-secret");
+    }
+
+    private static Stream<Arguments> revocationFailures() {
+        return Stream.of(
+                Arguments.of(withStatus(HttpStatus.BAD_REQUEST).body("dummy-provider-error"), "HTTP_ERROR status=400"),
+                Arguments.of(withException(new IOException("dummy-failure-detail")), "TRANSPORT_ERROR"));
     }
 
     @ParameterizedTest(name = "invalid token response {index}")
@@ -397,6 +428,14 @@ class CalendarOAuthTests {
                 .andRespond(withSuccess("{\"email\":\"" + email + "\"}", MediaType.APPLICATION_JSON));
     }
 
+    private void expectRevocation(String encodedToken, ResponseCreator response) {
+        google.expect(requestTo(REVOKE_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
+                .andExpect(content().string("token=" + encodedToken))
+                .andRespond(response);
+    }
+
     private void expectTokens() {
         google.expect(requestTo(TOKEN_URL))
                 .andExpect(method(HttpMethod.POST))
@@ -407,7 +446,7 @@ class CalendarOAuthTests {
                 .andExpect(content().string(containsString("code=" + CODE)))
                 .andExpect(content().string(containsString("redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fapi%2Fcalendar%2Foauth%2Fcallback")))
                 .andRespond(withSuccess("""
-                        {"access_token":"dummy-access","refresh_token":"dummy-refresh","expires_in":3600}
+                        {"access_token":"dummy-access","refresh_token":"dummy-refresh+/=","expires_in":3600}
                         """, MediaType.APPLICATION_JSON));
     }
 

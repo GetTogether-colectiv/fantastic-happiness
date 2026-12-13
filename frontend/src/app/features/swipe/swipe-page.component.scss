@@ -77,3 +77,10 @@
     transition: none;
   }
 }
+
+.filters,
+.availability {
+  display: block;
+  margin-bottom: var(--space-md);
+  padding: 0 var(--space-lg);
+}

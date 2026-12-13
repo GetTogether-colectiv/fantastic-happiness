@@ -1,20 +1,16 @@
-<app-friends-events-row />
-
 <section class="filters">
-  <app-event-search-bar [value]="filter().q" (searchChange)="updateFilter({ q: $event })" />
-  <app-category-filter
-    [selected]="filter().category"
-    (selectedChange)="updateFilter({ category: $event })"
+  <app-event-search-bar [value]="filter().q" (searchChange)="setSearch($event)" />
+  <app-event-filters-panel mode="discover" />
+  <app-availability-toggle
+    [checked]="onlyAvailable()"
+    [hiddenCount]="hiddenCount()"
+    [calendarUnavailable]="calendarUnavailable()"
+    [connectHint]="true"
+    (checkedChange)="setOnlyAvailable($event)"
   />
-  <div class="options">
-    <app-date-range
-      [from]="filter().from"
-      [to]="filter().to"
-      (rangeChange)="updateFilter($event)"
-    />
-    <app-sort-switch [sort]="sort()" (sortChange)="changeSort($event)" />
-  </div>
 </section>
+
+<app-friends-events-row />
 
 @switch (state()) {
   @case ('loading') {
@@ -38,7 +34,7 @@
     @if (loadingMore()) {
       <div class="spinner" role="status" aria-label="Loading more events"></div>
     } @else if (lastPage()) {
-      <p class="end">You've seen all upcoming events</p>
+      <p class="end">You've seen all events</p>
     }
   }
   @case ('empty') {

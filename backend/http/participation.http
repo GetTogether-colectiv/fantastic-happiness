@@ -42,3 +42,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"status": "GOING"}
+
+### Attended events for the coverage map (200; GOING events that already ended, newest first)
+GET {{baseUrl}}/me/attended-events
+Authorization: Bearer {{token}}

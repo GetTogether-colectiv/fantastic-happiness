@@ -1,0 +1,30 @@
+<a class="coverage-card" routerLink="/coverage" aria-labelledby="coverage-card-title">
+  <div class="text">
+    <h2 id="coverage-card-title">My map</h2>
+    @if (loaded(); as data) {
+      <p class="explored">
+        @if (data.explored === 0) {
+          Attend events to start coloring your map
+        } @else {
+          You've explored <strong>{{ data.explored }}</strong> of {{ countyCount }} counties
+        }
+      </p>
+    } @else if (card().state === 'loading') {
+      <p class="muted" role="status">Loading your map…</p>
+    } @else {
+      <p class="muted">See the counties where you've been to events</p>
+    }
+  </div>
+
+  @if (loaded(); as data) {
+    <svg class="preview" [attr.viewBox]="data.viewBox" aria-hidden="true" focusable="false">
+      @for (county of data.counties; track county.code) {
+        <path
+          [attr.d]="county.path"
+          [attr.fill]="county.fill"
+          [attr.fill-opacity]="county.fillOpacity"
+        />
+      }
+    </svg>
+  }
+</a>

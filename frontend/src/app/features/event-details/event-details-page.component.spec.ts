@@ -167,24 +167,26 @@ describe('Event details navigation', () => {
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.back-button')!.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Location).path()).toBe('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 
   it('uses browser back after in-app navigation', async () => {
     const harness = await RouterTestingHarness.create('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     await loadEvent(harness);
     const location = TestBed.inject(Location);
     vi.spyOn(location, 'getState').mockReturnValue({ navigationId: 2 });
@@ -195,13 +197,14 @@ describe('Event details navigation', () => {
 
   it('opens details when an event card is clicked', async () => {
     const harness = await RouterTestingHarness.create('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     const card = TestBed.createComponent(EventCardComponent);
     card.componentRef.setInput('event', EVENT);
     card.detectChanges();
@@ -229,13 +232,14 @@ describe('Event details navigation', () => {
     button.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Location).path()).toBe('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
       last: true,
     });
     http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 
   it.each(['abc', '0', '-1', '1.5', '9007199254740992'])(

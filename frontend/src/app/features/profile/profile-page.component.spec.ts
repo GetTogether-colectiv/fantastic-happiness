@@ -12,6 +12,12 @@ import { AUTH_STORAGE_KEY, authResponse, signIn } from '../../core/testing/auth-
 import { RegisterPageComponent } from '../auth/register-page.component';
 import { ProfilePageComponent } from './profile-page.component';
 
+// The My map card loads the county shapes and the attended events.
+function flushCoverage(http: HttpTestingController): void {
+  http.expectOne('assets/geo/ro-counties.geojson').flush({ type: 'FeatureCollection', features: [] });
+  http.expectOne('/api/me/attended-events').flush([]);
+}
+
 describe('Profile authentication actions', () => {
   const endSession = vi.fn();
   let http: HttpTestingController;
@@ -46,6 +52,8 @@ describe('Profile authentication actions', () => {
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
+    flushCoverage(http);
     expect(TestBed.inject(UsersService).profile()?.id).toBe(user.id);
     expect(harness.routeNativeElement?.querySelector('app-avatar')?.textContent?.trim()).toBe('A');
 
@@ -72,6 +80,8 @@ describe('Profile authentication actions', () => {
     ]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
+    flushCoverage(http);
 
     const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.friends-link')!;
     expect(link.textContent?.trim()).toBe('Friends · 2');
@@ -103,6 +113,8 @@ describe('Profile authentication actions', () => {
     http.expectOne('/api/friends').flush([]);
     harness.detectChanges();
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
+    http.expectOne('/api/me/stats').flush({ unlocked: false, eventsAttended: 0 });
+    flushCoverage(http);
     const tile = harness.routeNativeElement!.querySelector<HTMLButtonElement>(
       '#preferences app-category-picker .tile',
     )!;

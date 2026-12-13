@@ -1,0 +1,29 @@
+@if (connected()) {
+  <label class="toggle">
+    <input
+      type="checkbox"
+      role="switch"
+      [checked]="checked()"
+      [disabled]="disabled()"
+      (change)="toggle($event.target)"
+    />
+    <span class="track" aria-hidden="true"></span>
+    <mat-icon aria-hidden="true">event_available</mat-icon>
+    Only when I'm free
+  </label>
+  @if (checked() && calendarUnavailable()) {
+    <p class="note warning" role="status">
+      We couldn't check your calendar, so all events are shown.
+    </p>
+  } @else if (checked() && hiddenCount() > 0) {
+    <p class="note" role="status">{{ hiddenLabel() }}</p>
+  }
+} @else if (showHint()) {
+  <p class="hint">
+    <mat-icon aria-hidden="true">calendar_today</mat-icon>
+    <span><a routerLink="/profile">Connect your calendar</a> to see only events you can attend</span>
+    <button type="button" class="dismiss" aria-label="Dismiss" (click)="dismissHint()">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  </p>
+}

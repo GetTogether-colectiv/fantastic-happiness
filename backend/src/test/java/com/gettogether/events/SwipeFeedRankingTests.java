@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
@@ -40,6 +41,7 @@ class SwipeFeedRankingTests {
     private static final long ORGANIZER_ID = 1L;
     private static final String PASSWORD_HASH = "$2y$10$8RwEChWvA32vO5ycMdKDD.otPCR1PZ0LejeGqsh/nwRArp3GZvan.";
     private static final int FEED_SIZE = 10;
+    private static final int CROWD = 105;
 
     @Autowired
     private MockMvc mockMvc;
@@ -84,6 +86,16 @@ class SwipeFeedRankingTests {
     }
 
     @Test
+    void theDefaultSortIgnoresThePreferences() throws Exception {
+        preferCategories(EventCategory.SPORTS);
+
+        ResultActions response = defaultFeed(FEED_SIZE);
+
+        expectIds(response, plain, music, sports, tech);
+        expectForYou(response, false, false, false, false);
+    }
+
+    @Test
     void movesEventsInThePreferredCategoriesToTheTopAndTagsThem() throws Exception {
         preferCategories(EventCategory.SPORTS);
 
@@ -118,7 +130,7 @@ class SwipeFeedRankingTests {
 
         expectIds(response, tech, plain, music, sports);
         expectForYou(response, false, false, false, false);
-        response.andExpect(jsonPath("$[0].goingCount").value(1));
+        response.andExpect(jsonPath("$.content[0].goingCount").value(1));
     }
 
     @Test
@@ -162,6 +174,27 @@ class SwipeFeedRankingTests {
     }
 
     @Test
+    void ranksEveryEventNotJustTheFirstHundred() throws Exception {
+        jdbc.update("""
+                INSERT INTO events (title, category, starts_at, ends_at, city, location_name, capacity, organizer_id)
+                SELECT 'Swipe ranking crowd', CASE WHEN n = ? THEN 'SPORTS' ELSE 'OTHER' END,
+                       now() + interval '20 days' + n * interval '1 minute',
+                       now() + interval '20 days 2 hours' + n * interval '1 minute',
+                       'Cluj-Napoca', 'Test location', 100, ?
+                FROM generate_series(1, ?) AS n
+                """, CROWD, ORGANIZER_ID, CROWD);
+        Long lastByStartTime = jdbc.queryForObject("""
+                SELECT id FROM events WHERE title = 'Swipe ranking crowd' AND category = 'SPORTS'
+                """, Long.class);
+        preferCategories(EventCategory.SPORTS);
+
+        ResultActions response = feed(2);
+
+        expectIds(response, sports, lastByStartTime);
+        expectForYou(response, true, true);
+    }
+
+    @Test
     void neverBringsBackEventsTheUserAlreadySwiped() throws Exception {
         preferCategories(EventCategory.SPORTS, EventCategory.TECH);
         participationApi.setStatus(viewer, sports, ParticipationStatus.NOT_INTERESTED);
@@ -171,8 +204,15 @@ class SwipeFeedRankingTests {
     }
 
     private ResultActions feed(int size) throws Exception {
-        return mockMvc.perform(get(FEED_URL).header(HttpHeaders.AUTHORIZATION, tokens.bearer(viewer))
-                        .param("size", String.valueOf(size)))
+        return perform(get(FEED_URL).param("size", String.valueOf(size)).param("sort", "FOR_YOU"));
+    }
+
+    private ResultActions defaultFeed(int size) throws Exception {
+        return perform(get(FEED_URL).param("size", String.valueOf(size)));
+    }
+
+    private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION, tokens.bearer(viewer)))
                 .andExpect(status().isOk());
     }
 
@@ -208,15 +248,15 @@ class SwipeFeedRankingTests {
     }
 
     private void expectIds(ResultActions response, Long... ids) throws Exception {
-        response.andExpect(jsonPath("$", hasSize(ids.length)));
+        response.andExpect(jsonPath("$.content", hasSize(ids.length)));
         for (int index = 0; index < ids.length; index++) {
-            response.andExpect(jsonPath("$[" + index + "].id").value(ids[index]));
+            response.andExpect(jsonPath("$.content[" + index + "].id").value(ids[index]));
         }
     }
 
     private void expectForYou(ResultActions response, boolean... flags) throws Exception {
         for (int index = 0; index < flags.length; index++) {
-            response.andExpect(jsonPath("$[" + index + "].forYou").value(flags[index]));
+            response.andExpect(jsonPath("$.content[" + index + "].forYou").value(flags[index]));
         }
     }
 }

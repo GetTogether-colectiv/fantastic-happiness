@@ -1,0 +1,60 @@
+:host {
+  display: block;
+  margin-top: var(--space-lg);
+}
+
+h3 {
+  margin: 0 0 var(--space-sm);
+  color: var(--text-color);
+  font-size: var(--font-size-sm);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2rem;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-color);
+}
+
+.name mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--category-color);
+  font-size: 18px;
+}
+
+.track {
+  height: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--border-color);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--category-color);
+}
+
+.count {
+  color: var(--muted-color);
+  font-weight: 600;
+  text-align: right;
+}

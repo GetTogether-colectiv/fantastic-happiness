@@ -821,6 +821,12 @@ WHERE n.type = 'FRIEND_REQUEST'
 """
 
 
+GOING_COUNTS_SQL = """UPDATE events
+SET going_count = going.total
+FROM (SELECT event_id, count(*) AS total FROM participations WHERE status = 'GOING' GROUP BY event_id) going
+WHERE events.id = going.event_id;"""
+
+
 def write_seed_scripts(sections):
     """Replace the generated block at the end of each seed script; the hand-written part stays byte for byte."""
     for name, parts in sections.items():
@@ -856,7 +862,9 @@ def main():
                    ("Events across eight cities", events_sql(events))],
         "participations": [("Base seed: participations must come after the event was published",
                             base_participation_timestamps_sql(base)),
-                           ("Participations (GOING and NOT_INTERESTED), never above capacity", participations)],
+                           ("Participations (GOING and NOT_INTERESTED), never above capacity", participations),
+                           ("Going counts of the events (kept in sync by the events module afterwards)",
+                            GOING_COUNTS_SQL)],
         "chat": [("Chat messages, only from GOING users", chat_part)],
         "posts": [("Posts, photos and comments, only from GOING users of ended events", post_part)],
         "social": [("Friendships and friend requests", friendships_sql(friendships))],

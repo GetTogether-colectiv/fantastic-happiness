@@ -1,14 +1,29 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import {
+  DEFAULT_EVENT_QUERY,
+  EventQuery,
+  filterChips,
+  forMode,
+  parseEventQuery,
+  sameEventQuery,
+} from '../../core/event-query';
 import { EventSummary } from '../../core/models/event.model';
 import { ParticipationStatus } from '../../core/models/participation.model';
+import {
+  AvailabilityPreferenceService,
+  withOnlyAvailable,
+} from '../../core/services/availability-preference.service';
 import { FriendsService } from '../../core/services/friends.service';
+import { LocationService } from '../../core/services/location.service';
 import { ParticipationService } from '../../core/services/participation.service';
+import { AvailabilityToggleComponent } from '../../shared/components/availability-toggle/availability-toggle.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
+import { EventFiltersPanelComponent } from '../../shared/components/event-filters-panel/event-filters-panel.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
 import { EventImagePipe } from '../../shared/pipes/event-image.pipe';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
@@ -26,8 +41,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
 @Component({
   selector: 'app-swipe-page',
   imports: [
+    AvailabilityToggleComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    EventFiltersPanelComponent,
     SkeletonCardComponent,
     SwipeCardComponent,
     EventImagePipe,
@@ -42,8 +59,11 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export class SwipePageComponent {
   private readonly participation = inject(ParticipationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(LocationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly friendsService = inject(FriendsService);
+  private readonly preference = inject(AvailabilityPreferenceService);
   private readonly decidedIds = new Set<number>();
   protected readonly friendsGoingCounts = toSignal(
     this.friendsService.getFriendsEvents(FRIENDS_EVENTS_SIZE).pipe(
@@ -62,11 +82,44 @@ export class SwipePageComponent {
   protected readonly message = signal('');
   protected readonly busy = signal(false);
   protected readonly decision = signal<ParticipationStatus | null>(null);
+  private readonly query = signal<EventQuery>(DEFAULT_EVENT_QUERY);
+  protected readonly onlyAvailable = this.preference.onlyAvailable;
+  protected readonly hiddenCount = signal(0);
+  protected readonly calendarUnavailable = signal(false);
+  protected readonly emptyTitle = computed(() => {
+    if (this.onlyAvailable() && this.hiddenCount() > 0) {
+      return "The upcoming events overlap your busy time — turn off \"Only when I'm free\" to see them";
+    }
+    return filterChips(this.query(), 'swipe').length
+      ? 'No events match your filters — try changing them or browse Discover'
+      : "You're all caught up — check back later or browse Discover";
+  });
+  private feedRequest?: Subscription;
   private requestSucceeded = false;
   private animationFinished = false;
 
   constructor() {
-    this.loadFeed();
+    // A new filter or sorting replaces the stack. Opening or closing the panel changes the URL, not the query.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => forMode(parseEventQuery(params), 'swipe')),
+        distinctUntilChanged(sameEventQuery),
+        takeUntilDestroyed(),
+      )
+      .subscribe((query) => {
+        this.query.set(query);
+        this.restartFeed();
+      });
+  }
+
+  protected setOnlyAvailable(onlyAvailable: boolean): void {
+    if (this.busy()) {
+      return;
+    }
+    this.preference.setOnlyAvailable(onlyAvailable);
+    // Queued cards may overlap busy time, or hidden ones may now belong, so the stack starts over.
+    this.message.set('');
+    this.restartFeed();
   }
 
   protected loadFeed(): void {
@@ -75,11 +128,19 @@ export class SwipePageComponent {
     }
     this.loading.set(true);
     this.feedError.set(false);
-    this.participation
-      .getFeed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.feedRequest = this.location
+      .eventParams(this.query())
+      .pipe(
+        switchMap((params) =>
+          this.participation.getFeed(undefined, withOnlyAvailable(params, this.onlyAvailable())),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (incoming) => {
+        next: ({ content: incoming, hiddenCount, calendarUnavailable }) => {
+          // Each refill starts again from the earliest undecided events, so the latest count is the right one.
+          this.hiddenCount.set(hiddenCount);
+          this.calendarUnavailable.set(calendarUnavailable);
           this.events.update((events) => {
             const ids = new Set([...events.map((event) => event.id), ...this.decidedIds]);
             const additions = incoming.filter((event) => {
@@ -156,11 +217,23 @@ export class SwipePageComponent {
     void this.router.navigate(['/discover']);
   }
 
+  private restartFeed(): void {
+    this.feedRequest?.unsubscribe();
+    this.events.set([]);
+    this.hiddenCount.set(0);
+    this.calendarUnavailable.set(false);
+    this.loading.set(false);
+    this.loadFeed();
+  }
+
   private advance(): void {
     if (!this.requestSucceeded || !this.animationFinished) {
       return;
     }
-    this.decidedIds.add(this.events()[0].id);
+    const decided = this.events()[0];
+    if (decided) {
+      this.decidedIds.add(decided.id);
+    }
     this.events.update((events) => events.slice(1));
     this.decision.set(null);
     this.busy.set(false);
