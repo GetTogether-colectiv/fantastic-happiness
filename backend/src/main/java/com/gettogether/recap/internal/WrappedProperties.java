@@ -20,7 +20,8 @@ record WrappedProperties(
 
     record Gemini(
             String apiKey,
-            @DefaultValue("gemini-3.5-flash") String model,
+            String baseUrl,
+            String model,
             @DefaultValue("PT60S") Duration timeout) {
 
         boolean configured() {
@@ -30,8 +31,8 @@ record WrappedProperties(
 
     record Ollama(
             @DefaultValue("false") boolean enabled,
-            @DefaultValue("http://localhost:11434") String baseUrl,
-            @DefaultValue("llama3.1:8b") String model,
+            String baseUrl,
+            String model,
             @DefaultValue("PT10M") Duration timeout) {
     }
 }
