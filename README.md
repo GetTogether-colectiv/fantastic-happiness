@@ -81,7 +81,7 @@ The feature stays off, and the endpoint answers `503`, until a model is configur
 |---|---|
 | `GEMINI_API_KEY` | A free key from [Google AI Studio](https://aistudio.google.com/apikey). Gemini is asked first. |
 | `WRAPPED_OLLAMA_ENABLED=true` | Use a local [Ollama](https://ollama.com) (`ollama pull llama3.1:8b`) when Gemini is not configured, fails or has run out of free quota. |
-| `APP_WRAPPED_GEMINI_MODEL`, `APP_WRAPPED_OLLAMA_MODEL`, `APP_WRAPPED_OLLAMA_BASE_URL` | Optional: other models or Ollama address. |
+| `APP_WRAPPED_GEMINI_MODEL`, `APP_WRAPPED_GEMINI_BASE_URL`, `APP_WRAPPED_OLLAMA_MODEL`, `APP_WRAPPED_OLLAMA_BASE_URL` | Optional overrides of the models and server addresses, which are set under `app.wrapped` in `backend/src/main/resources/application.yml`. |
 
 Google offers no way to read the remaining free quota, so the app reacts to a quota error instead: that provider is skipped for an hour (`app.wrapped.quota-pause`) and the next one is used. The wrapped is written as a background job on the server (a local model can take minutes): leaving the page does not stop or restart it, asking again joins the running job, and the finished result is kept for 30 minutes per user. "Write it again" can regenerate it at most once a minute.
 

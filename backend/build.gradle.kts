@@ -18,6 +18,7 @@ repositories {
 }
 
 extra["springModulithVersion"] = "2.1.1"
+extra["springAiVersion"] = "2.0.3"
 val jjwtVersion = "0.13.0"
 
 dependencies {
@@ -31,6 +32,9 @@ dependencies {
 	implementation("org.springframework.modulith:spring-modulith-starter-core")
 	implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+	implementation("org.springframework.ai:spring-ai-client-chat")
+	implementation("org.springframework.ai:spring-ai-google-genai")
+	implementation("org.springframework.ai:spring-ai-ollama")
 	implementation("io.jsonwebtoken:jjwt-api:$jjwtVersion")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:$jjwtVersion")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
@@ -53,6 +57,7 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
+		mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
 	}
 }
 

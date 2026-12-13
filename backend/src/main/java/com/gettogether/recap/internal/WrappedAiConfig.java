@@ -49,10 +49,11 @@ class WrappedAiConfig {
     }
 
     private static ChatClient gemini(WrappedProperties.Gemini properties) {
-        Client client = Client.builder()
-                .apiKey(properties.apiKey())
-                .httpOptions(HttpOptions.builder().timeout((int) properties.timeout().toMillis()).build())
-                .build();
+        HttpOptions.Builder http = HttpOptions.builder().timeout((int) properties.timeout().toMillis());
+        if (properties.baseUrl() != null && !properties.baseUrl().isBlank()) {
+            http.baseUrl(properties.baseUrl());
+        }
+        Client client = Client.builder().apiKey(properties.apiKey()).httpOptions(http.build()).build();
         GoogleGenAiChatModel model = GoogleGenAiChatModel.builder()
                 .genAiClient(client)
                 .options(GoogleGenAiChatOptions.builder()
