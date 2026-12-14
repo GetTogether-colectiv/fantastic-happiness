@@ -122,6 +122,11 @@ class ParticipationApiImpl implements ParticipationApi {
     }
 
     @Override
+    public List<Long> similarUserIds(Long userId) {
+        return participationRepository.findSimilarUserIds(userId);
+    }
+
+    @Override
     public Map<Long, List<Long>> goingEventIdsOf(Collection<Long> userIds) {
         if (userIds.isEmpty()) {
             return Map.of();

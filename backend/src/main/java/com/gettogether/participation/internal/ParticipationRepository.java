@@ -38,6 +38,21 @@ interface ParticipationRepository extends JpaRepository<Participation, Long> {
             """, nativeQuery = true)
     List<CategoryStatusCount> countByUserIdAndCategorySince(Long userId, Instant since);
 
+    @Query(value = """
+            select other.user_id
+            from participations mine
+            join participations other on other.event_id = mine.event_id
+            where mine.user_id = :userId
+              and mine.status = 'GOING'
+              and other.status = 'GOING'
+              and other.user_id <> mine.user_id
+            group by other.user_id
+            having count(*) >= 2
+            order by count(*) desc, other.user_id
+            limit 20
+            """, nativeQuery = true)
+    List<Long> findSimilarUserIds(Long userId);
+
     @Query("select p.eventId as eventId, p.userId as userId from Participation p "
             + "where p.userId in :userIds and p.status = :status")
     List<EventUserIds> findEventUserIdsByUserIdsAndStatus(Collection<Long> userIds, ParticipationStatus status);

@@ -34,5 +34,10 @@ public interface ParticipationApi {
      */
     Map<EventCategory, CategorySwipeCounts> swipeCountsByCategory(Long userId);
 
+    /**
+     * Up to 20 users who share at least two going events with this user, most overlap first.
+     */
+    List<Long> similarUserIds(Long userId);
+
     Map<Long, List<Long>> goingEventIdsOf(Collection<Long> userIds);
 }

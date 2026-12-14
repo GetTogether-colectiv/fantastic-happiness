@@ -15,6 +15,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -185,6 +186,35 @@ class ParticipationTests {
                 .containsEntry(EventCategory.ART, new CategorySwipeCounts(1, 0));
     }
 
+    @Test
+    void findsSimilarUsersBySharedGoingEvents() {
+        long mostSimilar = 999_994L;
+        long notSimilar = 999_995L;
+        long ignoredNotInterested = 999_996L;
+
+        going(FIRST_USER, FIRST_EVENT, SECOND_EVENT, THIRD_EVENT);
+        going(SECOND_USER, FIRST_EVENT, SECOND_EVENT);
+        going(mostSimilar, FIRST_EVENT, SECOND_EVENT, THIRD_EVENT);
+        going(notSimilar, FIRST_EVENT);
+        participationApi.setStatus(ignoredNotInterested, FIRST_EVENT, ParticipationStatus.NOT_INTERESTED);
+        participationApi.setStatus(ignoredNotInterested, SECOND_EVENT, ParticipationStatus.NOT_INTERESTED);
+
+        assertThat(participationApi.similarUserIds(FIRST_USER)).containsExactly(mostSimilar, SECOND_USER);
+    }
+
+    @Test
+    void limitsSimilarUsersToTheTopTwenty() {
+        going(FIRST_USER, FIRST_EVENT, SECOND_EVENT);
+        for (long userId = 999_970L; userId <= 999_990L; userId++) {
+            going(userId, FIRST_EVENT, SECOND_EVENT);
+        }
+
+        assertThat(participationApi.similarUserIds(FIRST_USER))
+                .hasSize(20)
+                .containsExactlyElementsOf(LongStream.rangeClosed(999_970L, 999_989L)
+                        .boxed().toList());
+    }
+
     private List<Long> eventIds(String category, int limit) {
         return jdbc.queryForList("select id from events where category = ? order by id limit ?",
                 Long.class, category, limit);
@@ -193,5 +223,11 @@ class ParticipationTests {
     private void insertParticipation(long userId, long eventId, String status, Instant createdAt) {
         jdbc.update("insert into participations (user_id, event_id, status, created_at) values (?, ?, ?, ?)",
                 userId, eventId, status, Timestamp.from(createdAt));
+    }
+
+    private void going(long userId, long... eventIds) {
+        for (long eventId : eventIds) {
+            participationApi.setStatus(userId, eventId, ParticipationStatus.GOING);
+        }
     }
 }
