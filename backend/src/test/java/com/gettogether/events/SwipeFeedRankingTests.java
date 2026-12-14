@@ -70,6 +70,7 @@ class SwipeFeedRankingTests {
                 INSERT INTO participations (user_id, event_id, status)
                 SELECT CAST(? AS BIGINT), id, 'NOT_INTERESTED' FROM events
                 """, viewer);
+        jdbc.update("UPDATE participations SET created_at = now() - interval '61 days' WHERE user_id = ?", viewer);
         Instant firstStart = Instant.now().plus(10, ChronoUnit.DAYS);
         plain = createEvent(EventCategory.FOOD, firstStart);
         music = createEvent(EventCategory.MUSIC, firstStart.plus(1, ChronoUnit.HOURS));
