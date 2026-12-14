@@ -44,6 +44,15 @@ describe('EventCardComponent', () => {
     return (fixture.nativeElement as HTMLElement).querySelectorAll('app-for-you-tag').length;
   }
 
+  function similarUsersHint(similarUsersGoing: number | undefined): string | undefined {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EventCardComponent);
+    fixture.componentRef.setInput('event', { ...EVENT, similarUsersGoing });
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement)
+      .querySelector('.similar-users-hint')?.textContent?.trim();
+  }
+
   it('tags the events picked for the user', () => {
     expect(tagCount(true)).toBe(1);
   });
@@ -54,6 +63,14 @@ describe('EventCardComponent', () => {
 
   it('shows no tag when the flag was not sent', () => {
     expect(tagCount(undefined)).toBe(0);
+  });
+
+  it('hints when at least two similar users are going', () => {
+    expect(similarUsersHint(2)).toBe('Popular with people like you');
+  });
+
+  it.each([undefined, 0, 1])('shows no similar-user hint for %s', (count) => {
+    expect(similarUsersHint(count)).toBeUndefined();
   });
 
   it('shows who organizes the event', () => {

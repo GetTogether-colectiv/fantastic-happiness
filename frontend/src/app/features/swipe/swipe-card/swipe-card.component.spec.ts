@@ -74,6 +74,22 @@ describe('SwipeCardComponent', () => {
     expect(card.querySelector('app-for-you-tag')?.textContent?.trim()).toBe('For you');
   });
 
+  it('hints when at least two similar users are going', () => {
+    fixture.componentRef.setInput('event', { ...EVENT, similarUsersGoing: 2 });
+    fixture.detectChanges();
+
+    expect(card.querySelector('.similar-users-hint')?.textContent?.trim()).toBe(
+      'Popular with people like you',
+    );
+  });
+
+  it.each([undefined, 0, 1])('shows no similar-user hint for %s', (similarUsersGoing) => {
+    fixture.componentRef.setInput('event', { ...EVENT, similarUsersGoing });
+    fixture.detectChanges();
+
+    expect(card.querySelector('.similar-users-hint')).toBeNull();
+  });
+
   it('renders all card information', () => {
     expect(card.textContent).toContain(EVENT.title);
     expect(card.textContent).toContain('Central Park, Cluj-Napoca');

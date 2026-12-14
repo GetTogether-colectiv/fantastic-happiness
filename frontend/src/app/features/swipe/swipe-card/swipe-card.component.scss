@@ -90,6 +90,15 @@ p {
   color: var(--on-primary-color);
   font-weight: 600;
 }
+.similar-users-hint {
+  display: inline-block;
+  margin-top: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--on-secondary-color) 16%, transparent);
+  color: var(--on-secondary-color);
+  font-weight: 600;
+}
 .stamp {
   position: absolute;
   inset: 0;
