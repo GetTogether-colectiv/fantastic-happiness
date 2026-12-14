@@ -1,5 +1,7 @@
 package com.gettogether.participation;
 
+import com.gettogether.shared.EventCategory;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,12 @@ public interface ParticipationApi {
     List<Long> listEventsFor(Long userId, ParticipationStatus status);
 
     Map<ParticipationStatus, Long> countByStatus(Long userId);
+
+    /**
+     * Current swipe decisions created during the last 60 days, grouped by the category of the event.
+     * Categories without recent decisions are absent from the result.
+     */
+    Map<EventCategory, CategorySwipeCounts> swipeCountsByCategory(Long userId);
 
     Map<Long, List<Long>> goingEventIdsOf(Collection<Long> userIds);
 }

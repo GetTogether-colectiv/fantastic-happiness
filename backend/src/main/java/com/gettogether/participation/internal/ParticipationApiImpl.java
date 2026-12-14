@@ -1,13 +1,17 @@
 package com.gettogether.participation.internal;
 
-import com.gettogether.participation.ParticipationApi;
-import com.gettogether.participation.ParticipationStatus;
+import com.gettogether.participation.CategorySwipeCounts;
 import com.gettogether.participation.EventJoined;
 import com.gettogether.participation.EventLeft;
+import com.gettogether.participation.ParticipationApi;
+import com.gettogether.participation.ParticipationStatus;
+import com.gettogether.shared.EventCategory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -17,6 +21,8 @@ import java.util.stream.Collectors;
 
 @Service
 class ParticipationApiImpl implements ParticipationApi {
+
+    private static final Duration SWIPE_HISTORY = Duration.ofDays(60);
 
     private final ParticipationRepository participationRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -94,6 +100,25 @@ class ParticipationApiImpl implements ParticipationApi {
         participationRepository.countByUserIdGroupedByStatus(userId)
                 .forEach(count -> counts.put(count.getStatus(), count.getTotal()));
         return counts;
+    }
+
+    @Override
+    public Map<EventCategory, CategorySwipeCounts> swipeCountsByCategory(Long userId) {
+        return swipeCountsByCategory(userId, Instant.now().minus(SWIPE_HISTORY));
+    }
+
+    Map<EventCategory, CategorySwipeCounts> swipeCountsByCategory(Long userId, Instant since) {
+        Map<EventCategory, long[]> totals = new EnumMap<>(EventCategory.class);
+        participationRepository.countByUserIdAndCategorySince(userId, since).forEach(count -> {
+            EventCategory category = EventCategory.valueOf(count.getCategory());
+            ParticipationStatus status = ParticipationStatus.valueOf(count.getStatus());
+            long[] categoryTotals = totals.computeIfAbsent(category, ignored -> new long[2]);
+            categoryTotals[status == ParticipationStatus.NOT_INTERESTED ? 0 : 1] = count.getTotal();
+        });
+        Map<EventCategory, CategorySwipeCounts> result = new EnumMap<>(EventCategory.class);
+        totals.forEach((category, counts) ->
+                result.put(category, new CategorySwipeCounts(counts[0], counts[1])));
+        return result;
     }
 
     @Override
