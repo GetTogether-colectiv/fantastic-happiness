@@ -23,6 +23,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -70,6 +71,7 @@ class SwipeFeedRankingTests {
                 INSERT INTO participations (user_id, event_id, status)
                 SELECT CAST(? AS BIGINT), id, 'NOT_INTERESTED' FROM events
                 """, viewer);
+        jdbc.update("UPDATE participations SET created_at = now() - interval '61 days' WHERE user_id = ?", viewer);
         Instant firstStart = Instant.now().plus(10, ChronoUnit.DAYS);
         plain = createEvent(EventCategory.FOOD, firstStart);
         music = createEvent(EventCategory.MUSIC, firstStart.plus(1, ChronoUnit.HOURS));
@@ -131,6 +133,26 @@ class SwipeFeedRankingTests {
         expectIds(response, tech, plain, music, sports);
         expectForYou(response, false, false, false, false);
         response.andExpect(jsonPath("$.content[0].goingCount").value(1));
+    }
+
+    @Test
+    void reportsHowManySimilarUsersAreGoing() throws Exception {
+        Long firstSimilarUser = createUser("Similar one");
+        Long secondSimilarUser = createUser("Similar two");
+        Long sharedFirst = createEvent(EventCategory.OTHER, Instant.now().plus(30, ChronoUnit.DAYS));
+        Long sharedSecond = createEvent(EventCategory.OTHER, Instant.now().plus(31, ChronoUnit.DAYS));
+        for (Long userId : List.of(viewer, firstSimilarUser, secondSimilarUser)) {
+            participationApi.setStatus(userId, sharedFirst, ParticipationStatus.GOING);
+            participationApi.setStatus(userId, sharedSecond, ParticipationStatus.GOING);
+        }
+        participationApi.setStatus(firstSimilarUser, tech, ParticipationStatus.GOING);
+        participationApi.setStatus(secondSimilarUser, tech, ParticipationStatus.GOING);
+
+        ResultActions response = feed(FEED_SIZE);
+
+        expectIds(response, tech, plain, music, sports);
+        response.andExpect(jsonPath("$.content[0].similarUsersGoing").value(2));
+        response.andExpect(jsonPath("$.content[1].similarUsersGoing").value(0));
     }
 
     @Test

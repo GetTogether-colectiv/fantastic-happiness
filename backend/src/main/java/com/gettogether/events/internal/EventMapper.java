@@ -24,7 +24,8 @@ final class EventMapper {
                 event.getCapacity(),
                 event.getGoingCount(),
                 organizerName,
-                false);
+                false,
+                0);
     }
 
     static EventSummary toSummary(RankedEvent ranked) {
@@ -43,7 +44,8 @@ final class EventMapper {
                 event.capacity(),
                 event.goingCount(),
                 event.organizerName(),
-                ranked.forYou());
+                ranked.forYou(),
+                ranked.similarUsersGoing());
     }
 
     static EventDetails toDetails(Event event) {

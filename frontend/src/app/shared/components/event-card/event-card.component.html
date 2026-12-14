@@ -16,5 +16,8 @@
     <p class="date">{{ event().startsAt | eventDate }}</p>
     <p class="location">{{ event().locationName }}</p>
     <p class="going">{{ event().goingCount }} going</p>
+    @if ((event().similarUsersGoing ?? 0) >= 2) {
+      <p class="similar-users-hint">Popular with people like you</p>
+    }
   </div>
 </a>

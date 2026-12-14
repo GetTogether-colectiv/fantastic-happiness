@@ -33,6 +33,9 @@
       @if (friendsGoingCount() > 0) {
         <p class="friends-going">{{ friendsGoingCount() | friendsGoing }}</p>
       }
+      @if ((event().similarUsersGoing ?? 0) >= 2) {
+        <p class="similar-users-hint">Popular with people like you</p>
+      }
     </div>
     <span
       class="stamp going"
