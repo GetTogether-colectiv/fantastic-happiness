@@ -28,20 +28,23 @@ class EventController {
 
     private final EventRepository eventRepository;
     private final EventService eventService;
+    private final DiscoverService discoverService;
     private final EventAvailability availability;
     private final CurrentUserProvider currentUserProvider;
 
-    EventController(EventRepository eventRepository, EventService eventService, EventAvailability availability,
-                    CurrentUserProvider currentUserProvider) {
+    EventController(EventRepository eventRepository, EventService eventService, DiscoverService discoverService,
+                    EventAvailability availability, CurrentUserProvider currentUserProvider) {
         this.eventRepository = eventRepository;
         this.eventService = eventService;
+        this.discoverService = discoverService;
         this.availability = availability;
         this.currentUserProvider = currentUserProvider;
     }
 
     @GetMapping
     @Operation(summary = "List events, optionally filtered by search text, categories, city, time, dates, free "
-            + "spots, distance and map area, in the order asked for (soonest first by default)")
+            + "spots, distance and map area, in the order asked for (soonest first by default, or the events that "
+            + "suit the current user best first with sort=FOR_YOU)")
     EventPageResponse findAll(
             @ParameterObject @Valid EventQuery query,
             @ParameterObject @Valid MapArea area,
@@ -52,7 +55,8 @@ class EventController {
                     + "Ignored when no calendar is connected")
             @RequestParam(defaultValue = "false") boolean onlyAvailable) {
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
-        Page<EventSummary> events = eventService.find(query, area, pageRequest);
+        Page<EventSummary> events = discoverService.find(currentUserProvider.currentUserId(), query, area,
+                pageRequest);
         EventAvailability.Result result =
                 availability.filter(currentUserProvider.currentUserId(), onlyAvailable, events.getContent());
         return new EventPageResponse(result.visible(), events.getNumber(), events.getTotalPages(), events.isLast(),

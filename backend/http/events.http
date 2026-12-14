@@ -1,5 +1,9 @@
-### List events (first page, ordered by start time)
+### List events (first page, soonest first)
 GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
+
+### Rank by what suits the current user best (For you)
+GET {{baseUrl}}/events?sort=FOR_YOU
 Authorization: Bearer {{token}}
 
 ### Filter by categories and sort by number of participants

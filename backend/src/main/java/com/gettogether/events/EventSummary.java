@@ -17,5 +17,13 @@ public record EventSummary(
         String imageUrl,
         Integer capacity,
         Integer goingCount,
-        String organizerName) {
+        String organizerName,
+        boolean forYou) {
+
+    public EventSummary(Long id, String title, EventCategory category, Instant startsAt, Instant endsAt, String city,
+                        String locationName, Double latitude, Double longitude, String imageUrl, Integer capacity,
+                        Integer goingCount, String organizerName) {
+        this(id, title, category, startsAt, endsAt, city, locationName, latitude, longitude, imageUrl, capacity,
+                goingCount, organizerName, false);
+    }
 }

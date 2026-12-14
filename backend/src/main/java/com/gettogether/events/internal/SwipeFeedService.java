@@ -1,6 +1,8 @@
 package com.gettogether.events.internal;
 
 import com.gettogether.events.EventQuery;
+import com.gettogether.events.EventRanker;
+import com.gettogether.events.EventSort;
 import com.gettogether.events.EventSummary;
 import com.gettogether.events.EventTime;
 import com.gettogether.events.EventsApi;
@@ -25,11 +27,14 @@ class SwipeFeedService {
     private final EventsApi eventsApi;
     private final ParticipationApi participationApi;
     private final EventAvailability availability;
+    private final EventRanker eventRanker;
 
-    SwipeFeedService(EventsApi eventsApi, ParticipationApi participationApi, EventAvailability availability) {
+    SwipeFeedService(EventsApi eventsApi, ParticipationApi participationApi, EventAvailability availability,
+                     EventRanker eventRanker) {
         this.eventsApi = eventsApi;
         this.participationApi = participationApi;
         this.availability = availability;
+        this.eventRanker = eventRanker;
     }
 
     SwipeFeedResponse findFeed(Long userId, EventQuery query, int size, boolean onlyAvailable) {
@@ -39,6 +44,9 @@ class SwipeFeedService {
 
         Set<Long> excludedIds = new HashSet<>(participationApi.listEventsFor(userId, ParticipationStatus.GOING));
         excludedIds.addAll(participationApi.listEventsFor(userId, ParticipationStatus.NOT_INTERESTED));
+        if (query.sort() == EventSort.FOR_YOU) {
+            return findRankedFeed(userId, query, size, onlyAvailable, excludedIds);
+        }
 
         List<EventSummary> visible = new ArrayList<>();
         int hidden = 0;
@@ -58,5 +66,15 @@ class SwipeFeedService {
             candidates.forEach(event -> excludedIds.add(event.id()));
         }
         return new SwipeFeedResponse(List.copyOf(visible), hidden, calendarUnavailable);
+    }
+
+    private SwipeFeedResponse findRankedFeed(Long userId, EventQuery query, int size, boolean onlyAvailable,
+                                             Set<Long> excludedIds) {
+        List<EventSummary> candidates = eventsApi.findUpcoming(Set.copyOf(excludedIds), query, Integer.MAX_VALUE);
+        List<EventSummary> ranked = eventRanker.rank(userId, candidates).stream()
+                .map(EventMapper::toSummary)
+                .toList();
+        EventAvailability.Result result = availability.filter(userId, onlyAvailable, ranked, size);
+        return new SwipeFeedResponse(result.visible(), result.hiddenCount(), result.calendarUnavailable());
     }
 }

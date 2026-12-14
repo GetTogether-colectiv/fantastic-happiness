@@ -47,6 +47,9 @@ describe('event query', () => {
 
   it('leaves defaults out of the URL', () => {
     expect(toUrl(DEFAULT_EVENT_QUERY)).toEqual({});
+    expect(toUrl({ ...DEFAULT_EVENT_QUERY, sort: 'STARTS_AT', direction: 'ASC' })).toEqual({
+      sort: 'STARTS_AT',
+    });
     expect(toUrl({ ...DEFAULT_EVENT_QUERY, sort: 'PUBLISHED', direction: 'DESC' })).toEqual({ sort: 'PUBLISHED' });
     expect(toUrl({ ...DEFAULT_EVENT_QUERY, sort: 'PUBLISHED', direction: 'ASC' })).toEqual({
       sort: 'PUBLISHED',
@@ -57,6 +60,12 @@ describe('event query', () => {
   it('uses the default direction of the sort when the URL has none', () => {
     expect(fromUrl({ sort: 'FILL_RATE' }).direction).toBe('DESC');
     expect(fromUrl({ sort: 'DISTANCE' }).direction).toBe('ASC');
+  });
+
+  it('ignores the direction when the events are ranked for the user', () => {
+    expect(fromUrl({ sort: 'FOR_YOU', dir: 'ASC' }).direction).toBe('DESC');
+    expect(fromUrl({ dir: 'ASC' }).direction).toBe('DESC');
+    expect(fromUrl({ sort: 'STARTS_AT', dir: 'DESC' }).direction).toBe('DESC');
   });
 
   it('ignores values it does not know', () => {
@@ -89,8 +98,14 @@ describe('event query', () => {
   });
 
   describe('API parameters', () => {
-    it('sends nothing for the default query', () => {
-      expect(toEventParams(DEFAULT_EVENT_QUERY)).toEqual({});
+    it('asks for the events that suit the user by default', () => {
+      expect(toEventParams(DEFAULT_EVENT_QUERY)).toEqual({ sort: 'FOR_YOU' });
+    });
+
+    it('leaves the start order out, since the API has it by default', () => {
+      expect(
+        toEventParams({ ...DEFAULT_EVENT_QUERY, sort: 'STARTS_AT', direction: 'ASC' }),
+      ).toEqual({});
     });
 
     it('sends every filter, with the last day running until its end', () => {
@@ -159,6 +174,13 @@ describe('event query', () => {
       expect(query.categories).toEqual(FULL.categories);
     });
 
+    it('shows the map by start time even for the default query', () => {
+      expect(forMode(DEFAULT_EVENT_QUERY, 'map')).toMatchObject({
+        sort: 'STARTS_AT',
+        direction: 'ASC',
+      });
+    });
+
     it('changes nothing on Discover', () => {
       expect(forMode(FULL, 'discover')).toBe(FULL);
     });
@@ -179,8 +201,19 @@ describe('event query', () => {
       ]);
     });
 
+    it('shows a chip when the start order is chosen instead of the default', () => {
+      const query: EventQuery = { ...DEFAULT_EVENT_QUERY, sort: 'STARTS_AT', direction: 'ASC' };
+
+      expect(filterChips(query, 'discover').map((chip) => chip.label)).toEqual(['Start date ↑']);
+    });
+
     it('marks distance chips as inactive while the location is off', () => {
-      const query = { ...DEFAULT_EVENT_QUERY, radiusKm: 5, sort: 'DISTANCE' as const };
+      const query = {
+        ...DEFAULT_EVENT_QUERY,
+        radiusKm: 5,
+        sort: 'DISTANCE' as const,
+        direction: 'ASC' as const,
+      };
 
       expect(filterChips(query, 'discover', true)).toEqual([
         { id: 'radius', label: 'Within 5 km (location off)', inactive: true },
@@ -206,7 +239,7 @@ describe('event query', () => {
       expect(withoutChip(FULL, 'dates')).toMatchObject({ from: undefined, to: undefined });
       expect(withoutChip(FULL, 'free').hasFreeSpots).toBe(false);
       expect(withoutChip(FULL, 'radius').radiusKm).toBeUndefined();
-      expect(withoutChip(FULL, 'sort')).toMatchObject({ sort: 'STARTS_AT', direction: 'ASC' });
+      expect(withoutChip(FULL, 'sort')).toMatchObject({ sort: 'FOR_YOU', direction: 'DESC' });
     });
 
     it('resets every filter but keeps the search text', () => {

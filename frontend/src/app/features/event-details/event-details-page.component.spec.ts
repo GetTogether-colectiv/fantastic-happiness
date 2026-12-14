@@ -167,7 +167,7 @@ describe('Event details navigation', () => {
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.back-button')!.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Location).path()).toBe('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
@@ -179,7 +179,7 @@ describe('Event details navigation', () => {
 
   it('uses browser back after in-app navigation', async () => {
     const harness = await RouterTestingHarness.create('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
@@ -197,7 +197,7 @@ describe('Event details navigation', () => {
 
   it('opens details when an event card is clicked', async () => {
     const harness = await RouterTestingHarness.create('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,
@@ -232,7 +232,7 @@ describe('Event details navigation', () => {
     button.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Location).path()).toBe('/discover');
-    http.expectOne('/api/events?page=0&size=10').flush({
+    http.expectOne('/api/events?page=0&size=10&sort=FOR_YOU').flush({
       content: [],
       page: 0,
       totalPages: 0,

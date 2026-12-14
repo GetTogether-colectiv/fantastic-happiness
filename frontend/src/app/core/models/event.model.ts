@@ -16,6 +16,7 @@ export interface EventSummary {
   goingCount: number;
   /** Sent with the event lists only, and null when the organizer no longer exists. The details have `organizerId`. */
   organizerName?: string | null;
+  forYou?: boolean;
 }
 
 export interface EventDetails extends EventSummary {

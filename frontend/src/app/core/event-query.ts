@@ -3,7 +3,8 @@ import { endOfDay, parseIsoDate } from '../features/discover/date-range/date-ran
 import { Coordinates, EVENT_CATEGORIES, EventCategory } from './models/event.model';
 
 export type EventTime = 'UPCOMING' | 'HAPPENING_NOW' | 'PAST' | 'ALL';
-export type EventSort = 'STARTS_AT' | 'DISTANCE' | 'PUBLISHED' | 'PARTICIPANTS' | 'FILL_RATE';
+export type EventSort =
+  'FOR_YOU' | 'STARTS_AT' | 'DISTANCE' | 'PUBLISHED' | 'PARTICIPANTS' | 'FILL_RATE';
 export type SortDirection = 'ASC' | 'DESC';
 export type FiltersMode = 'discover' | 'swipe' | 'map';
 
@@ -37,6 +38,7 @@ export const EVENT_TIMES: { value: EventTime; label: string }[] = [
 ];
 
 export const SORT_OPTIONS: { value: EventSort; label: string }[] = [
+  { value: 'FOR_YOU', label: 'For you' },
   { value: 'STARTS_AT', label: 'Start date' },
   { value: 'DISTANCE', label: 'Distance' },
   { value: 'PUBLISHED', label: 'Publication date' },
@@ -47,6 +49,7 @@ export const SORT_OPTIONS: { value: EventSort; label: string }[] = [
 export const RADIUS_OPTIONS_KM = [2, 5, 10, 25];
 
 export const DEFAULT_SORT_DIRECTION: Record<EventSort, SortDirection> = {
+  FOR_YOU: 'DESC',
   STARTS_AT: 'ASC',
   DISTANCE: 'ASC',
   PUBLISHED: 'DESC',
@@ -58,8 +61,8 @@ export const DEFAULT_EVENT_QUERY: EventQuery = {
   categories: [],
   when: 'UPCOMING',
   hasFreeSpots: false,
-  sort: 'STARTS_AT',
-  direction: 'ASC',
+  sort: 'FOR_YOU',
+  direction: 'DESC',
 };
 
 /** The query parameters that make up an EventQuery. Anything else in the URL belongs to the page. */
@@ -111,7 +114,10 @@ export function parseEventQuery(params: ParamMap): EventQuery {
     hasFreeSpots: params.get('free') === '1',
     radiusKm: RADIUS_OPTIONS_KM.includes(radius) ? radius : undefined,
     sort,
-    direction: pick(['ASC', 'DESC'], params.get('dir')) ?? DEFAULT_SORT_DIRECTION[sort],
+    direction:
+      sort === 'FOR_YOU'
+        ? DEFAULT_SORT_DIRECTION[sort]
+        : (pick(['ASC', 'DESC'], params.get('dir')) ?? DEFAULT_SORT_DIRECTION[sort]),
   };
 }
 
@@ -195,8 +201,8 @@ export function forMode(query: EventQuery, mode: FiltersMode): EventQuery {
   if (mode === 'swipe' && (query.when === 'PAST' || query.when === 'ALL')) {
     return { ...query, when: DEFAULT_EVENT_QUERY.when };
   }
-  if (mode === 'map' && (query.sort !== DEFAULT_EVENT_QUERY.sort || query.direction !== 'ASC')) {
-    return { ...query, sort: DEFAULT_EVENT_QUERY.sort, direction: DEFAULT_EVENT_QUERY.direction };
+  if (mode === 'map' && (query.sort !== 'STARTS_AT' || query.direction !== 'ASC')) {
+    return { ...query, sort: 'STARTS_AT', direction: 'ASC' };
   }
   return query;
 }

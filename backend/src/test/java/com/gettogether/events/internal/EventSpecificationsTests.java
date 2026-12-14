@@ -132,6 +132,12 @@ class EventSpecificationsTests {
     }
 
     @Test
+    void forYouCandidatesComeInStartTimeOrderWhateverTheDirection() {
+        assertThat(ordered(EventSort.FOR_YOU, SortDirection.ASC)).containsExactly("past", "now", "upcoming", "later");
+        assertThat(ordered(EventSort.FOR_YOU, SortDirection.DESC)).containsExactly("past", "now", "upcoming", "later");
+    }
+
+    @Test
     void sortsByPublicationDateBothWays() {
         assertThat(ordered(EventSort.PUBLISHED, SortDirection.DESC)).containsExactly("later", "now", "upcoming", "past");
         assertThat(ordered(EventSort.PUBLISHED, SortDirection.ASC)).containsExactly("past", "upcoming", "now", "later");

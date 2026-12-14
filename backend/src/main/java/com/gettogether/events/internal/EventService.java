@@ -41,6 +41,17 @@ class EventService {
         return events.map(summarizer(events.getContent()));
     }
 
+    List<EventSummary> findAll(EventQuery query, MapArea area) {
+        query.requireValid();
+        Specification<Event> filters = Specification.allOf(
+                EventSpecifications.matching(query, Instant.now()),
+                searchFilter(query.q()),
+                EventSpecifications.insideArea(area),
+                EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
+        List<Event> events = eventRepository.findAll(filters);
+        return events.stream().map(summarizer(events)).toList();
+    }
+
     List<EventSummary> findByIds(Collection<Long> ids) {
         List<Event> events = eventRepository.findAllById(ids);
         return events.stream().map(summarizer(events)).toList();

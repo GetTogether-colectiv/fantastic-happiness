@@ -37,9 +37,10 @@ public record EventQuery(
         @Parameter(description = "Only events at most this many kilometres from latitude/longitude")
         @Positive(message = "Distance must be greater than zero")
         Double radiusKm,
-        @Parameter(description = "STARTS_AT (default), DISTANCE, PUBLISHED, PARTICIPANTS or FILL_RATE")
+        @Parameter(description = "STARTS_AT (default), FOR_YOU (the events that suit the current user best first), "
+                + "DISTANCE, PUBLISHED, PARTICIPANTS or FILL_RATE")
         EventSort sort,
-        @Parameter(description = "ASC or DESC. Defaults to what makes sense for the chosen sort")
+        @Parameter(description = "ASC or DESC. Defaults to what makes sense for the chosen sort. Ignored by FOR_YOU")
         SortDirection direction) {
 
     public EventQuery {

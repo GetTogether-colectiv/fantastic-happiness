@@ -95,11 +95,11 @@ export class EventFiltersPanelComponent {
   }
 
   protected removeChip(chipId: string): void {
-    this.update(toQueryParams(withoutChip(this.applied(), chipId)));
+    this.update(this.urlParams(withoutChip(this.applied(), chipId)));
   }
 
   protected apply(): void {
-    this.update({ ...toQueryParams(this.draft()), [PANEL_PARAM]: null });
+    this.update({ ...this.urlParams(this.draft()), [PANEL_PARAM]: null });
   }
 
   protected reset(): void {
@@ -145,6 +145,11 @@ export class EventFiltersPanelComponent {
       ...query,
       direction: query.direction === 'ASC' ? 'DESC' : 'ASC',
     }));
+  }
+
+  private urlParams(query: EventQuery): Record<string, string | null> {
+    const params = toQueryParams(query);
+    return this.showSort() ? params : { ...params, sort: null, dir: null };
   }
 
   private update(queryParams: Record<string, string | null>): void {

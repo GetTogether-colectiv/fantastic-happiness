@@ -119,14 +119,16 @@
                 </option>
               }
             </select>
-            <button
-              type="button"
-              class="direction"
-              [attr.aria-label]="draft().direction === 'ASC' ? 'Ascending' : 'Descending'"
-              (click)="flipDirection()"
-            >
-              {{ draft().direction === 'ASC' ? '↑' : '↓' }}
-            </button>
+            @if (draft().sort !== 'FOR_YOU') {
+              <button
+                type="button"
+                class="direction"
+                [attr.aria-label]="draft().direction === 'ASC' ? 'Ascending' : 'Descending'"
+                (click)="flipDirection()"
+              >
+                {{ draft().direction === 'ASC' ? '↑' : '↓' }}
+              </button>
+            }
           </div>
         </div>
       }
