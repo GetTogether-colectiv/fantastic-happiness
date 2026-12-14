@@ -73,3 +73,31 @@
 .county-popup__link {
   font-weight: 600;
 }
+
+// Day planner stops, numbered in visiting order.
+.stop-pin {
+  background: none;
+  border: none;
+}
+
+.stop-pin__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface-color);
+  border-radius: 50%;
+  background: var(--primary-color);
+  box-shadow: 0 1px 4px var(--shadow-color);
+  color: var(--on-primary-color);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.stop-route {
+  stroke: var(--primary-color);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  fill: none;
+}

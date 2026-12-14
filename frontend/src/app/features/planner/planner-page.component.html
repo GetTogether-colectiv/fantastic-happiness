@@ -1,0 +1,94 @@
+<h1>Plan my day</h1>
+
+<form class="form" [formGroup]="form" (ngSubmit)="plan()" novalidate>
+  <div class="field">
+    <label for="planner-city">City</label>
+    <select id="planner-city" formControlName="city">
+      @for (city of cities(); track city) {
+        <option [value]="city">{{ city }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="planner-date">Date</label>
+    <input id="planner-date" type="date" formControlName="date" [min]="today" />
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="planner-from">From</label>
+      <input
+        id="planner-from"
+        type="time"
+        formControlName="from"
+        [attr.aria-invalid]="form.hasError('windowOrder')"
+      />
+    </div>
+    <div class="field">
+      <label for="planner-to">To</label>
+      <input
+        id="planner-to"
+        type="time"
+        formControlName="to"
+        [attr.aria-invalid]="form.hasError('windowOrder')"
+      />
+    </div>
+  </div>
+  @if (form.hasError('windowOrder')) {
+    <p class="error" role="alert">The end time must be after the start time.</p>
+  }
+
+  <button class="primary" type="submit" [disabled]="state() === 'loading'">Plan it</button>
+</form>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="spinner" role="status" aria-label="Planning your day"></div>
+  }
+  @case ('loaded') {
+    <section class="plan" aria-label="Your day">
+      <app-itinerary-timeline [stops]="stops()" />
+      <app-itinerary-map [stops]="stops()" />
+
+      @if (joinSummary(); as summary) {
+        <div class="join-summary" role="status">
+          @if (summary.joinedCount) {
+            <p>{{ joinedMessage(summary.joinedCount) }}</p>
+          }
+          @if (summary.fullTitles.length) {
+            <p class="warning">Full, not added: {{ summary.fullTitles.join(', ') }}</p>
+          }
+          @if (summary.failedTitles.length) {
+            <p class="warning">Couldn't add: {{ summary.failedTitles.join(', ') }}</p>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        <button
+          class="primary"
+          type="button"
+          [disabled]="joining() || !suggestedIds().length"
+          (click)="joinAll()"
+        >
+          Join all
+        </button>
+        <button class="secondary" type="button" [disabled]="joining()" (click)="tryAgain()">
+          Try again
+        </button>
+      </div>
+    </section>
+  }
+  @case ('empty') {
+    @if (plannedFor(); as request) {
+      <app-empty-state
+        icon="event_busy"
+        [title]="'No events in ' + request.city + ' on ' + (request.date | date: 'EEE, d MMM')"
+      />
+    }
+  }
+  @case ('error') {
+    <app-error-state message="We couldn't plan your day." (retry)="retry()" />
+  }
+}

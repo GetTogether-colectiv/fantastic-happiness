@@ -1,0 +1,15 @@
+### Cities with upcoming events, for the planner dropdown (200)
+GET {{baseUrl}}/events/cities?upcoming=true
+Authorization: Bearer {{token}}
+
+### Plan a day (200; joined events always stay, the others never overlap and leave time to walk)
+GET {{baseUrl}}/planner?city=Cluj-Napoca&date=2026-12-19&from=10:00&to=23:00
+Authorization: Bearer {{token}}
+
+### Try again without the events of the previous plan (200)
+GET {{baseUrl}}/planner?city=Cluj-Napoca&date=2026-12-19&exclude=1,2
+Authorization: Bearer {{token}}
+
+### Window that ends before it starts (400)
+GET {{baseUrl}}/planner?city=Cluj-Napoca&date=2026-12-19&from=18:00&to=09:00
+Authorization: Bearer {{token}}
