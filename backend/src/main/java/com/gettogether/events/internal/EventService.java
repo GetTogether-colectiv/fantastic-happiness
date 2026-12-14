@@ -68,8 +68,8 @@ class EventService {
         return events.stream().map(summarizer(events)).toList();
     }
 
-    List<String> findCities() {
-        return eventRepository.findCities();
+    List<String> findCities(boolean upcoming) {
+        return upcoming ? eventRepository.findCitiesWithEventsStartingAfter(Instant.now()) : eventRepository.findCities();
     }
 
     /** A search shorter than {@link #MIN_SEARCH_LENGTH} characters, once trimmed, does not filter anything. */

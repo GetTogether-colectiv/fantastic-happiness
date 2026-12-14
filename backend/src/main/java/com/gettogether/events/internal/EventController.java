@@ -65,8 +65,10 @@ class EventController {
 
     @GetMapping("/cities")
     @Operation(summary = "The cities that have events, alphabetically")
-    List<String> findCities() {
-        return eventService.findCities();
+    List<String> findCities(
+            @Parameter(description = "When true, only the cities with events that have not started yet")
+            @RequestParam(defaultValue = "false") boolean upcoming) {
+        return eventService.findCities(upcoming);
     }
 
     @GetMapping("/{id}")

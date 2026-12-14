@@ -72,6 +72,14 @@ export const routes: Routes = [
             import('./features/map/map-page.component').then((m) => m.MapPageComponent),
         },
         {
+          path: 'planner',
+          data: { title: 'Plan my day' },
+          loadComponent: () =>
+            import('./features/planner/planner-page.component').then(
+              (m) => m.PlannerPageComponent,
+            ),
+        },
+        {
           path: 'my-events',
           data: { title: 'My events' },
           loadComponent: () =>

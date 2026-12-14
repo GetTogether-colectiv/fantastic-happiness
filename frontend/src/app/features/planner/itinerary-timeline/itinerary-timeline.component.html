@@ -1,0 +1,31 @@
+<ol class="timeline">
+  @for (item of items(); track item.stop.event.id) {
+    <li class="stop">
+      @if (item.walk || item.freeTime) {
+        <p class="connector">
+          @if (item.walk) {
+            <span class="walk">
+              <span class="material-icons" aria-hidden="true">directions_walk</span>
+              {{ item.walk }}
+            </span>
+          }
+          @if (item.freeTime) {
+            <span class="free">{{ item.freeTime }}</span>
+          }
+        </p>
+      }
+      <span class="dot" aria-hidden="true">{{ $index + 1 }}</span>
+      <div class="content">
+        <p class="time">
+          {{ item.stop.event.startsAt | date: 'HH:mm' }} – {{ item.stop.event.endsAt | date: 'HH:mm' }}
+          @if (item.stop.alreadyGoing) {
+            <span class="going">Already going</span>
+          }
+        </p>
+        <a class="card-link" [routerLink]="['/events', item.stop.event.id]">
+          <app-compact-event-card [event]="item.stop.event" />
+        </a>
+      </div>
+    </li>
+  }
+</ol>
