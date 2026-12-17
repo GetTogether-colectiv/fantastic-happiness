@@ -34,3 +34,5 @@ frontend/package-lock.json
 **/uploads/*
 # Demo photos referenced by the seeded posts stay in the repository
 !**/uploads/demo-photo-*.jpg
+
+.env
