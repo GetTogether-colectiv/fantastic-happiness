@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { MatDatepickerInput } from '@angular/material/datepicker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -177,6 +178,29 @@ describe('EventFormPageComponent', () => {
     await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
     expect(TestBed.inject(Router).url).toBe('/events/9');
     expect(snackBar.open.mock.calls[0][0]).toBe('Event created');
+  });
+
+  describe('calendar limits', () => {
+    const firstPickable = (harness: RouterTestingHarness, id: string) =>
+      harness.fixture.debugElement
+        .queryAll(By.directive(MatDatepickerInput))
+        .find((item) => item.nativeElement.id === id)!
+        .injector.get(MatDatepickerInput<Date>).min;
+
+    it('does not offer days before today for the start, nor before the start for the end', async () => {
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      const today = new Date();
+      const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      expect(firstPickable(harness, 'startsAtDate')).toEqual(startOfToday);
+      expect(firstPickable(harness, 'endsAtDate')).toEqual(startOfToday);
+
+      fillDateTime(root, 'startsAt', '05/03/2999', '10:00');
+      harness.detectChanges();
+
+      expect(firstPickable(harness, 'endsAtDate')).toEqual(new Date(2999, 2, 5));
+    });
   });
 
   describe('end time', () => {

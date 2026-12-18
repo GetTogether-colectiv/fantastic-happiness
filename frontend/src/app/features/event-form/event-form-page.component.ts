@@ -78,12 +78,14 @@ const FIELD_MESSAGES: Record<FieldName, Record<string, string>> = {
     required: 'Start is required',
     pastDate: "Start can't be in the past",
     matDatepickerParse: 'Enter the date as DD/MM/YYYY',
+    matDatepickerMin: "Start can't be in the past",
     matTimepickerParse: 'Enter the time as HH:MM',
   },
   endsAt: {
     required: 'End is required',
     endBeforeStart: 'End must be after start',
     matDatepickerParse: 'Enter the date as DD/MM/YYYY',
+    matDatepickerMin: 'End must be after start',
     matTimepickerParse: 'Enter the time as HH:MM',
   },
   locationName: { required: 'Location name is required', maxlength: 'Location name is too long' },
@@ -91,6 +93,10 @@ const FIELD_MESSAGES: Record<FieldName, Record<string, string>> = {
   capacity: { min: 'Capacity must be at least 1', integer: 'Capacity must be a whole number' },
   imageUrl: { maxlength: 'Image URL is too long' },
 };
+
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
 
 function isFieldName(name: string): name is FieldName {
   return (FIELD_NAMES as readonly string[]).includes(name);
@@ -167,6 +173,16 @@ export class EventFormPageComponent {
     },
     { validators: endAfterStartValidator },
   );
+
+  protected readonly today = startOfDay(new Date());
+  private readonly startsAt = toSignal(this.form.controls.startsAt.valueChanges, {
+    initialValue: this.form.controls.startsAt.value,
+  });
+  /** The end cannot be picked on a day before the start, nor before today. */
+  protected readonly firstEndDay = computed(() => {
+    const start = this.startsAt();
+    return start instanceof Date && !Number.isNaN(start.getTime()) ? startOfDay(start) : this.today;
+  });
 
   constructor() {
     this.loadEvent();

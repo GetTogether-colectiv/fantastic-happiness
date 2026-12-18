@@ -63,6 +63,7 @@
                 appSyncWithControl
                 appKeepTime
                 [matDatepicker]="startsAtPicker"
+                [min]="today"
                 [attr.aria-invalid]="!!errorMessage('startsAt')"
               />
               <mat-datepicker-toggle [for]="startsAtPicker" />
@@ -100,6 +101,7 @@
                 appSyncWithControl
                 appKeepTime
                 [matDatepicker]="endsAtPicker"
+                [min]="firstEndDay()"
                 [attr.aria-invalid]="!!errorMessage('endsAt')"
               />
               <mat-datepicker-toggle [for]="endsAtPicker" />
