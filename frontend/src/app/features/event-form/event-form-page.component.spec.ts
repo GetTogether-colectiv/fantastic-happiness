@@ -18,8 +18,8 @@ class DetailsStubComponent {}
 
 const ORGANIZER_ID = 3;
 const OTHER_USER_ID = 1;
-const START = '2999-01-01T10:00';
-const END = '2999-01-01T12:00';
+const START = new Date(2999, 0, 1, 10, 0);
+const END = new Date(2999, 0, 1, 12, 0);
 
 const EVENT: EventDetails = {
   id: 7,
@@ -85,6 +85,11 @@ describe('EventFormPageComponent', () => {
     element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? 'change' : 'input'));
   }
 
+  function fillDateTime(root: HTMLElement, name: string, date: string, time: string): void {
+    fill(root, `${name}Date`, date);
+    fill(root, `${name}Time`, time);
+  }
+
   function leave(root: HTMLElement, id: string): void {
     field(root, id).dispatchEvent(new Event('blur'));
   }
@@ -92,8 +97,8 @@ describe('EventFormPageComponent', () => {
   function fillValidForm(root: HTMLElement): void {
     fill(root, 'title', 'Board game night');
     fill(root, 'category', 'OTHER');
-    fill(root, 'startsAt', START);
-    fill(root, 'endsAt', END);
+    fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+    fillDateTime(root, 'endsAt', '01/01/2999', '12:00');
     fill(root, 'locationName', 'Game Cafe');
     fill(root, 'city', 'Cluj-Napoca');
   }
@@ -133,10 +138,10 @@ describe('EventFormPageComponent', () => {
     expect(root.textContent).not.toContain('Title is required');
 
     leave(root, 'title');
-    fill(root, 'startsAt', '2000-01-01T10:00');
-    leave(root, 'startsAt');
-    fill(root, 'endsAt', '1999-01-01T10:00');
-    leave(root, 'endsAt');
+    fillDateTime(root, 'startsAt', '01/01/2000', '10:00');
+    leave(root, 'startsAtDate');
+    fillDateTime(root, 'endsAt', '01/01/1999', '10:00');
+    leave(root, 'endsAtDate');
     harness.detectChanges();
 
     expect(root.textContent).toContain('Title is required');
@@ -174,6 +179,80 @@ describe('EventFormPageComponent', () => {
     expect(snackBar.open.mock.calls[0][0]).toBe('Event created');
   });
 
+  describe('end time', () => {
+    async function openNewForm() {
+      const harness = await openForm('/events/new');
+      return { harness, root: harness.routeNativeElement as HTMLElement };
+    }
+
+    it('is set one hour after the start', async () => {
+      const { harness, root } = await openNewForm();
+
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtDate').value).toBe('01/01/2999');
+      expect(field(root, 'endsAtTime').value).toBe('11:00');
+    });
+
+    it('moves to the next day when the start is at 23:30', async () => {
+      const { harness, root } = await openNewForm();
+
+      fillDateTime(root, 'startsAt', '01/01/2999', '23:30');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtDate').value).toBe('02/01/2999');
+      expect(field(root, 'endsAtTime').value).toBe('00:30');
+    });
+
+    it('follows the start until the user sets it by hand', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+
+      fill(root, 'startsAtTime', '14:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('15:00');
+    });
+
+    it('keeps an end chosen by hand when the start moves but stays before it', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '18:00');
+
+      fill(root, 'startsAtTime', '12:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('18:00');
+    });
+
+    it('keeps its time when only its day is changed', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '18:30');
+
+      fill(root, 'endsAtDate', '31/12/2998');
+      harness.detectChanges();
+      expect(field(root, 'endsAtTime').value).toBe('18:30');
+
+      fill(root, 'endsAtDate', '01/01/2999');
+      harness.detectChanges();
+      expect(field(root, 'endsAtTime').value).toBe('18:30');
+      expect(root.textContent).not.toContain('End must be after start');
+    });
+
+    it('is replaced when the new start is not before an end chosen by hand', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '12:00');
+
+      fill(root, 'startsAtTime', '15:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('16:00');
+    });
+  });
+
   it('puts backend field errors back on the fields', async () => {
     const harness = await openForm('/events/new');
     const root = harness.routeNativeElement as HTMLElement;
@@ -203,6 +282,10 @@ describe('EventFormPageComponent', () => {
     expect(field(root, 'title').value).toBe('Evening concert');
     expect(field(root, 'category').value).toBe('MUSIC');
     expect(field(root, 'capacity').value).toBe('30');
+    expect(field(root, 'startsAtDate').value).toBe('01/01/2999');
+    expect(field(root, 'startsAtTime').value).toBe('10:00');
+    expect(field(root, 'endsAtDate').value).toBe('01/01/2999');
+    expect(field(root, 'endsAtTime').value).toBe('12:00');
     expect(submitButton(root).textContent).toContain('Save changes');
     expect(submitButton(root).disabled).toBe(false);
 
