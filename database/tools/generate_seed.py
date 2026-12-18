@@ -322,6 +322,9 @@ class BaseSeed:
         self.users = re.findall(r"\('([^']+)',\s*'([^@']+@[^']+)',\s*'[^']*',\s*'([^']+)',", users_sql)
         events_sql = read_base("events")[0]
         self.event_count = len(re.findall(r"^\s+\('.*', INTERVAL '", events_sql, re.MULTILINE))
+        # The hand-written scripts find their events by title, so a generated event must never reuse one of these.
+        self.event_titles = {title.replace("''", "'")
+                             for title in re.findall(r"^\s+\('((?:[^']|'')*)', '.*', INTERVAL '", events_sql, re.MULTILINE)}
         social_sql = read_base("social")[0]
         self.friendships = [(int(a), int(b), status)
                             for a, b, status in re.findall(r"\((\d+), (\d+), '(\w+)'\)", social_sql)]
@@ -403,9 +406,12 @@ def build_events(rng, base, users):
             template_title, description = rng.choice(EVENT_TEMPLATES[category])
             # The app shows the city next to the title, so it stays out of the title. A repeat in one city gets a volume number.
             title = template_title
-            title_counts[(city, title)] = title_counts.get((city, title), 0) + 1
-            if title_counts[(city, title)] > 1:
-                title = f"{title} Vol. {title_counts[(city, title)]}"
+            key = (city, template_title)
+            # A title the hand-written seed already uses counts as taken, so the first generated copy becomes "Vol. 2".
+            title_counts[key] = title_counts.get(key, 1 if title in base.event_titles else 0) + 1
+            if title_counts[key] > 1:
+                title = f"{title} Vol. {title_counts[key]}"
+            assert title not in base.event_titles, f"generated title {title!r} clashes with the hand-written seed"
             venue = rng.choice(venues)
             low, high = START_HOURS[category]
             events.append({
