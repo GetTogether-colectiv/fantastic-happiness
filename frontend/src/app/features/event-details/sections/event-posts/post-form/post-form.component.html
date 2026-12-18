@@ -2,8 +2,14 @@
   <div class="handle" aria-hidden="true"></div>
 
   <header>
-    <h2>Write a post</h2>
-    <p>Share what stood out and help others know what to expect.</p>
+    <h2>{{ editing ? 'Edit your post' : 'Write a post' }}</h2>
+    <p>
+      {{
+        editing
+          ? 'Change your rating or what you wrote.'
+          : 'Share what stood out and help others know what to expect.'
+      }}
+    </p>
   </header>
 
   <fieldset class="rating-field">
@@ -28,6 +34,7 @@
     </div>
   </div>
 
+  @if (!editing) {
   <fieldset class="photos-field">
     <legend>Photos <span>Optional, up to {{ maxPhotos }}</span></legend>
     @if (photos().length > 0) {
@@ -67,6 +74,7 @@
       <p class="field-error" role="alert">{{ photoError() }}</p>
     }
   </fieldset>
+  }
 
   @if (submitError()) {
     <p class="submit-error" role="alert">{{ submitError() }}</p>
@@ -77,7 +85,11 @@
       Cancel
     </button>
     <button class="primary" type="submit" [disabled]="form.invalid || submitting()">
-      {{ submitting() ? 'Publishing…' : createdPost() ? 'Retry photos' : 'Publish' }}
+      {{
+        submitting()
+          ? editing ? 'Saving…' : 'Publishing…'
+          : editing ? 'Save' : createdPost() ? 'Retry photos' : 'Publish'
+      }}
     </button>
   </div>
 </form>
