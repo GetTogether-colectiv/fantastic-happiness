@@ -401,10 +401,11 @@ def build_events(rng, base, users):
         for index in range(count):
             category = CATEGORIES[index % len(CATEGORIES)] if index < len(CATEGORIES) * 2 else rng.choice(CATEGORIES)
             template_title, description = rng.choice(EVENT_TEMPLATES[category])
-            title = f"{template_title} - {city}"
-            title_counts[title] = title_counts.get(title, 0) + 1
-            if title_counts[title] > 1:
-                title = f"{title} Vol. {title_counts[title]}"
+            # The app shows the city next to the title, so it stays out of the title. A repeat in one city gets a volume number.
+            title = template_title
+            title_counts[(city, title)] = title_counts.get((city, title), 0) + 1
+            if title_counts[(city, title)] > 1:
+                title = f"{title} Vol. {title_counts[(city, title)]}"
             venue = rng.choice(venues)
             low, high = START_HOURS[category]
             events.append({
