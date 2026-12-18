@@ -39,7 +39,7 @@ describe('LandingPageComponent', () => {
       ['Sign in', '/login'],
     ]);
     expect(links('.closing')).toEqual(links('.hero'));
-    expect(root.querySelector('.bar-link')?.getAttribute('href')).toBe('/login');
+    expect(root.querySelector('.bar-link')).toBeNull();
   });
 
   it('describes the features of the app', () => {

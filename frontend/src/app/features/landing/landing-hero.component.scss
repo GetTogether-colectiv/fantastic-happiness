@@ -30,16 +30,6 @@
   }
 }
 
-.bar-link {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface-color) 85%, transparent);
-  color: var(--primary-color);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-
 .hero {
   --progress: 0;
   position: relative;
