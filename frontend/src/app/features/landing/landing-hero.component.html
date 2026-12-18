@@ -1,0 +1,43 @@
+<header class="bar">
+  <span class="bar-brand"><img src="LOGO.svg" alt="" /> GetTogether</span>
+  <a class="bar-link" [routerLink]="loginPath">Sign in</a>
+</header>
+
+<section class="hero" appScrollProgress="leave" aria-labelledby="landing-title">
+  <app-landing-map />
+  <div class="wash"></div>
+
+  <div class="float-cards" aria-hidden="true">
+    <div class="float-card one">
+      <app-category-chip category="MUSIC" [selected]="true" />
+      <strong>Jazz in the Park</strong>
+      <span>Fri · 20:00</span>
+      <span class="going"><mat-icon>group</mat-icon> 12 going</span>
+    </div>
+    <div class="float-card two">
+      <app-category-chip category="FOOD" [selected]="true" />
+      <strong>Street Food Weekend</strong>
+      <span>Sat · 13:00</span>
+      <span class="going"><mat-icon>group</mat-icon> 26 going</span>
+    </div>
+    <div class="float-card three">
+      <app-category-chip category="OUTDOORS" [selected]="true" />
+      <strong>Cetatuia Sunset Hike</strong>
+      <span>Sun · 18:30</span>
+      <span class="going"><mat-icon>group</mat-icon> 7 going</span>
+    </div>
+  </div>
+
+  <div class="hero-content">
+    <img class="logo" src="LOGO.svg" alt="" />
+    <h1 id="landing-title">GetTogether</h1>
+    <p class="motto" aria-label="FOMO is a past fear with us">
+      @for (word of mottoWords; track $index) {
+        <span class="word" aria-hidden="true" [style.--i]="$index">{{ word }}</span>
+      }
+    </p>
+    <app-landing-actions />
+  </div>
+
+  <span class="scroll-hint" aria-hidden="true"><mat-icon>keyboard_arrow_down</mat-icon></span>
+</section>

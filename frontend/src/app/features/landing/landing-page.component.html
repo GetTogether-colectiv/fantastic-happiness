@@ -1,0 +1,32 @@
+<app-landing-hero />
+
+<app-landing-statement appScrollProgress="read" />
+
+<app-landing-route appScrollProgress="travel">
+  <app-landing-story appReveal icon="touch_app" heading="Say yes with a swipe" [features]="swipe">
+    <app-swipe-demo />
+  </app-landing-story>
+  <app-landing-story
+    appReveal
+    icon="explore"
+    heading="See what's around you"
+    [features]="around"
+    [flip]="true"
+  >
+    <app-plan-demo />
+  </app-landing-story>
+  <app-landing-story appReveal icon="group" heading="Go together" [features]="together">
+    <app-chat-demo />
+  </app-landing-story>
+  <app-landing-story
+    appReveal
+    icon="insights"
+    heading="Make it count"
+    [features]="count"
+    [flip]="true"
+  >
+    <app-stats-demo />
+  </app-landing-story>
+</app-landing-route>
+
+<app-landing-closing />
