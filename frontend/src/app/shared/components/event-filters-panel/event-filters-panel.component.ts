@@ -72,6 +72,7 @@ export class EventFiltersPanelComponent {
   );
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly radii = RADIUS_OPTIONS_KM;
+  protected readonly showHideJoined = computed(() => this.mode() !== 'swipe');
   protected readonly showSort = computed(() => this.mode() !== 'map');
   protected readonly locationRefused = computed(() => this.location.state() === 'denied');
   protected readonly chips = computed(() =>
@@ -124,6 +125,10 @@ export class EventFiltersPanelComponent {
 
   protected setFreeSpots(hasFreeSpots: boolean): void {
     this.draft.update((query) => ({ ...query, hasFreeSpots }));
+  }
+
+  protected setHideJoined(hideJoined: boolean): void {
+    this.draft.update((query) => ({ ...query, hideJoined }));
   }
 
   protected async setRadius(radiusKm: number | undefined): Promise<void> {

@@ -18,6 +18,10 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/events?q=jazz&hasFreeSpots=true&latitude=46.7712&longitude=23.6236&radiusKm=10&sort=DISTANCE
 Authorization: Bearer {{token}}
 
+### Include the events the current user has joined (hidden by default)
+GET {{baseUrl}}/events?hideJoined=false
+Authorization: Bearer {{token}}
+
 ### Cities that have events
 GET {{baseUrl}}/events/cities
 Authorization: Bearer {{token}}

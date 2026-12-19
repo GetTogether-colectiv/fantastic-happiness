@@ -35,8 +35,10 @@ class FriendsGoingController {
     @Operation(summary = "Upcoming events the friends of the current user are going to, most friends first")
     List<FriendsEvent> findFriendsEvents(
             @Parameter(description = "Maximum number of events, between 1 and " + MAX_EVENTS_SIZE)
-            @RequestParam(defaultValue = "" + DEFAULT_EVENTS_SIZE) int size) {
+            @RequestParam(defaultValue = "" + DEFAULT_EVENTS_SIZE) int size,
+            @Parameter(description = "Leave out the events the caller has joined")
+            @RequestParam(defaultValue = "true") boolean hideJoined) {
         return friendsGoingService.findFriendsEvents(currentUserProvider.currentUserId(),
-                Math.clamp(size, 1, MAX_EVENTS_SIZE));
+                Math.clamp(size, 1, MAX_EVENTS_SIZE), hideJoined);
     }
 }

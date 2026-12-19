@@ -2,6 +2,7 @@ package com.gettogether.social.internal;
 
 import com.gettogether.events.EventsApi;
 import com.gettogether.participation.ParticipationApi;
+import com.gettogether.participation.ParticipationStatus;
 import com.gettogether.shared.NotFoundException;
 import com.gettogether.social.SocialApi;
 import com.gettogether.users.UserSummary;
@@ -54,7 +55,7 @@ class FriendsGoingService {
         return usersApi.findByIds(friendsGoingIds).stream().sorted(BY_NAME).toList();
     }
 
-    List<FriendsEvent> findFriendsEvents(Long userId, int size) {
+    List<FriendsEvent> findFriendsEvents(Long userId, int size, boolean hideJoined) {
         List<Long> friendIds = socialApi.friendIds(userId);
         Map<Long, List<Long>> friendIdsByEvent = participationApi.goingEventIdsOf(friendIds);
         if (friendIdsByEvent.isEmpty()) {
@@ -62,9 +63,12 @@ class FriendsGoingService {
         }
         Map<Long, UserSummary> friendsById = usersApi.findByIds(friendIds).stream()
                 .collect(Collectors.toMap(UserSummary::id, Function.identity()));
+        Set<Long> excludedIds = hideJoined
+                ? Set.copyOf(participationApi.listEventsFor(userId, ParticipationStatus.GOING))
+                : Set.of();
         Instant now = Instant.now();
         return eventsApi.findByIds(friendIdsByEvent.keySet()).stream()
-                .filter(event -> event.endsAt().isAfter(now))
+                .filter(event -> event.endsAt().isAfter(now) && !excludedIds.contains(event.id()))
                 .map(event -> new FriendsEvent(event, friendsOf(friendIdsByEvent.get(event.id()), friendsById)))
                 .filter(item -> !item.friends().isEmpty())
                 .sorted(MOST_FRIENDS_FIRST)
