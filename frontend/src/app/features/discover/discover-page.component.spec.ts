@@ -80,6 +80,19 @@ describe('DiscoverPageComponent search', () => {
     pending.flush(EMPTY_PAGE);
   });
 
+  it('asks for joined events only when the URL says so', async () => {
+    await open('/discover');
+    const byDefault = http.expectOne((req) => req.url === '/api/events');
+    expect(byDefault.request.params.has('hideJoined')).toBe(false);
+    byDefault.flush(EMPTY_PAGE);
+
+    await harness.navigateByUrl('/discover?joined=1');
+    TestBed.tick();
+    const withJoined = http.expectOne((req) => req.url === '/api/events');
+    expect(withJoined.request.params.get('hideJoined')).toBe('false');
+    withJoined.flush(EMPTY_PAGE);
+  });
+
   it('shows the search in the search bar after a refresh', async () => {
     const page = await open('/discover?q=jazz');
     respond();
@@ -228,7 +241,7 @@ describe('DiscoverPageComponent', () => {
   it('shows the friends row below the filters', () => {
     friendsEvents = vi.fn(() => of([FRIENDS_EVENT]));
     const page = render();
-    expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10);
+    expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10, true);
     expect(page.querySelector('.filters + app-friends-events-row')).not.toBeNull();
     expect(page.querySelectorAll('app-friends-events-row a.card')).toHaveLength(1);
   });

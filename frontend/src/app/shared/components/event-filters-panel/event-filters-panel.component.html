@@ -74,6 +74,18 @@
         <span class="label">Has free spots</span>
       </label>
 
+      @if (showHideJoined()) {
+        <label class="field switch">
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="draft().hideJoined"
+            (change)="setHideJoined($any($event.target).checked)"
+          />
+          <span class="label">Hide joined events</span>
+        </label>
+      }
+
       <div class="field">
         <span class="label">Distance</span>
         <div class="options" role="group" aria-label="Distance">

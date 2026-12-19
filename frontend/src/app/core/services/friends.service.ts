@@ -26,8 +26,12 @@ export class FriendsService {
     return this.http.get<User[]>(`${API_BASE_URL}/events/${eventId}/friends-going`);
   }
 
-  getFriendsEvents(size: number): Observable<FriendsEvent[]> {
-    const params = new HttpParams().set('size', size);
+  /** The API leaves out the events the user has joined, unless told not to. */
+  getFriendsEvents(size: number, hideJoined = true): Observable<FriendsEvent[]> {
+    let params = new HttpParams().set('size', size);
+    if (!hideJoined) {
+      params = params.set('hideJoined', false);
+    }
     return this.http.get<FriendsEvent[]>(`${API_BASE_URL}/me/friends-events`, { params });
   }
 
