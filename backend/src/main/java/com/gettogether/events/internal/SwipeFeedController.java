@@ -4,6 +4,7 @@ import com.gettogether.events.EventQuery;
 import com.gettogether.users.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,7 +28,10 @@ class SwipeFeedController {
     @GetMapping
     SwipeFeedResponse findFeed(@ParameterObject @Valid EventQuery query,
                                @RequestParam(defaultValue = "" + DEFAULT_FEED_SIZE) @Min(1) int size,
-                               @RequestParam(defaultValue = "false") boolean onlyAvailable) {
-        return swipeFeedService.findFeed(currentUserProvider.currentUserId(), query, size, onlyAvailable);
+                               @RequestParam(defaultValue = "false") boolean onlyAvailable,
+                               @Parameter(description = "Leave out the events the caller has joined")
+                               @RequestParam(defaultValue = "true") boolean hideJoined) {
+        return swipeFeedService.findFeed(currentUserProvider.currentUserId(), query, size, onlyAvailable,
+                hideJoined);
     }
 }

@@ -64,18 +64,18 @@
         <app-date-range [from]="draft().from" [to]="draft().to" (rangeChange)="setDates($event)" />
       </div>
 
-      <label class="field switch">
-        <input
-          type="checkbox"
-          role="switch"
-          [checked]="draft().hasFreeSpots"
-          (change)="setFreeSpots($any($event.target).checked)"
-        />
-        <span class="label">Has free spots</span>
-      </label>
+      <div class="field switches">
+        <label class="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="draft().hasFreeSpots"
+            (change)="setFreeSpots($any($event.target).checked)"
+          />
+          <span class="label">Has free spots</span>
+        </label>
 
-      @if (showHideJoined()) {
-        <label class="field switch">
+        <label class="switch">
           <input
             type="checkbox"
             role="switch"
@@ -84,7 +84,7 @@
           />
           <span class="label">Hide joined events</span>
         </label>
-      }
+      </div>
 
       <div class="field">
         <span class="label">Distance</span>

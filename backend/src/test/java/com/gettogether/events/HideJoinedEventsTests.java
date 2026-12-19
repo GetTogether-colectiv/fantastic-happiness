@@ -44,9 +44,12 @@ class HideJoinedEventsTests {
 
     private final String tag = "joined-" + UUID.randomUUID();
 
+    private Long goingId;
+
     @BeforeEach
     void createEvents() {
-        decide(insert("going", 1), USER_ID, "GOING");
+        goingId = insert("going", 1);
+        decide(goingId, USER_ID, "GOING");
         decide(insert("skipped", 2), USER_ID, "NOT_INTERESTED");
         decide(insert("others", 3), OTHER_USER_ID, "GOING");
         insert("new", 4);
@@ -92,12 +95,15 @@ class HideJoinedEventsTests {
                 .andExpect(jsonPath("$.last").value(true));
     }
 
-    @Test
-    void theSwipeFeedAlwaysHidesDecidedEvents() throws Exception {
-        for (String hideJoined : new String[] {"true", "false"}) {
-            find(get("/participation/feed").param("q", tag).param("hideJoined", hideJoined))
-                    .andExpect(jsonPath("$.content[*].title", contains(titles("others", "new"))));
-        }
+    @ParameterizedTest
+    @EnumSource(value = EventSort.class, names = {"STARTS_AT", "FOR_YOU"})
+    void theSwipeFeedShowsJoinedEventsOnlyWhenAskedAndNeverSkippedOnes(EventSort sort) throws Exception {
+        find(get("/participation/feed").param("q", tag).param("sort", sort.name()))
+                .andExpect(jsonPath("$.content[*].title", containsInAnyOrder(titles("others", "new"))))
+                .andExpect(jsonPath("$.joinedIds").isEmpty());
+        find(get("/participation/feed").param("q", tag).param("sort", sort.name()).param("hideJoined", "false"))
+                .andExpect(jsonPath("$.content[*].title", containsInAnyOrder(titles("going", "others", "new"))))
+                .andExpect(jsonPath("$.joinedIds", contains(goingId.intValue())));
     }
 
     private MockHttpServletRequestBuilder search() {

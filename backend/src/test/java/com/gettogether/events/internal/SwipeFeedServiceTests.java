@@ -63,8 +63,8 @@ class SwipeFeedServiceTests {
         List<EventSummary> result = List.of(mock(EventSummary.class));
         when(eventsApi.findUpcoming(Set.of(FIRST_EVENT, SECOND_EVENT), QUERY, SIZE)).thenReturn(result);
 
-        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false))
-                .isEqualTo(new SwipeFeedResponse(result, 0, false));
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false, true))
+                .isEqualTo(new SwipeFeedResponse(result, 0, false, List.of()));
         verify(eventsApi).findUpcoming(Set.of(FIRST_EVENT, SECOND_EVENT), QUERY, SIZE);
     }
 
@@ -74,7 +74,7 @@ class SwipeFeedServiceTests {
         when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
         when(eventsApi.findUpcoming(Set.of(), QUERY, SIZE)).thenReturn(List.of());
 
-        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false).content()).isEmpty();
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, false, true).content()).isEmpty();
         verify(eventsApi).findUpcoming(Set.of(), QUERY, SIZE);
     }
 
@@ -85,7 +85,7 @@ class SwipeFeedServiceTests {
         when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
         when(eventsApi.findUpcoming(Set.of(), QUERY, candidates)).thenReturn(List.of());
 
-        assertThat(service.findFeed(USER_ID, QUERY, SIZE, true).content()).isEmpty();
+        assertThat(service.findFeed(USER_ID, QUERY, SIZE, true, true).content()).isEmpty();
         verify(eventsApi).findUpcoming(Set.of(), QUERY, candidates);
     }
 
@@ -97,7 +97,7 @@ class SwipeFeedServiceTests {
         when(participationApi.listEventsFor(USER_ID, ParticipationStatus.NOT_INTERESTED)).thenReturn(List.of());
         when(eventsApi.findUpcoming(Set.of(), query, SIZE)).thenReturn(List.of());
 
-        service.findFeed(USER_ID, query, SIZE, false);
+        service.findFeed(USER_ID, query, SIZE, false, true);
 
         verify(eventsApi).findUpcoming(Set.of(), query, SIZE);
     }
@@ -107,7 +107,7 @@ class SwipeFeedServiceTests {
         for (EventTime when : List.of(EventTime.PAST, EventTime.ALL)) {
             EventQuery query = new EventQuery(null, null, null, when, null, null, null, null, null, null, null, null);
 
-            assertThatThrownBy(() -> service.findFeed(USER_ID, query, SIZE, false)).isInstanceOf(BadRequestException.class);
+            assertThatThrownBy(() -> service.findFeed(USER_ID, query, SIZE, false, true)).isInstanceOf(BadRequestException.class);
         }
     }
 
@@ -120,8 +120,8 @@ class SwipeFeedServiceTests {
         when(eventsApi.findUpcoming(Set.of(), QUERY, BATCH_SIZE)).thenReturn(busyBatch);
         when(eventsApi.findUpcoming(busyIds, QUERY, BATCH_SIZE)).thenReturn(List.of(free));
 
-        assertThat(service.findFeed(USER_ID, QUERY, 1, true))
-                .isEqualTo(new SwipeFeedResponse(List.of(free), BATCH_SIZE, false));
+        assertThat(service.findFeed(USER_ID, QUERY, 1, true, true))
+                .isEqualTo(new SwipeFeedResponse(List.of(free), BATCH_SIZE, false, List.of()));
     }
 
     @Test
@@ -129,7 +129,7 @@ class SwipeFeedServiceTests {
         busyAllDay();
         when(eventsApi.findUpcoming(anySet(), eq(QUERY), anyInt())).thenReturn(busyEvents());
 
-        SwipeFeedResponse feed = service.findFeed(USER_ID, QUERY, 1, true);
+        SwipeFeedResponse feed = service.findFeed(USER_ID, QUERY, 1, true, true);
 
         assertThat(feed.content()).isEmpty();
         assertThat(feed.hiddenCount()).isEqualTo(BATCH_SIZE * SwipeFeedService.MAX_BATCHES);
@@ -141,7 +141,7 @@ class SwipeFeedServiceTests {
         noDecisions();
         when(eventsApi.findUpcoming(Set.of(), QUERY, SIZE)).thenReturn(List.of());
 
-        service.findFeed(USER_ID, QUERY, SIZE, false);
+        service.findFeed(USER_ID, QUERY, SIZE, false, true);
 
         verifyNoInteractions(eventRanker);
     }
@@ -157,7 +157,7 @@ class SwipeFeedServiceTests {
         when(eventRanker.rank(USER_ID, candidates)).thenReturn(List.of(
                 ranked(25, true), ranked(23, false), ranked(24, false), ranked(21, false), ranked(22, false)));
 
-        SwipeFeedResponse feed = service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false);
+        SwipeFeedResponse feed = service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false, true);
 
         assertThat(feed.content()).extracting(EventSummary::id).containsExactly(25L, 23L, 24L);
         assertThat(feed.hiddenCount()).isZero();
@@ -173,7 +173,7 @@ class SwipeFeedServiceTests {
         when(eventsApi.findUpcoming(Set.of(), FOR_YOU_QUERY, Integer.MAX_VALUE)).thenReturn(candidates);
         when(eventRanker.rank(USER_ID, candidates)).thenReturn(List.of(ranked(21, true), ranked(22, false)));
 
-        assertThat(service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false).content())
+        assertThat(service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false, true).content())
                 .containsExactly(summary(21, true), summary(22, false));
     }
 
@@ -189,7 +189,7 @@ class SwipeFeedServiceTests {
                 new RankedEvent(busy, 3, true), new RankedEvent(freeFirst, 2, false),
                 new RankedEvent(freeSecond, 0, false)));
 
-        SwipeFeedResponse feed = service.findFeed(USER_ID, FOR_YOU_QUERY, 2, true);
+        SwipeFeedResponse feed = service.findFeed(USER_ID, FOR_YOU_QUERY, 2, true, true);
 
         assertThat(feed.content()).extracting(EventSummary::id).containsExactly(2L, 3L);
         assertThat(feed.hiddenCount()).isEqualTo(1);
@@ -201,7 +201,7 @@ class SwipeFeedServiceTests {
         noDecisions();
         when(eventsApi.findUpcoming(Set.of(), FOR_YOU_QUERY, Integer.MAX_VALUE)).thenReturn(List.of());
 
-        assertThat(service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false).content()).isEmpty();
+        assertThat(service.findFeed(USER_ID, FOR_YOU_QUERY, SIZE, false, true).content()).isEmpty();
     }
 
     private void noDecisions() {

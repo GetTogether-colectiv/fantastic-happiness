@@ -169,9 +169,9 @@ describe('event query', () => {
       expect(forMode({ ...FULL, when: 'HAPPENING_NOW' }, 'swipe').when).toBe('HAPPENING_NOW');
     });
 
-    it('always hides joined events from the swipe stack', () => {
-      expect(forMode(FULL, 'swipe').hideJoined).toBe(true);
-      expect(forMode(FULL, 'map').hideJoined).toBe(false);
+    it.each(['discover', 'map', 'swipe'] as const)('can show joined events on %s', (mode) => {
+      expect(forMode(FULL, mode).hideJoined).toBe(false);
+      expect(forMode(DEFAULT_EVENT_QUERY, mode).hideJoined).toBe(true);
     });
 
     it('drops the sorting on the map', () => {
@@ -195,8 +195,11 @@ describe('event query', () => {
   });
 
   describe('chips', () => {
-    it('shows one chip per active filter and none for defaults', () => {
-      expect(filterChips(DEFAULT_EVENT_QUERY, 'discover')).toEqual([]);
+    it('shows one chip per active filter, and says whether joined events are hidden', () => {
+      expect(filterChips({ ...DEFAULT_EVENT_QUERY, hideJoined: false }, 'discover')).toEqual([]);
+      expect(filterChips(DEFAULT_EVENT_QUERY, 'discover')).toEqual([
+        { id: 'joined', label: 'Joined events hidden' },
+      ]);
       expect(filterChips(FULL, 'discover').map((chip) => chip.id)).toEqual([
         'category:MUSIC',
         'category:TECH',
@@ -204,7 +207,6 @@ describe('event query', () => {
         'when',
         'dates',
         'free',
-        'joined',
         'radius',
         'sort',
       ]);
@@ -213,7 +215,10 @@ describe('event query', () => {
     it('shows a chip when the start order is chosen instead of the default', () => {
       const query: EventQuery = { ...DEFAULT_EVENT_QUERY, sort: 'STARTS_AT', direction: 'ASC' };
 
-      expect(filterChips(query, 'discover').map((chip) => chip.label)).toEqual(['Start date ↑']);
+      expect(filterChips(query, 'discover').map((chip) => chip.label)).toEqual([
+        'Joined events hidden',
+        'Start date ↑',
+      ]);
     });
 
     it('marks distance chips as inactive while the location is off', () => {
@@ -225,6 +230,7 @@ describe('event query', () => {
       };
 
       expect(filterChips(query, 'discover', true)).toEqual([
+        { id: 'joined', label: 'Joined events hidden' },
         { id: 'radius', label: 'Within 5 km (location off)', inactive: true },
         { id: 'sort', label: 'Distance ↑ (location off)', inactive: true },
       ]);
@@ -234,7 +240,10 @@ describe('event query', () => {
     it('leaves other chips alone while the location is off', () => {
       const chips = filterChips({ ...DEFAULT_EVENT_QUERY, hasFreeSpots: true }, 'discover', true);
 
-      expect(chips).toEqual([{ id: 'free', label: 'Free spots' }]);
+      expect(chips).toEqual([
+        { id: 'free', label: 'Free spots' },
+        { id: 'joined', label: 'Joined events hidden' },
+      ]);
     });
 
     it('has no sort chip on the map', () => {
@@ -247,7 +256,7 @@ describe('event query', () => {
       expect(withoutChip(FULL, 'when').when).toBe('UPCOMING');
       expect(withoutChip(FULL, 'dates')).toMatchObject({ from: undefined, to: undefined });
       expect(withoutChip(FULL, 'free').hasFreeSpots).toBe(false);
-      expect(withoutChip(FULL, 'joined').hideJoined).toBe(true);
+      expect(withoutChip(DEFAULT_EVENT_QUERY, 'joined').hideJoined).toBe(false);
       expect(withoutChip(FULL, 'radius').radiusKm).toBeUndefined();
       expect(withoutChip(FULL, 'sort')).toMatchObject({ sort: 'FOR_YOU', direction: 'DESC' });
     });

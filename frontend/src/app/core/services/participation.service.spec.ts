@@ -20,11 +20,11 @@ describe('ParticipationService', () => {
     let events: unknown;
     service.getFeed().subscribe((feed) => (events = feed));
     http.expectOne('/api/participation/feed?size=10')
-      .flush({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
-    expect(events).toEqual({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
+      .flush({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false, joinedIds: [] });
+    expect(events).toEqual({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false, joinedIds: [] });
     service.getFeed(3).subscribe();
     http.expectOne('/api/participation/feed?size=3')
-      .flush({ content: [], hiddenCount: 0, calendarUnavailable: false });
+      .flush({ content: [], hiddenCount: 0, calendarUnavailable: false, joinedIds: [] });
   });
 
   it('sends the filters and sorting with the feed request', () => {
@@ -35,7 +35,7 @@ describe('ParticipationService', () => {
     expect(params.get('size')).toBe('5');
     expect(params.getAll('categories')).toEqual(['MUSIC', 'ART']);
     expect(params.get('sort')).toBe('PARTICIPANTS');
-    testRequest.flush({ content: [], hiddenCount: 0, calendarUnavailable: false });
+    testRequest.flush({ content: [], hiddenCount: 0, calendarUnavailable: false, joinedIds: [] });
   });
 
   it.each(['GOING', 'NOT_INTERESTED'] as const)(
