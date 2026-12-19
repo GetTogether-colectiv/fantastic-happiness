@@ -52,26 +52,76 @@
 
       <div class="row">
         <div class="field">
-          <label for="startsAt">Starts</label>
-          <input
-            id="startsAt"
-            type="datetime-local"
-            formControlName="startsAt"
-            [attr.aria-invalid]="!!errorMessage('startsAt')"
-          />
+          <label for="startsAtDate">Starts</label>
+          <div class="date-time">
+            <div class="picker">
+              <input
+                id="startsAtDate"
+                formControlName="startsAt"
+                placeholder="DD/MM/YYYY"
+                autocomplete="off"
+                appSyncWithControl
+                appKeepTime
+                [matDatepicker]="startsAtPicker"
+                [min]="today"
+                [attr.aria-invalid]="!!errorMessage('startsAt')"
+              />
+              <mat-datepicker-toggle [for]="startsAtPicker" />
+              <mat-datepicker #startsAtPicker [touchUi]="phone()" />
+            </div>
+            <div class="picker">
+              <input
+                id="startsAtTime"
+                formControlName="startsAt"
+                placeholder="HH:MM"
+                autocomplete="off"
+                aria-label="Starts time"
+                appSyncWithControl
+                [matTimepicker]="startsAtTimePicker"
+                [attr.aria-invalid]="!!errorMessage('startsAt')"
+              />
+              <mat-timepicker-toggle [for]="startsAtTimePicker" />
+              <mat-timepicker #startsAtTimePicker />
+            </div>
+          </div>
           @if (errorMessage('startsAt'); as message) {
             <p class="error" role="alert">{{ message }}</p>
           }
         </div>
 
         <div class="field">
-          <label for="endsAt">Ends</label>
-          <input
-            id="endsAt"
-            type="datetime-local"
-            formControlName="endsAt"
-            [attr.aria-invalid]="!!errorMessage('endsAt')"
-          />
+          <label for="endsAtDate">Ends</label>
+          <div class="date-time">
+            <div class="picker">
+              <input
+                id="endsAtDate"
+                formControlName="endsAt"
+                placeholder="DD/MM/YYYY"
+                autocomplete="off"
+                appSyncWithControl
+                appKeepTime
+                [matDatepicker]="endsAtPicker"
+                [min]="firstEndDay()"
+                [attr.aria-invalid]="!!errorMessage('endsAt')"
+              />
+              <mat-datepicker-toggle [for]="endsAtPicker" />
+              <mat-datepicker #endsAtPicker [touchUi]="phone()" />
+            </div>
+            <div class="picker">
+              <input
+                id="endsAtTime"
+                formControlName="endsAt"
+                placeholder="HH:MM"
+                autocomplete="off"
+                aria-label="Ends time"
+                appSyncWithControl
+                [matTimepicker]="endsAtTimePicker"
+                [attr.aria-invalid]="!!errorMessage('endsAt')"
+              />
+              <mat-timepicker-toggle [for]="endsAtTimePicker" />
+              <mat-timepicker #endsAtTimePicker />
+            </div>
+          </div>
           @if (errorMessage('endsAt'); as message) {
             <p class="error" role="alert">{{ message }}</p>
           }

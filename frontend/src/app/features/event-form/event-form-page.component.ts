@@ -1,10 +1,14 @@
+import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTimepickerModule } from '@angular/material/timepicker';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subject, switchMap } from 'rxjs';
+import { Observable, Subject, map, switchMap } from 'rxjs';
 import {
   CATEGORY_LABELS,
   Coordinates,
@@ -19,15 +23,19 @@ import { Address, GeocodingService } from '../../core/services/geocoding.service
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { coordinatesOf } from '../../shared/map/map.utils';
+import { EVENT_DATE_FORMATS, EVENT_DATE_LOCALE, EventDateAdapter } from './event-date-adapter';
 import {
   endAfterStartValidator,
   futureDateValidator,
   integerValidator,
   notBlankValidator,
-  toDateTimeLocal,
+  oneHourAfter,
+  toDate,
   toInstant,
 } from './event-form.validators';
 import { LocationPickerComponent } from './location-picker/location-picker.component';
+import { KeepTimeDirective } from './keep-time.directive';
+import { SyncWithControlDirective } from './sync-with-control.directive';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
@@ -66,13 +74,29 @@ const FIELD_MESSAGES: Record<FieldName, Record<string, string>> = {
   title: { required: 'Title is required', maxlength: 'Title is too long' },
   description: {},
   category: { required: 'Category is required' },
-  startsAt: { required: 'Start is required', pastDate: "Start can't be in the past" },
-  endsAt: { required: 'End is required', endBeforeStart: 'End must be after start' },
+  startsAt: {
+    required: 'Start is required',
+    pastDate: "Start can't be in the past",
+    matDatepickerParse: 'Enter the date as DD/MM/YYYY',
+    matDatepickerMin: "Start can't be in the past",
+    matTimepickerParse: 'Enter the time as HH:MM',
+  },
+  endsAt: {
+    required: 'End is required',
+    endBeforeStart: 'End must be after start',
+    matDatepickerParse: 'Enter the date as DD/MM/YYYY',
+    matDatepickerMin: 'End must be after start',
+    matTimepickerParse: 'Enter the time as HH:MM',
+  },
   locationName: { required: 'Location name is required', maxlength: 'Location name is too long' },
   city: { required: 'City is required', maxlength: 'City is too long' },
   capacity: { min: 'Capacity must be at least 1', integer: 'Capacity must be a whole number' },
   imageUrl: { maxlength: 'Image URL is too long' },
 };
+
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
 
 function isFieldName(name: string): name is FieldName {
   return (FIELD_NAMES as readonly string[]).includes(name);
@@ -80,7 +104,21 @@ function isFieldName(name: string): name is FieldName {
 
 @Component({
   selector: 'app-event-form-page',
-  imports: [ReactiveFormsModule, EmptyStateComponent, ErrorStateComponent, LocationPickerComponent],
+  imports: [
+    ReactiveFormsModule,
+    MatDatepickerModule,
+    MatTimepickerModule,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    LocationPickerComponent,
+    KeepTimeDirective,
+    SyncWithControlDirective,
+  ],
+  providers: [
+    { provide: MAT_DATE_LOCALE, useValue: EVENT_DATE_LOCALE },
+    { provide: DateAdapter, useClass: EventDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: EVENT_DATE_FORMATS },
+  ],
   templateUrl: './event-form-page.component.html',
   styleUrl: './event-form-page.component.scss',
 })
@@ -93,9 +131,14 @@ export class EventFormPageComponent {
   private readonly snackBar = inject(MatSnackBar);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly breakpoints = inject(BreakpointObserver);
   private readonly rawId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   private readonly eventId = this.rawId === null ? null : Number(this.rawId);
 
+  protected readonly phone = toSignal(
+    this.breakpoints.observe(Breakpoints.Handset).pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
   protected readonly categories = EVENT_CATEGORIES;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly editing = this.eventId !== null;
@@ -114,8 +157,11 @@ export class EventFormPageComponent {
       title: ['', [notBlankValidator, Validators.maxLength(TITLE_MAX_LENGTH)]],
       description: [''],
       category: this.formBuilder.control<EventCategory | ''>('', Validators.required),
-      startsAt: ['', [Validators.required, futureDateValidator]],
-      endsAt: ['', Validators.required],
+      startsAt: this.formBuilder.control<Date | null>(null, [
+        Validators.required,
+        futureDateValidator,
+      ]),
+      endsAt: this.formBuilder.control<Date | null>(null, Validators.required),
       locationName: ['', [notBlankValidator, Validators.maxLength(LOCATION_NAME_MAX_LENGTH)]],
       city: ['', [notBlankValidator, Validators.maxLength(CITY_MAX_LENGTH)]],
       location: this.formBuilder.control<Coordinates | null>(null),
@@ -128,8 +174,21 @@ export class EventFormPageComponent {
     { validators: endAfterStartValidator },
   );
 
+  protected readonly today = startOfDay(new Date());
+  private readonly startsAt = toSignal(this.form.controls.startsAt.valueChanges, {
+    initialValue: this.form.controls.startsAt.value,
+  });
+  /** The end cannot be picked on a day before the start, nor before today. */
+  protected readonly firstEndDay = computed(() => {
+    const start = this.startsAt();
+    return start instanceof Date && !Number.isNaN(start.getTime()) ? startOfDay(start) : this.today;
+  });
+
   constructor() {
     this.loadEvent();
+    this.form.controls.startsAt.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((start) => this.fillEnd(start));
     this.pickedLocations
       .pipe(
         switchMap((position) => this.geocoding.findAddress(position)),
@@ -216,16 +275,33 @@ export class EventFormPageComponent {
       title: event.title,
       description: event.description ?? '',
       category: event.category,
-      startsAt: toDateTimeLocal(event.startsAt),
-      endsAt: toDateTimeLocal(event.endsAt),
+      startsAt: toDate(event.startsAt),
+      endsAt: toDate(event.endsAt),
       locationName: event.locationName,
       city: event.city,
       location: coordinatesOf(event),
       capacity: event.capacity,
       imageUrl: event.imageUrl ?? '',
     });
+    this.form.controls.endsAt.markAsDirty();
     this.form.markAllAsTouched();
     this.loadState.set('ready');
+  }
+
+  /**
+   * Suggests an end one hour after the start. An end the user has set by hand
+   * is kept, unless the new start is no longer before it.
+   */
+  private fillEnd(start: Date | null): void {
+    if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
+      return;
+    }
+    const control = this.form.controls.endsAt;
+    const end = control.value;
+    const keepEnd = control.dirty && end !== null && end.getTime() > start.getTime();
+    if (!keepEnd) {
+      control.setValue(oneHourAfter(start));
+    }
   }
 
   private fillAddress(address: Address): void {
