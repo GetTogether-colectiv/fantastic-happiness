@@ -1,4 +1,4 @@
-package com.gettogether.posts.internal;
+package com.gettogether.shared;
 
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.core.io.Resource;
@@ -28,7 +28,7 @@ class PhotoController {
     }
 
     @GetMapping("/{fileName}")
-    @Operation(summary = "Get an uploaded post photo")
+    @Operation(summary = "Get an uploaded photo")
     ResponseEntity<Resource> getPhoto(@PathVariable String fileName) {
         Resource photo = photoStorage.load(fileName);
         MediaType contentType = MediaTypeFactory.getMediaType(photo).orElse(MediaType.APPLICATION_OCTET_STREAM);

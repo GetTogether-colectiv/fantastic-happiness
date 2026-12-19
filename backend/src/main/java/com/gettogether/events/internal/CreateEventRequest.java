@@ -33,8 +33,6 @@ public record CreateEventRequest(
         String city,
         @Positive(message = "Capacity must be a positive number")
         Integer capacity,
-        @Size(max = EventConstraints.IMAGE_URL_MAX_LENGTH, message = "Image URL is too long")
-        String imageUrl,
         @DecimalMin(value = EventConstraints.LATITUDE_MIN, message = "Latitude must be between -90 and 90")
         @DecimalMax(value = EventConstraints.LATITUDE_MAX, message = "Latitude must be between -90 and 90")
         Double latitude,

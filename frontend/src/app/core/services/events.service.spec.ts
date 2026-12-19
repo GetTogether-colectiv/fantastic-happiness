@@ -13,7 +13,6 @@ const REQUEST: EventRequest = {
   locationName: 'Game Cafe',
   city: 'Cluj-Napoca',
   capacity: null,
-  imageUrl: null,
   latitude: 46.7712,
   longitude: 23.6236,
 };

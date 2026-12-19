@@ -3,12 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { MatDatepickerInput } from '@angular/material/datepicker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EventDetails } from '../../core/models/event.model';
 import { NOMINATIM_REVERSE_URL } from '../../core/services/geocoding.service';
 import { AUTH_STORAGE_KEY, signIn } from '../../core/testing/auth-fixtures';
+import { CoverPickerComponent } from './cover-picker/cover-picker.component';
 import { EventFormPageComponent } from './event-form-page.component';
 import { toInstant } from './event-form.validators';
 import { LocationPickerComponent } from './location-picker/location-picker.component';
@@ -18,8 +20,8 @@ class DetailsStubComponent {}
 
 const ORGANIZER_ID = 3;
 const OTHER_USER_ID = 1;
-const START = '2999-01-01T10:00';
-const END = '2999-01-01T12:00';
+const START = new Date(2999, 0, 1, 10, 0);
+const END = new Date(2999, 0, 1, 12, 0);
 
 const EVENT: EventDetails = {
   id: 7,
@@ -59,6 +61,9 @@ describe('EventFormPageComponent', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    // jsdom does not implement object URLs.
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {
@@ -85,6 +90,11 @@ describe('EventFormPageComponent', () => {
     element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? 'change' : 'input'));
   }
 
+  function fillDateTime(root: HTMLElement, name: string, date: string, time: string): void {
+    fill(root, `${name}Date`, date);
+    fill(root, `${name}Time`, time);
+  }
+
   function leave(root: HTMLElement, id: string): void {
     field(root, id).dispatchEvent(new Event('blur'));
   }
@@ -92,8 +102,8 @@ describe('EventFormPageComponent', () => {
   function fillValidForm(root: HTMLElement): void {
     fill(root, 'title', 'Board game night');
     fill(root, 'category', 'OTHER');
-    fill(root, 'startsAt', START);
-    fill(root, 'endsAt', END);
+    fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+    fillDateTime(root, 'endsAt', '01/01/2999', '12:00');
     fill(root, 'locationName', 'Game Cafe');
     fill(root, 'city', 'Cluj-Napoca');
   }
@@ -133,10 +143,10 @@ describe('EventFormPageComponent', () => {
     expect(root.textContent).not.toContain('Title is required');
 
     leave(root, 'title');
-    fill(root, 'startsAt', '2000-01-01T10:00');
-    leave(root, 'startsAt');
-    fill(root, 'endsAt', '1999-01-01T10:00');
-    leave(root, 'endsAt');
+    fillDateTime(root, 'startsAt', '01/01/2000', '10:00');
+    leave(root, 'startsAtDate');
+    fillDateTime(root, 'endsAt', '01/01/1999', '10:00');
+    leave(root, 'endsAtDate');
     harness.detectChanges();
 
     expect(root.textContent).toContain('Title is required');
@@ -163,7 +173,6 @@ describe('EventFormPageComponent', () => {
       locationName: 'Game Cafe',
       city: 'Cluj-Napoca',
       capacity: null,
-      imageUrl: null,
       latitude: null,
       longitude: null,
     });
@@ -172,6 +181,148 @@ describe('EventFormPageComponent', () => {
     await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
     expect(TestBed.inject(Router).url).toBe('/events/9');
     expect(snackBar.open.mock.calls[0][0]).toBe('Event created');
+  });
+
+  describe('calendar limits', () => {
+    const firstPickable = (harness: RouterTestingHarness, id: string) =>
+      harness.fixture.debugElement
+        .queryAll(By.directive(MatDatepickerInput))
+        .find((item) => item.nativeElement.id === id)!
+        .injector.get(MatDatepickerInput<Date>).min;
+
+    it('does not offer days before today for the start, nor before the start for the end', async () => {
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      const today = new Date();
+      const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      expect(firstPickable(harness, 'startsAtDate')).toEqual(startOfToday);
+      expect(firstPickable(harness, 'endsAtDate')).toEqual(startOfToday);
+
+      fillDateTime(root, 'startsAt', '05/03/2999', '10:00');
+      harness.detectChanges();
+
+      expect(firstPickable(harness, 'endsAtDate')).toEqual(new Date(2999, 2, 5));
+    });
+  });
+
+  describe('end time', () => {
+    async function openNewForm() {
+      const harness = await openForm('/events/new');
+      return { harness, root: harness.routeNativeElement as HTMLElement };
+    }
+
+    it('is set one hour after the start', async () => {
+      const { harness, root } = await openNewForm();
+
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtDate').value).toBe('01/01/2999');
+      expect(field(root, 'endsAtTime').value).toBe('11:00');
+    });
+
+    it('moves to the next day when the start is at 23:30', async () => {
+      const { harness, root } = await openNewForm();
+
+      fillDateTime(root, 'startsAt', '01/01/2999', '23:30');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtDate').value).toBe('02/01/2999');
+      expect(field(root, 'endsAtTime').value).toBe('00:30');
+    });
+
+    it('follows the start until the user sets it by hand', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+
+      fill(root, 'startsAtTime', '14:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('15:00');
+    });
+
+    it('keeps an end chosen by hand when the start moves but stays before it', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '18:00');
+
+      fill(root, 'startsAtTime', '12:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('18:00');
+    });
+
+    it('keeps its time when only its day is changed', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '18:30');
+
+      fill(root, 'endsAtDate', '31/12/2998');
+      harness.detectChanges();
+      expect(field(root, 'endsAtTime').value).toBe('18:30');
+
+      fill(root, 'endsAtDate', '01/01/2999');
+      harness.detectChanges();
+      expect(field(root, 'endsAtTime').value).toBe('18:30');
+      expect(root.textContent).not.toContain('End must be after start');
+    });
+
+    it('is replaced when the new start is not before an end chosen by hand', async () => {
+      const { harness, root } = await openNewForm();
+      fillDateTime(root, 'startsAt', '01/01/2999', '10:00');
+      fill(root, 'endsAtTime', '12:00');
+
+      fill(root, 'startsAtTime', '15:00');
+      harness.detectChanges();
+
+      expect(field(root, 'endsAtTime').value).toBe('16:00');
+    });
+  });
+
+  describe('time of a picked day', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('is kept from the saved event when only the day is changed while editing', async () => {
+      signIn(ORGANIZER_ID);
+      const harness = await openForm(`/events/${EVENT.id}/edit`);
+      http.expectOne(`/api/events/${EVENT.id}`).flush(EVENT);
+      harness.detectChanges();
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '02/01/2999');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtDate').value).toBe('02/01/2999');
+      expect(field(root, 'startsAtTime').value).toBe('10:00');
+      expect(field(root, 'endsAtTime').value).toBe('11:00');
+    });
+
+    it('is the next full hour when today is picked on a new event', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2030, 5, 10, 14, 20));
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '10/06/2030');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtTime').value).toBe('15:00');
+      expect(field(root, 'endsAtTime').value).toBe('16:00');
+      expect(root.textContent).not.toContain("Start can't be in the past");
+    });
+
+    it('stays 00:00 on a new event for a day after today', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2030, 5, 10, 14, 20));
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '11/06/2030');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtTime').value).toBe('00:00');
+    });
   });
 
   it('puts backend field errors back on the fields', async () => {
@@ -203,6 +354,10 @@ describe('EventFormPageComponent', () => {
     expect(field(root, 'title').value).toBe('Evening concert');
     expect(field(root, 'category').value).toBe('MUSIC');
     expect(field(root, 'capacity').value).toBe('30');
+    expect(field(root, 'startsAtDate').value).toBe('01/01/2999');
+    expect(field(root, 'startsAtTime').value).toBe('10:00');
+    expect(field(root, 'endsAtDate').value).toBe('01/01/2999');
+    expect(field(root, 'endsAtTime').value).toBe('12:00');
     expect(submitButton(root).textContent).toContain('Save changes');
     expect(submitButton(root).disabled).toBe(false);
 
@@ -217,6 +372,55 @@ describe('EventFormPageComponent', () => {
 
     await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
     expect(snackBar.open.mock.calls[0][0]).toBe('Changes saved');
+  });
+
+  function coverPicker(harness: RouterTestingHarness): CoverPickerComponent {
+    return harness.fixture.debugElement.query(By.directive(CoverPickerComponent))
+      .componentInstance as CoverPickerComponent;
+  }
+
+  it('uploads the cover after creating the event and retries only the cover', async () => {
+    const harness = await openForm('/events/new');
+    const root = harness.routeNativeElement as HTMLElement;
+    const cover = new File(['photo'], 'cover.jpg', { type: 'image/jpeg' });
+    fillValidForm(root);
+    coverPicker(harness).file.set(cover);
+    harness.detectChanges();
+
+    submitButton(root).click();
+    http.expectOne({ method: 'POST', url: '/api/events' }).flush({ ...EVENT, id: 9 });
+    const upload = http.expectOne({ method: 'PUT', url: '/api/events/9/cover' });
+    expect((upload.request.body as FormData).get('file')).toEqual(cover);
+    upload.flush(null, { status: 500, statusText: 'Server Error' });
+    harness.detectChanges();
+
+    expect(root.textContent).toContain("Your event was saved, but the cover photo couldn't be updated");
+    expect(snackBar.open).not.toHaveBeenCalled();
+
+    submitButton(root).click();
+    http.expectOne({ method: 'PUT', url: '/api/events/9' }).flush({ ...EVENT, id: 9 });
+    http.expectOne({ method: 'PUT', url: '/api/events/9/cover' }).flush({ ...EVENT, id: 9 });
+
+    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    expect(TestBed.inject(Router).url).toBe('/events/9');
+  });
+
+  it('shows the current cover when editing and removes it on save', async () => {
+    const event = { ...EVENT, imageUrl: 'https://example.com/cover.jpg' };
+    signIn(ORGANIZER_ID);
+    const harness = await openForm(`/events/${EVENT.id}/edit`);
+    http.expectOne(`/api/events/${EVENT.id}`).flush(event);
+    harness.detectChanges();
+    const root = harness.routeNativeElement as HTMLElement;
+    expect(root.querySelector('.preview')?.getAttribute('src')).toBe(event.imageUrl);
+
+    coverPicker(harness).savedUrl.set(null);
+    harness.detectChanges();
+    submitButton(root).click();
+
+    http.expectOne({ method: 'PUT', url: `/api/events/${EVENT.id}` }).flush(event);
+    http.expectOne({ method: 'DELETE', url: `/api/events/${EVENT.id}/cover` }).flush(EVENT);
+    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
   });
 
   it('sends anyone but the organizer back to the details page', async () => {
