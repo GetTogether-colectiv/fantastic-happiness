@@ -30,22 +30,24 @@ class EventService {
         this.usersApi = usersApi;
     }
 
-    Page<EventSummary> find(EventQuery query, MapArea area, Pageable pageable) {
+    Page<EventSummary> find(Collection<Long> excludedIds, EventQuery query, MapArea area, Pageable pageable) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
                 EventSpecifications.matching(query, Instant.now()),
                 searchFilter(query.q()),
+                EventSpecifications.excludingIds(excludedIds),
                 EventSpecifications.insideArea(area),
                 EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
         Page<Event> events = eventRepository.findAll(filters, pageable);
         return events.map(summarizer(events.getContent()));
     }
 
-    List<EventSummary> findAll(EventQuery query, MapArea area) {
+    List<EventSummary> findAll(Collection<Long> excludedIds, EventQuery query, MapArea area) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
                 EventSpecifications.matching(query, Instant.now()),
                 searchFilter(query.q()),
+                EventSpecifications.excludingIds(excludedIds),
                 EventSpecifications.insideArea(area),
                 EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
         List<Event> events = eventRepository.findAll(filters);

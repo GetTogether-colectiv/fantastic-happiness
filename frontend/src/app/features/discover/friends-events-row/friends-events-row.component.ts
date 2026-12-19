@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, of, switchMap } from 'rxjs';
 import { FriendsEvent } from '../../../core/models/friend.model';
 import { FriendsService } from '../../../core/services/friends.service';
 import { AvatarStackComponent } from '../../../shared/components/avatar-stack/avatar-stack.component';
@@ -18,10 +18,18 @@ const ROW_SIZE = 10;
   styleUrl: './friends-events-row.component.scss',
 })
 export class FriendsEventsRowComponent {
+  readonly hideJoined = input(true);
+
   private readonly friendsService = inject(FriendsService);
 
   protected readonly items = toSignal(
-    this.friendsService.getFriendsEvents(ROW_SIZE).pipe(catchError(() => of<FriendsEvent[]>([]))),
+    toObservable(this.hideJoined).pipe(
+      switchMap((hideJoined) =>
+        this.friendsService
+          .getFriendsEvents(ROW_SIZE, hideJoined)
+          .pipe(catchError(() => of<FriendsEvent[]>([]))),
+      ),
+    ),
     { initialValue: [] as FriendsEvent[] },
   );
 }

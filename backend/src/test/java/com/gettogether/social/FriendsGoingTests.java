@@ -171,6 +171,23 @@ class FriendsGoingTests {
     }
 
     @Test
+    void hidesJoinedEventsUnlessAskedWithoutShorteningTheList() throws Exception {
+        Long joined = createEvent("Joined", 24, 26);
+        Long other = createEvent("Other", 48, 50);
+        goingTo(joined, ana, bogdan, me);
+        goingTo(other, ana);
+
+        friendsEvents(me, 1)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].event.id").value(other));
+        mockMvc.perform(get("/me/friends-events").param("hideJoined", "false")
+                        .header(HttpHeaders.AUTHORIZATION, tokens.bearer(me)))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].event.id").value(joined))
+                .andExpect(jsonPath("$[1].event.id").value(other));
+    }
+
+    @Test
     void friendsEventsIsEmptyWhenNoFriendIsGoingAnywhere() throws Exception {
         goingTo(createEvent("Strangers", 24, 26), stranger, carla);
 

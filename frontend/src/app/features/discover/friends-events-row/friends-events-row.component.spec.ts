@@ -83,6 +83,17 @@ describe('FriendsEventsRowComponent', () => {
     expect(cards[1].querySelector('.body p:last-child')?.textContent).toBe('1 friend going');
   });
 
+  it('loads the events again, with the joined ones, when they are no longer hidden', () => {
+    http.expectOne(FRIENDS_EVENTS_URL).flush([ITEMS[0]]);
+
+    fixture.componentRef.setInput('hideJoined', false);
+    fixture.detectChanges();
+    http.expectOne(`${FRIENDS_EVENTS_URL}&hideJoined=false`).flush(ITEMS);
+    fixture.detectChanges();
+
+    expect(row.querySelectorAll('a.card')).toHaveLength(2);
+  });
+
   it('shows nothing while loading', () => {
     expect(row.querySelector('section')).toBeNull();
     http.expectOne(FRIENDS_EVENTS_URL);
