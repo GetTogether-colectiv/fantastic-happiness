@@ -1,8 +1,17 @@
 import { Routes } from '@angular/router';
 import { LOGIN_PATH, REGISTER_PATH } from './core/auth/auth-navigation';
 import { authGuard } from './core/guards/auth.guard';
+import { landingGuard } from './core/guards/landing.guard';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [landingGuard],
+    data: { title: 'GetTogether', hideNavigation: true },
+    loadComponent: () =>
+      import('./features/landing/landing-page.component').then((m) => m.LandingPageComponent),
+  },
   {
     path: LOGIN_PATH,
     data: { title: 'Sign in', hideNavigation: true },
@@ -20,7 +29,6 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: (
       [
-        { path: '', redirectTo: 'discover', pathMatch: 'full' },
         {
           path: 'events/new',
           data: { title: 'New event' },

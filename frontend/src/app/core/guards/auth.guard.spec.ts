@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { LandingPageComponent } from '../../features/landing/landing-page.component';
 import { LoginPageComponent } from '../../features/auth/login-page.component';
 import { RegisterPageComponent } from '../../features/auth/register-page.component';
 import { AuthService } from '../services/auth.service';
@@ -38,6 +39,23 @@ describe('authGuard', () => {
     expect(
       TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams['returnUrl'],
     ).toBe(url);
+  });
+
+  it('shows the landing page at / to a visitor and leaves it without the navigation', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/', LandingPageComponent);
+
+    const page = TestBed.inject(Router).routerState.snapshot.root.firstChild;
+    expect(page?.data['hideNavigation']).toBe(true);
+  });
+
+  it('sends a signed-in user from / straight to Discover', async () => {
+    signIn();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+
+    expect(TestBed.inject(Router).url).toBe('/discover');
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 
   it('rejects an expired stored session and leaves registration public', async () => {
