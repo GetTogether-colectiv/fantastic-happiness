@@ -73,6 +73,16 @@ describe('FriendsEventsRowComponent', () => {
     expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/concert.jpg');
   });
 
+  it('shows the city of each event under its date', () => {
+    http.expectOne(FRIENDS_EVENTS_URL).flush(ITEMS);
+    fixture.detectChanges();
+    const cities = Array.from(row.querySelectorAll('a.card .city')).map((city) =>
+      city.textContent?.replace('location_on', '').trim(),
+    );
+    expect(cities).toEqual(['Cluj-Napoca', 'Cluj-Napoca']);
+    expect(row.querySelector('.city + p')?.textContent).toBe('6 friends going');
+  });
+
   it('puts the friends avatars in the corner of the image and says how many are going', () => {
     http.expectOne(FRIENDS_EVENTS_URL).flush(ITEMS);
     fixture.detectChanges();
