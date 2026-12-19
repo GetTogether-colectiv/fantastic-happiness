@@ -15,11 +15,6 @@
   background: var(--primary-container-color);
 }
 
-// Otherwise moving over the preview or a button would count as leaving the drop zone.
-.drop-zone.dragging * {
-  pointer-events: none;
-}
-
 .preview {
   display: block;
   width: 100%;

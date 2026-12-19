@@ -4,11 +4,11 @@
   aria-label="Cover photo"
   [class.dragging]="dragging()"
   (dragover)="dragOver($event)"
-  (dragleave)="dragging.set(false)"
+  (dragleave)="dragLeave($event)"
   (drop)="drop($event)"
 >
   @if (previewUrl(); as url) {
-    <img class="preview" [src]="url" alt="Cover photo preview" />
+    <img class="preview" [src]="url" alt="Cover photo preview" draggable="false" />
     <div class="actions">
       <button type="button" [disabled]="disabled()" (click)="photoInput.click()">
         <mat-icon aria-hidden="true">photo_camera</mat-icon>

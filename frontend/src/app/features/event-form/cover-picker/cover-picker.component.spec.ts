@@ -67,6 +67,44 @@ describe('CoverPickerComponent', () => {
     expect(fixture.componentInstance.file()).not.toBeNull();
   });
 
+  it('stays highlighted while the photo moves over what is inside the zone', () => {
+    const zone = root.querySelector('.drop-zone')!;
+    const leaveTo = (relatedTarget: Element): void => {
+      zone.dispatchEvent(new MouseEvent('dragleave', { relatedTarget }));
+      fixture.detectChanges();
+    };
+    zone.dispatchEvent(new Event('dragover', { cancelable: true }));
+    fixture.detectChanges();
+
+    leaveTo(zone.querySelector('button')!);
+    expect(zone.classList).toContain('dragging');
+
+    leaveTo(document.body);
+    expect(zone.classList).not.toContain('dragging');
+  });
+
+  it('says what it accepts when the drop has no file', () => {
+    const event = new Event('drop', { cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [] } });
+    root.querySelector('.drop-zone')!.dispatchEvent(event);
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(INVALID_PHOTO_MESSAGE);
+  });
+
+  it('keeps the browser from opening a file dropped outside the zone', () => {
+    const dropOutside = (types: string[]): Event => {
+      const event = new Event('drop', { cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { types, files: [] } });
+      document.dispatchEvent(event);
+      return event;
+    };
+
+    expect(dropOutside(['Files']).defaultPrevented).toBe(true);
+    expect(dropOutside(['text/plain']).defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.file()).toBeNull();
+  });
+
   it('rejects a wrong type or size and keeps the current photo', () => {
     fixture.componentRef.setInput('savedUrl', SAVED_URL);
     fixture.detectChanges();

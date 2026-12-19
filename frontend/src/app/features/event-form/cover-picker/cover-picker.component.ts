@@ -12,6 +12,10 @@ import {
   imports: [MatIconModule],
   templateUrl: './cover-picker.component.html',
   styleUrl: './cover-picker.component.scss',
+  host: {
+    '(document:dragover)': 'blockDropOutside($event)',
+    '(document:drop)': 'blockDropOutside($event)',
+  },
 })
 export class CoverPickerComponent {
   /** The cover the event already has; becomes null when the user removes it. */
@@ -52,12 +56,35 @@ export class CoverPickerComponent {
     this.dragging.set(!this.disabled());
   }
 
+  protected dragLeave(event: DragEvent): void {
+    // Moving over the preview or a button inside the zone also fires dragleave.
+    const zone = event.currentTarget as HTMLElement;
+    if (!zone.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
+  }
+
   protected drop(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
-    if (!this.disabled()) {
-      this.select(event.dataTransfer?.files[0]);
+    if (this.disabled()) {
+      return;
     }
+    const file = event.dataTransfer?.files[0];
+    if (file) {
+      this.select(file);
+    } else {
+      this.error.set(INVALID_PHOTO_MESSAGE);
+    }
+  }
+
+  /** A file dropped next to the zone would otherwise open in the browser and lose the form. */
+  protected blockDropOutside(event: DragEvent): void {
+    if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'none';
   }
 
   protected remove(): void {
