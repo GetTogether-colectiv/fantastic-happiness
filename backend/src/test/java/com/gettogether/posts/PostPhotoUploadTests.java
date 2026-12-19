@@ -61,7 +61,7 @@ class PostPhotoUploadTests {
                         .file(file)
                         .header(HttpHeaders.AUTHORIZATION, tokens.bearer(AUTHOR_ID)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Only JPG or PNG up to 5 MB"));
+                .andExpect(jsonPath("$.message").value("Only JPG, PNG or WebP up to 5 MB"));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM post_photos WHERE post_id = ?", Integer.class, postId))
                 .isZero();

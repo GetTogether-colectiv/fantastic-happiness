@@ -181,20 +181,15 @@
             <p class="error" role="alert">{{ message }}</p>
           }
         </div>
+      </div>
 
-        <div class="field">
-          <label for="imageUrl">Cover image URL <span class="optional">(optional)</span></label>
-          <input
-            id="imageUrl"
-            type="url"
-            formControlName="imageUrl"
-            autocomplete="off"
-            [attr.aria-invalid]="!!errorMessage('imageUrl')"
-          />
-          @if (errorMessage('imageUrl'); as message) {
-            <p class="error" role="alert">{{ message }}</p>
-          }
-        </div>
+      <div class="field">
+        <span class="label">Cover photo <span class="optional">(optional)</span></span>
+        <app-cover-picker
+          [(savedUrl)]="savedCoverUrl"
+          [(file)]="newCover"
+          [disabled]="saving()"
+        />
       </div>
 
       @if (submitError()) {

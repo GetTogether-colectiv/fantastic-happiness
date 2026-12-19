@@ -57,4 +57,14 @@ export class EventsService {
   updateEvent(id: number, request: EventRequest): Observable<EventDetails> {
     return this.http.put<EventDetails>(`${API_BASE_URL}/events/${id}`, request);
   }
+
+  uploadCover(id: number, file: File): Observable<EventDetails> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.put<EventDetails>(`${API_BASE_URL}/events/${id}/cover`, formData);
+  }
+
+  removeCover(id: number): Observable<EventDetails> {
+    return this.http.delete<EventDetails>(`${API_BASE_URL}/events/${id}/cover`);
+  }
 }
