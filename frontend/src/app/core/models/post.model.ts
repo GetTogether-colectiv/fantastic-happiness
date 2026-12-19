@@ -22,6 +22,8 @@ export interface CreatePostRequest {
   text: string | null;
 }
 
+export type UpdatePostRequest = CreatePostRequest;
+
 export interface PostComment {
   id: number;
   postId: number;
