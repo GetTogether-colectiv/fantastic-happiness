@@ -53,8 +53,6 @@ export type EventPage = Page<EventSummary> & AvailabilityInfo;
 
 export interface SwipeFeed extends AvailabilityInfo {
   content: EventSummary[];
-  /** The events in the content that the user is already going to. */
-  joinedIds: number[];
 }
 
 export interface MapArea {

@@ -37,19 +37,15 @@ class SwipeFeedService {
         this.eventRanker = eventRanker;
     }
 
-    SwipeFeedResponse findFeed(Long userId, EventQuery query, int size, boolean onlyAvailable,
-                               boolean hideJoined) {
+    SwipeFeedResponse findFeed(Long userId, EventQuery query, int size, boolean onlyAvailable) {
         if (query.when() == EventTime.PAST || query.when() == EventTime.ALL) {
             throw new BadRequestException("The swipe feed only shows events that have not ended");
         }
 
-        Set<Long> joinedIds = Set.copyOf(participationApi.listEventsFor(userId, ParticipationStatus.GOING));
-        Set<Long> excludedIds = new HashSet<>(participationApi.listEventsFor(userId, ParticipationStatus.NOT_INTERESTED));
-        if (hideJoined) {
-            excludedIds.addAll(joinedIds);
-        }
+        Set<Long> excludedIds = new HashSet<>(participationApi.listEventsFor(userId, ParticipationStatus.GOING));
+        excludedIds.addAll(participationApi.listEventsFor(userId, ParticipationStatus.NOT_INTERESTED));
         if (query.sort() == EventSort.FOR_YOU) {
-            return findRankedFeed(userId, query, size, onlyAvailable, excludedIds, joinedIds);
+            return findRankedFeed(userId, query, size, onlyAvailable, excludedIds);
         }
 
         List<EventSummary> visible = new ArrayList<>();
@@ -69,22 +65,16 @@ class SwipeFeedService {
             }
             candidates.forEach(event -> excludedIds.add(event.id()));
         }
-        return new SwipeFeedResponse(List.copyOf(visible), hidden, calendarUnavailable,
-                joinedAmong(visible, joinedIds));
+        return new SwipeFeedResponse(List.copyOf(visible), hidden, calendarUnavailable);
     }
 
     private SwipeFeedResponse findRankedFeed(Long userId, EventQuery query, int size, boolean onlyAvailable,
-                                             Set<Long> excludedIds, Set<Long> joinedIds) {
+                                             Set<Long> excludedIds) {
         List<EventSummary> candidates = eventsApi.findUpcoming(Set.copyOf(excludedIds), query, Integer.MAX_VALUE);
         List<EventSummary> ranked = eventRanker.rank(userId, candidates).stream()
                 .map(EventMapper::toSummary)
                 .toList();
         EventAvailability.Result result = availability.filter(userId, onlyAvailable, ranked, size);
-        return new SwipeFeedResponse(result.visible(), result.hiddenCount(), result.calendarUnavailable(),
-                joinedAmong(result.visible(), joinedIds));
-    }
-
-    private static List<Long> joinedAmong(List<EventSummary> events, Set<Long> joinedIds) {
-        return events.stream().map(EventSummary::id).filter(joinedIds::contains).toList();
+        return new SwipeFeedResponse(result.visible(), result.hiddenCount(), result.calendarUnavailable());
     }
 }

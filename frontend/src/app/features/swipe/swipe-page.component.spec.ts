@@ -9,7 +9,7 @@ import { ParticipationResponse, ParticipationStatus } from '../../core/models/pa
 import { CalendarService } from '../../core/services/calendar.service';
 import { EventsService } from '../../core/services/events.service';
 import { FriendsService } from '../../core/services/friends.service';
-import { FEED_SIZE, ParticipationService } from '../../core/services/participation.service';
+import { ParticipationService } from '../../core/services/participation.service';
 import { SwipeCardComponent } from './swipe-card/swipe-card.component';
 import { SwipePageComponent } from './swipe-page.component';
 
@@ -46,7 +46,6 @@ describe('SwipePageComponent', () => {
   let fixture: ComponentFixture<SwipePageComponent>;
   let feeds: Subject<EventSummary[]>[];
   let requests: Subject<ParticipationResponse>[];
-  let joinedIds: number[];
   let service: { getFeed: ReturnType<typeof vi.fn>; setStatus: ReturnType<typeof vi.fn> };
   let router: { navigate: ReturnType<typeof vi.fn> };
   let query: BehaviorSubject<ParamMap>;
@@ -56,14 +55,11 @@ describe('SwipePageComponent', () => {
   beforeEach(() => {
     feeds = [];
     requests = [];
-    joinedIds = [];
     service = {
       getFeed: vi.fn(() => {
         const response = new Subject<EventSummary[]>();
         feeds.push(response);
-        return response.pipe(
-          map((content) => ({ content, hiddenCount: 0, calendarUnavailable: false, joinedIds })),
-        );
+        return response.pipe(map((content) => ({ content, hiddenCount: 0, calendarUnavailable: false })));
       }),
       setStatus: vi.fn(() => {
         const response = new Subject<ParticipationResponse>();
@@ -178,37 +174,6 @@ describe('SwipePageComponent', () => {
     expect(service.setStatus).toHaveBeenCalledExactlyOnceWith(1, 'NOT_INTERESTED');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     expect(service.setStatus).toHaveBeenCalledOnce();
-  });
-
-  it.each(['GOING', 'NOT_INTERESTED'] as const)(
-    'moves past a joined event on %s without changing the participation',
-    (status) => {
-      joinedIds = [1];
-      load([1, 2, 3, 4]);
-      expect(fixture.nativeElement.textContent).toContain("You're already going");
-
-      start(status).exited.emit();
-      fixture.detectChanges();
-
-      expect(service.setStatus).not.toHaveBeenCalled();
-      expect(card().event().id).toBe(2);
-      expect(card().busy()).toBe(false);
-      expect(fixture.nativeElement.textContent).not.toContain("You're already going");
-    },
-  );
-
-  it('looks past the decided events when joined ones are shown, since they keep coming back', () => {
-    query.next(convertToParamMap({ joined: '1' }));
-    expect(service.getFeed).toHaveBeenLastCalledWith(
-      FEED_SIZE,
-      expect.objectContaining({ hideJoined: 'false' }),
-    );
-    feeds[1].next([1, 2, 3].map(event));
-    fixture.detectChanges();
-
-    succeed(start());
-
-    expect(service.getFeed).toHaveBeenLastCalledWith(FEED_SIZE + 1, expect.anything());
   });
 
   it('navigates to details and blocks navigation during a submission', () => {
@@ -489,7 +454,7 @@ describe('SwipePageComponent', () => {
     fixture.detectChanges();
 
     expect(feeds[0].observed).toBe(false);
-    expect(service.getFeed).toHaveBeenLastCalledWith(FEED_SIZE, {
+    expect(service.getFeed).toHaveBeenLastCalledWith(undefined, {
       categories: ['MUSIC'],
       sort: 'PARTICIPANTS',
     });

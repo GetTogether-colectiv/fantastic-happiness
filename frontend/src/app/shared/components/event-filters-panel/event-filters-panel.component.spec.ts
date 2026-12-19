@@ -50,7 +50,7 @@ describe('EventFiltersPanelComponent', () => {
   const lastNavigation = () => router.navigate.mock.calls.at(-1)![1].queryParams;
 
   it('shows a collapsed line without a count when nothing is filtered', () => {
-    create({ joined: '1' });
+    create();
 
     expect(root.querySelector('.toggle')!.textContent).toContain('Filters');
     expect(root.querySelector('.toggle')!.textContent).not.toContain('(');
@@ -61,17 +61,16 @@ describe('EventFiltersPanelComponent', () => {
   it('counts the active filters and shows a removable chip for each', () => {
     create({ categories: 'MUSIC,TECH', free: '1' });
 
-    expect(root.querySelector('.toggle')!.textContent).toContain('Filters (4)');
+    expect(root.querySelector('.toggle')!.textContent).toContain('Filters (3)');
     expect(Array.from(root.querySelectorAll('.chip')).map((chip) => chip.textContent?.trim())).toEqual([
       'Music close',
       'Tech close',
       'Free spots close',
-      'Joined events hidden close',
     ]);
   });
 
   it('shows the distance chip as inactive when the location is off', () => {
-    create({ radius: '5', joined: '1' });
+    create({ radius: '5' });
     expect(root.querySelector('.chip')!.classList).not.toContain('inactive');
 
     location.state.set('denied');
@@ -140,7 +139,7 @@ describe('EventFiltersPanelComponent', () => {
       ?.querySelector('input');
   }
 
-  it.each(['discover', 'map', 'swipe'] as const)('can stop hiding joined events on %s', (mode) => {
+  it.each(['discover', 'map'] as const)('can stop hiding joined events on %s', (mode) => {
     create({ filters: 'open' }, mode);
     expect(hideJoinedSwitch()?.checked).toBe(true);
 
@@ -151,21 +150,23 @@ describe('EventFiltersPanelComponent', () => {
     expect(lastNavigation()).toMatchObject({ joined: '1', filters: null });
   });
 
-  it.each(['discover', 'map', 'swipe'] as const)('says on %s that joined events are hidden', (mode) => {
-    create({}, mode);
-    expect(root.querySelector('.chip')!.textContent).toContain('Joined events hidden');
+  it('restores the joined events switch from the URL, with a chip that turns it back on', () => {
+    create({ joined: '1' });
+    expect(root.querySelector('.chip')!.textContent).toContain('Joined events shown');
 
     click('.chip');
-    expect(lastNavigation()).toMatchObject({ joined: '1' });
-  });
-
-  it('restores the joined events switch from the URL, without a chip when they are shown', () => {
-    create({ joined: '1' });
-    expect(root.querySelector('.chip')).toBeNull();
+    expect(lastNavigation()).toMatchObject({ joined: null });
 
     params.next(convertToParamMap({ joined: '1', filters: 'open' }));
     fixture.detectChanges();
     expect(hideJoinedSwitch()?.checked).toBe(false);
+  });
+
+  it('has no joined events switch or chip on swipe, which always hides them', () => {
+    create({ filters: 'open', joined: '1' }, 'swipe');
+
+    expect(hideJoinedSwitch()).toBeUndefined();
+    expect(root.querySelector('.toggle')!.textContent).not.toContain('(');
   });
 
   it('does not touch the URL until Apply is pressed', () => {

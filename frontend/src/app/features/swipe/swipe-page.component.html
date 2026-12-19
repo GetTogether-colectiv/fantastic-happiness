@@ -31,11 +31,7 @@
   </div>
   @if (events().length) {
     <p class="hint">
-      @if (currentJoined()) {
-        You're already going — swipe either way to see the next event
-      } @else {
-        Swipe right if you're going, left to skip<span class="keys-hint"> · or use the ← → keys</span>
-      }
+      Swipe right if you're going, left to skip<span class="keys-hint"> · or use the ← → keys</span>
     </p>
   }
   @if (message()) {

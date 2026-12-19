@@ -204,10 +204,11 @@ export function toEventParams(query: EventQuery, coordinates?: Coordinates | nul
   return params;
 }
 
-/** Applies what a page can show: the swipe stack has no past events, the map has no sorting. */
+/** Applies what a page can show: the swipe stack has no past or joined events, the map has no sorting. */
 export function forMode(query: EventQuery, mode: FiltersMode): EventQuery {
-  if (mode === 'swipe' && (query.when === 'PAST' || query.when === 'ALL')) {
-    return { ...query, when: DEFAULT_EVENT_QUERY.when };
+  if (mode === 'swipe') {
+    const ended = query.when === 'PAST' || query.when === 'ALL';
+    return { ...query, when: ended ? DEFAULT_EVENT_QUERY.when : query.when, hideJoined: true };
   }
   if (mode === 'map' && (query.sort !== 'STARTS_AT' || query.direction !== 'ASC')) {
     return { ...query, sort: 'STARTS_AT', direction: 'ASC' };
@@ -243,9 +244,8 @@ export function filterChips(
   if (query.hasFreeSpots) {
     chips.push({ id: 'free', label: 'Free spots' });
   }
-  // Shown although it is the default, because missing events are easy to overlook.
-  if (query.hideJoined) {
-    chips.push({ id: 'joined', label: 'Joined events hidden' });
+  if (!query.hideJoined) {
+    chips.push({ id: 'joined', label: 'Joined events shown' });
   }
   if (query.radiusKm) {
     chips.push({
@@ -281,7 +281,7 @@ export function withoutChip(query: EventQuery, chipId: string): EventQuery {
     case 'free':
       return { ...query, hasFreeSpots: false };
     case 'joined':
-      return { ...query, hideJoined: false };
+      return { ...query, hideJoined: true };
     case 'radius':
       return { ...query, radiusKm: undefined };
     case 'sort':

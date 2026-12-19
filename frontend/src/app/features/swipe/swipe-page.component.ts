@@ -19,7 +19,7 @@ import {
 } from '../../core/services/availability-preference.service';
 import { FriendsService } from '../../core/services/friends.service';
 import { LocationService } from '../../core/services/location.service';
-import { FEED_SIZE, ParticipationService } from '../../core/services/participation.service';
+import { ParticipationService } from '../../core/services/participation.service';
 import { AvailabilityToggleComponent } from '../../shared/components/availability-toggle/availability-toggle.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
@@ -65,7 +65,6 @@ export class SwipePageComponent {
   private readonly friendsService = inject(FriendsService);
   private readonly preference = inject(AvailabilityPreferenceService);
   private readonly decidedIds = new Set<number>();
-  private readonly joinedIds = signal<ReadonlySet<number>>(new Set());
   protected readonly friendsGoingCounts = toSignal(
     this.friendsService.getFriendsEvents(FRIENDS_EVENTS_SIZE).pipe(
       map(
@@ -78,10 +77,6 @@ export class SwipePageComponent {
   );
   protected readonly events = signal<EventSummary[]>([]);
   protected readonly currentEvents = computed(() => this.events().slice(0, 1));
-  protected readonly currentJoined = computed(() => {
-    const current = this.events()[0];
-    return !!current && this.joinedIds().has(current.id);
-  });
   protected readonly loading = signal(false);
   protected readonly feedError = signal(false);
   protected readonly message = signal('');
@@ -95,8 +90,7 @@ export class SwipePageComponent {
     if (this.onlyAvailable() && this.hiddenCount() > 0) {
       return "The upcoming events overlap your busy time — turn off \"Only when I'm free\" to see them";
     }
-    // Hiding joined events is the default, so it does not count as the user's own filter.
-    return filterChips(this.query(), 'swipe').some((chip) => chip.id !== 'joined')
+    return filterChips(this.query(), 'swipe').length
       ? 'No events match your filters — try changing them or browse Discover'
       : "You're all caught up — check back later or browse Discover";
   });
@@ -138,16 +132,15 @@ export class SwipePageComponent {
       .eventParams(this.query())
       .pipe(
         switchMap((params) =>
-          this.participation.getFeed(this.feedSize(), withOnlyAvailable(params, this.onlyAvailable())),
+          this.participation.getFeed(undefined, withOnlyAvailable(params, this.onlyAvailable())),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ content: incoming, hiddenCount, calendarUnavailable, joinedIds }) => {
+        next: ({ content: incoming, hiddenCount, calendarUnavailable }) => {
           // Each refill starts again from the earliest undecided events, so the latest count is the right one.
           this.hiddenCount.set(hiddenCount);
           this.calendarUnavailable.set(calendarUnavailable);
-          this.joinedIds.update((ids) => new Set([...ids, ...joinedIds]));
           this.events.update((events) => {
             const ids = new Set([...events.map((event) => event.id), ...this.decidedIds]);
             const additions = incoming.filter((event) => {
@@ -175,15 +168,10 @@ export class SwipePageComponent {
       return;
     }
     this.message.set('');
-    const joined = this.currentJoined();
-    // Nothing is saved for a joined event: swiping left there must not make the user leave it.
-    this.requestSucceeded = joined;
+    this.requestSucceeded = false;
     this.animationFinished = false;
     this.busy.set(true);
     this.decision.set(status);
-    if (joined) {
-      return;
-    }
     this.participation
       .setStatus(event.id, status)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -229,15 +217,8 @@ export class SwipePageComponent {
     void this.router.navigate(['/discover']);
   }
 
-  /** When joined events are shown the API returns them every time, so it has to look past the decided ones. */
-  private feedSize(): number {
-    return this.query().hideJoined ? FEED_SIZE : FEED_SIZE + this.decidedIds.size;
-  }
-
   private restartFeed(): void {
     this.feedRequest?.unsubscribe();
-    this.decidedIds.clear();
-    this.joinedIds.set(new Set());
     this.events.set([]);
     this.hiddenCount.set(0);
     this.calendarUnavailable.set(false);

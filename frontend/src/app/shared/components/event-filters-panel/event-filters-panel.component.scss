@@ -112,14 +112,9 @@ select {
   font: inherit;
 }
 
-.switches {
-  justify-content: center;
-}
-
 .switch {
-  display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: var(--space-md);
 }
 
 .hint {

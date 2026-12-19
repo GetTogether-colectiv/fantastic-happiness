@@ -7,7 +7,7 @@ import { AttendedEvent, EventSummary, SwipeFeed } from '../models/event.model';
 import { withFilter } from './events.service';
 import { ParticipationResponse, ParticipationStatus } from '../models/participation.model';
 import { MyEventsWhen } from '../models/participation.model'
-export const FEED_SIZE = 10;
+const FEED_SIZE = 10;
 
 @Injectable({ providedIn: 'root' })
 export class ParticipationService {

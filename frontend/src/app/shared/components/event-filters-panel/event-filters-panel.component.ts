@@ -72,6 +72,7 @@ export class EventFiltersPanelComponent {
   );
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly radii = RADIUS_OPTIONS_KM;
+  protected readonly showHideJoined = computed(() => this.mode() !== 'swipe');
   protected readonly showSort = computed(() => this.mode() !== 'map');
   protected readonly locationRefused = computed(() => this.location.state() === 'denied');
   protected readonly chips = computed(() =>
