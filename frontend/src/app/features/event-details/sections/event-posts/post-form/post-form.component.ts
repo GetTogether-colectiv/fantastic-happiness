@@ -4,9 +4,11 @@ import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bott
 import { MatIconModule } from '@angular/material/icon';
 import {
   ALLOWED_PHOTO_TYPES,
-  EventPost,
   INVALID_PHOTO_MESSAGE,
-  MAX_PHOTO_SIZE_BYTES,
+  isValidPhoto,
+} from '../../../../../core/models/photo.model';
+import {
+  EventPost,
   MAX_PHOTOS_PER_POST,
   TOO_MANY_PHOTOS_MESSAGE,
 } from '../../../../../core/models/post.model';
@@ -23,10 +25,6 @@ interface SelectedPhoto {
   file: File;
   // Local blob: URL used only for the preview; it must be revoked to free the memory.
   previewUrl: string;
-}
-
-function isValidPhoto(file: File): boolean {
-  return ALLOWED_PHOTO_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_PHOTO_SIZE_BYTES;
 }
 
 @Component({

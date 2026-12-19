@@ -63,6 +63,10 @@ public class Event {
         apply(request);
     }
 
+    void changeImage(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
     private void apply(CreateEventRequest request) {
         this.title = request.title();
         this.description = request.description();
@@ -73,7 +77,6 @@ public class Event {
         this.locationName = request.locationName();
         this.latitude = request.latitude();
         this.longitude = request.longitude();
-        this.imageUrl = request.imageUrl();
         this.capacity = request.capacity();
     }
 

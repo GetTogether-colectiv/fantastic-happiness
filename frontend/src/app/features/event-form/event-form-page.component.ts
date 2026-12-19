@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subject, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, of, switchMap } from 'rxjs';
 import {
   CATEGORY_LABELS,
   Coordinates,
@@ -27,6 +27,7 @@ import {
   toDateTimeLocal,
   toInstant,
 } from './event-form.validators';
+import { CoverPickerComponent } from './cover-picker/cover-picker.component';
 import { LocationPickerComponent } from './location-picker/location-picker.component';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -44,7 +45,6 @@ const FIELD_NAMES = [
   'locationName',
   'city',
   'capacity',
-  'imageUrl',
 ] as const;
 
 type FieldName = (typeof FIELD_NAMES)[number];
@@ -52,13 +52,14 @@ type FieldName = (typeof FIELD_NAMES)[number];
 const TITLE_MAX_LENGTH = 150;
 const LOCATION_NAME_MAX_LENGTH = 200;
 const CITY_MAX_LENGTH = 100;
-const IMAGE_URL_MAX_LENGTH = 500;
 const MINIMUM_CAPACITY = 1;
 const SNACK_BAR_DURATION_MS = 3000;
 const SERVER_ERROR_KEY = 'server';
 const CREATED_MESSAGE = 'Event created';
 const SAVED_MESSAGE = 'Changes saved';
 const SAVE_FAILED_MESSAGE = "Couldn't save the event. Please try again.";
+const COVER_FAILED_MESSAGE =
+  "Your event was saved, but the cover photo couldn't be updated. Please try again.";
 const NOT_ORGANIZER_MESSAGE = 'Only the organizer can edit this event.';
 const INVALID_VALUE_MESSAGE = 'Invalid value';
 
@@ -71,7 +72,6 @@ const FIELD_MESSAGES: Record<FieldName, Record<string, string>> = {
   locationName: { required: 'Location name is required', maxlength: 'Location name is too long' },
   city: { required: 'City is required', maxlength: 'City is too long' },
   capacity: { min: 'Capacity must be at least 1', integer: 'Capacity must be a whole number' },
-  imageUrl: { maxlength: 'Image URL is too long' },
 };
 
 function isFieldName(name: string): name is FieldName {
@@ -80,7 +80,13 @@ function isFieldName(name: string): name is FieldName {
 
 @Component({
   selector: 'app-event-form-page',
-  imports: [ReactiveFormsModule, EmptyStateComponent, ErrorStateComponent, LocationPickerComponent],
+  imports: [
+    ReactiveFormsModule,
+    CoverPickerComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    LocationPickerComponent,
+  ],
   templateUrl: './event-form-page.component.html',
   styleUrl: './event-form-page.component.scss',
 })
@@ -102,11 +108,15 @@ export class EventFormPageComponent {
   protected readonly loadState = signal<LoadState>(this.editing ? 'loading' : 'ready');
   protected readonly saving = signal(false);
   protected readonly submitError = signal('');
+  protected readonly savedCoverUrl = signal<string | null>(null);
+  protected readonly newCover = signal<File | null>(null);
+  // Set once the new event exists, so retrying a failed cover upload does not create it again.
+  private readonly createdId = signal<number | null>(null);
   protected readonly submitLabel = computed(() => {
     if (this.saving()) {
       return 'Saving…';
     }
-    return this.editing ? 'Save changes' : 'Create';
+    return this.editing || this.createdId() !== null ? 'Save changes' : 'Create';
   });
 
   protected readonly form = this.formBuilder.group(
@@ -123,7 +133,6 @@ export class EventFormPageComponent {
         Validators.min(MINIMUM_CAPACITY),
         integerValidator,
       ]),
-      imageUrl: ['', Validators.maxLength(IMAGE_URL_MAX_LENGTH)],
     },
     { validators: endAfterStartValidator },
   );
@@ -178,7 +187,10 @@ export class EventFormPageComponent {
     this.saving.set(true);
     this.submitError.set('');
     this.save(request)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap((event) => this.saveCover(event)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (event) => this.showSavedEvent(event.id),
         error: (error: unknown) => this.showSaveError(error),
@@ -222,8 +234,8 @@ export class EventFormPageComponent {
       city: event.city,
       location: coordinatesOf(event),
       capacity: event.capacity,
-      imageUrl: event.imageUrl ?? '',
     });
+    this.savedCoverUrl.set(event.imageUrl);
     this.form.markAllAsTouched();
     this.loadState.set('ready');
   }
@@ -243,9 +255,32 @@ export class EventFormPageComponent {
   }
 
   private save(request: EventRequest): Observable<EventDetails> {
-    return this.eventId === null
+    const id = this.eventId ?? this.createdId();
+    return id === null
       ? this.events.createEvent(request)
-      : this.events.updateEvent(this.eventId, request);
+      : this.events.updateEvent(id, request);
+  }
+
+  private saveCover(event: EventDetails): Observable<EventDetails> {
+    if (!this.editing) {
+      this.createdId.set(event.id);
+    }
+    return this.coverChange(event).pipe(
+      catchError(() => {
+        this.saving.set(false);
+        this.submitError.set(COVER_FAILED_MESSAGE);
+        return EMPTY;
+      }),
+    );
+  }
+
+  private coverChange(event: EventDetails): Observable<EventDetails> {
+    const file = this.newCover();
+    if (file) {
+      return this.events.uploadCover(event.id, file);
+    }
+    const removed = event.imageUrl !== null && this.savedCoverUrl() === null;
+    return removed ? this.events.removeCover(event.id) : of(event);
   }
 
   private toRequest(): EventRequest | null {
@@ -262,7 +297,6 @@ export class EventFormPageComponent {
       locationName: value.locationName.trim(),
       city: value.city.trim(),
       capacity: value.capacity,
-      imageUrl: value.imageUrl.trim() || null,
       latitude: value.location?.latitude ?? null,
       longitude: value.location?.longitude ?? null,
     };

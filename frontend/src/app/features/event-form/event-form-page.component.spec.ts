@@ -9,6 +9,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { EventDetails } from '../../core/models/event.model';
 import { NOMINATIM_REVERSE_URL } from '../../core/services/geocoding.service';
 import { AUTH_STORAGE_KEY, signIn } from '../../core/testing/auth-fixtures';
+import { CoverPickerComponent } from './cover-picker/cover-picker.component';
 import { EventFormPageComponent } from './event-form-page.component';
 import { toInstant } from './event-form.validators';
 import { LocationPickerComponent } from './location-picker/location-picker.component';
@@ -59,6 +60,9 @@ describe('EventFormPageComponent', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    // jsdom does not implement object URLs.
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {
@@ -163,7 +167,6 @@ describe('EventFormPageComponent', () => {
       locationName: 'Game Cafe',
       city: 'Cluj-Napoca',
       capacity: null,
-      imageUrl: null,
       latitude: null,
       longitude: null,
     });
@@ -217,6 +220,55 @@ describe('EventFormPageComponent', () => {
 
     await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
     expect(snackBar.open.mock.calls[0][0]).toBe('Changes saved');
+  });
+
+  function coverPicker(harness: RouterTestingHarness): CoverPickerComponent {
+    return harness.fixture.debugElement.query(By.directive(CoverPickerComponent))
+      .componentInstance as CoverPickerComponent;
+  }
+
+  it('uploads the cover after creating the event and retries only the cover', async () => {
+    const harness = await openForm('/events/new');
+    const root = harness.routeNativeElement as HTMLElement;
+    const cover = new File(['photo'], 'cover.jpg', { type: 'image/jpeg' });
+    fillValidForm(root);
+    coverPicker(harness).file.set(cover);
+    harness.detectChanges();
+
+    submitButton(root).click();
+    http.expectOne({ method: 'POST', url: '/api/events' }).flush({ ...EVENT, id: 9 });
+    const upload = http.expectOne({ method: 'PUT', url: '/api/events/9/cover' });
+    expect((upload.request.body as FormData).get('file')).toEqual(cover);
+    upload.flush(null, { status: 500, statusText: 'Server Error' });
+    harness.detectChanges();
+
+    expect(root.textContent).toContain("Your event was saved, but the cover photo couldn't be updated");
+    expect(snackBar.open).not.toHaveBeenCalled();
+
+    submitButton(root).click();
+    http.expectOne({ method: 'PUT', url: '/api/events/9' }).flush({ ...EVENT, id: 9 });
+    http.expectOne({ method: 'PUT', url: '/api/events/9/cover' }).flush({ ...EVENT, id: 9 });
+
+    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    expect(TestBed.inject(Router).url).toBe('/events/9');
+  });
+
+  it('shows the current cover when editing and removes it on save', async () => {
+    const event = { ...EVENT, imageUrl: 'https://example.com/cover.jpg' };
+    signIn(ORGANIZER_ID);
+    const harness = await openForm(`/events/${EVENT.id}/edit`);
+    http.expectOne(`/api/events/${EVENT.id}`).flush(event);
+    harness.detectChanges();
+    const root = harness.routeNativeElement as HTMLElement;
+    expect(root.querySelector('.preview')?.getAttribute('src')).toBe(event.imageUrl);
+
+    coverPicker(harness).savedUrl.set(null);
+    harness.detectChanges();
+    submitButton(root).click();
+
+    http.expectOne({ method: 'PUT', url: `/api/events/${EVENT.id}` }).flush(event);
+    http.expectOne({ method: 'DELETE', url: `/api/events/${EVENT.id}/cover` }).flush(EVENT);
+    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
   });
 
   it('sends anyone but the organizer back to the details page', async () => {
