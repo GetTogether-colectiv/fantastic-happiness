@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { FriendsEvent } from '../../../core/models/friend.model';
@@ -13,7 +14,14 @@ const ROW_SIZE = 10;
 
 @Component({
   selector: 'app-friends-events-row',
-  imports: [AvatarStackComponent, EventDatePipe, EventImagePipe, FriendsGoingPipe, RouterLink],
+  imports: [
+    AvatarStackComponent,
+    EventDatePipe,
+    EventImagePipe,
+    FriendsGoingPipe,
+    MatIconModule,
+    RouterLink,
+  ],
   templateUrl: './friends-events-row.component.html',
   styleUrl: './friends-events-row.component.scss',
 })
