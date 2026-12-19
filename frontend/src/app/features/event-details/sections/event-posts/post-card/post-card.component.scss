@@ -66,3 +66,74 @@ p {
   font-weight: 600;
   cursor: pointer;
 }
+
+.owner-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
+.owner-actions button {
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.danger {
+  color: var(--error-color);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.delete-confirmation {
+  background: var(--surface-color);
+  color: var(--text-color);
+  font-family: var(--font-family), sans-serif;
+  border-radius: var(--radius-md);
+
+  h2 {
+    color: inherit;
+    font-size: var(--font-size-xl);
+  }
+
+  mat-dialog-content {
+    color: var(--muted-color);
+    font-size: var(--font-size-md);
+  }
+
+  mat-dialog-actions {
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 var(--space-xl);
+    border: 1px solid var(--error-color);
+    border-radius: var(--radius-pill);
+    background: var(--error-color);
+    color: var(--on-primary-color);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .keep-post {
+    background: var(--surface-color);
+    border-color: var(--border-color);
+    color: var(--text-color);
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: var(--space-xs);
+  }
+}

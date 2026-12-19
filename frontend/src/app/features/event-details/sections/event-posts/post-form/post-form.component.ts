@@ -9,6 +9,7 @@ import {
   MAX_PHOTO_SIZE_BYTES,
   MAX_PHOTOS_PER_POST,
   TOO_MANY_PHOTOS_MESSAGE,
+  UpdatePostRequest,
 } from '../../../../../core/models/post.model';
 import { PostsService } from '../../../../../core/services/posts.service';
 import { StarRatingComponent } from '../../../../../shared/components/star-rating/star-rating.component';
@@ -17,6 +18,8 @@ const MAX_TEXT_LENGTH = 1000;
 
 interface PostFormData {
   eventId: number;
+  /** Set to change this post instead of writing a new one. */
+  post?: EventPost;
 }
 
 interface SelectedPhoto {
@@ -40,6 +43,7 @@ export class PostFormComponent {
   private readonly sheetRef = inject(MatBottomSheetRef<PostFormComponent>);
   private readonly posts = inject(PostsService);
 
+  protected readonly editing = this.data.post !== undefined;
   protected readonly maxTextLength = MAX_TEXT_LENGTH;
   protected readonly maxPhotos = MAX_PHOTOS_PER_POST;
   protected readonly acceptedPhotoTypes = ALLOWED_PHOTO_TYPES.join(',');
@@ -50,8 +54,8 @@ export class PostFormComponent {
   // Set once the post exists, so a failed photo upload can be retried without creating the post again.
   protected readonly createdPost = signal<EventPost | null>(null);
   protected readonly form = new FormGroup({
-    rating: new FormControl<number | null>(null, [Validators.required, Validators.min(1), Validators.max(5)]),
-    text: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MAX_TEXT_LENGTH)] }),
+    rating: new FormControl<number | null>(this.data.post?.rating ?? null, [Validators.required, Validators.min(1), Validators.max(5)]),
+    text: new FormControl(this.data.post?.text ?? '', { nonNullable: true, validators: [Validators.maxLength(MAX_TEXT_LENGTH)] }),
   });
 
   constructor() {
@@ -118,6 +122,10 @@ export class PostFormComponent {
     const text = this.form.controls.text.value.trim();
     this.submitting.set(true);
     this.submitError.set(null);
+    if (this.data.post) {
+      this.saveChanges(this.data.post, { rating, text: text || null });
+      return;
+    }
     this.posts.createPost(this.data.eventId, { rating, text: text || null }).subscribe({
       next: (post) => {
         this.createdPost.set(post);
@@ -128,6 +136,19 @@ export class PostFormComponent {
       error: () => {
         this.submitting.set(false);
         this.submitError.set("Your post couldn't be published. Please try again.");
+      },
+    });
+  }
+
+  private saveChanges(post: EventPost, request: UpdatePostRequest): void {
+    this.posts.updatePost(post.eventId, post.id, request).subscribe({
+      next: (updated) => {
+        this.submitting.set(false);
+        this.sheetRef.dismiss(updated);
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.submitError.set("Your changes couldn't be saved. Please try again.");
       },
     });
   }

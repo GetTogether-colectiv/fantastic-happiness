@@ -27,6 +27,7 @@ class PostService {
     private static final String EVENT_NOT_ENDED = "EVENT_NOT_ENDED";
     private static final String NOT_GOING = "NOT_GOING";
     private static final String POST_ALREADY_EXISTS = "POST_ALREADY_EXISTS";
+    private static final String NOT_POST_AUTHOR = "NOT_POST_AUTHOR";
 
     private final PostRepository postRepository;
     private final EventsApi eventsApi;
@@ -72,6 +73,31 @@ class PostService {
         PostDto createdPost = toDto(post, authorLookup.find(userId), List.of(), 0);
         eventPublisher.publishEvent(new PostCreated(post.getId(), eventId, userId));
         return createdPost;
+    }
+
+    PostDto update(Long userId, Long eventId, Long postId, UpdatePostRequest request) {
+        Post post = findOwnPost(userId, eventId, postId);
+        post.update(request.rating(), request.text());
+        postRepository.saveAndFlush(post);
+        long commentCount = commentRepository.countByPostIds(List.of(postId)).stream()
+                .mapToLong(CommentCount::getCount).sum();
+        return toDto(post, authorLookup.find(userId),
+                postPhotoService.findPhotoUrls(List.of(postId)).getOrDefault(postId, List.of()), commentCount);
+    }
+
+    /** The photos and comments of the post are removed with it by the database. */
+    void delete(Long userId, Long eventId, Long postId) {
+        postRepository.delete(findOwnPost(userId, eventId, postId));
+    }
+
+    private Post findOwnPost(Long userId, Long eventId, Long postId) {
+        Post post = postRepository.findById(postId)
+                .filter(found -> found.getEventId().equals(eventId))
+                .orElseThrow(() -> new NotFoundException("Post " + postId + " not found"));
+        if (!post.getUserId().equals(userId)) {
+            throw new ForbiddenException(NOT_POST_AUTHOR);
+        }
+        return post;
     }
 
     @Transactional(readOnly = true)
