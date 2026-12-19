@@ -277,6 +277,51 @@ describe('EventFormPageComponent', () => {
     });
   });
 
+  describe('time of a picked day', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('is kept from the saved event when only the day is changed while editing', async () => {
+      signIn(ORGANIZER_ID);
+      const harness = await openForm(`/events/${EVENT.id}/edit`);
+      http.expectOne(`/api/events/${EVENT.id}`).flush(EVENT);
+      harness.detectChanges();
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '02/01/2999');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtDate').value).toBe('02/01/2999');
+      expect(field(root, 'startsAtTime').value).toBe('10:00');
+      expect(field(root, 'endsAtTime').value).toBe('11:00');
+    });
+
+    it('is the next full hour when today is picked on a new event', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2030, 5, 10, 14, 20));
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '10/06/2030');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtTime').value).toBe('15:00');
+      expect(field(root, 'endsAtTime').value).toBe('16:00');
+      expect(root.textContent).not.toContain("Start can't be in the past");
+    });
+
+    it('stays 00:00 on a new event for a day after today', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2030, 5, 10, 14, 20));
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      fill(root, 'startsAtDate', '11/06/2030');
+      harness.detectChanges();
+
+      expect(field(root, 'startsAtTime').value).toBe('00:00');
+    });
+  });
+
   it('puts backend field errors back on the fields', async () => {
     const harness = await openForm('/events/new');
     const root = harness.routeNativeElement as HTMLElement;
