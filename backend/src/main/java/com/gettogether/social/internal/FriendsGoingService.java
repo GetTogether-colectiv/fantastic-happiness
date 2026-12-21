@@ -1,5 +1,6 @@
 package com.gettogether.social.internal;
 
+import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventsApi;
 import com.gettogether.participation.ParticipationApi;
 import com.gettogether.participation.ParticipationStatus;
@@ -9,7 +10,6 @@ import com.gettogether.users.UserSummary;
 import com.gettogether.users.UsersApi;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -55,20 +55,25 @@ class FriendsGoingService {
         return usersApi.findByIds(friendsGoingIds).stream().sorted(BY_NAME).toList();
     }
 
-    List<FriendsEvent> findFriendsEvents(Long userId, int size, boolean hideJoined) {
+    List<FriendsEvent> findFriendsEvents(Long userId, int size, boolean hideJoined, EventQuery query,
+                                        boolean notEndedOnly, boolean onlyAvailable) {
+        query.requireValid();
         List<Long> friendIds = socialApi.friendIds(userId);
         Map<Long, List<Long>> friendIdsByEvent = participationApi.goingEventIdsOf(friendIds);
         if (friendIdsByEvent.isEmpty()) {
             return List.of();
         }
+        Set<Long> candidates = new HashSet<>(friendIdsByEvent.keySet());
+        if (hideJoined) {
+            participationApi.listEventsFor(userId, ParticipationStatus.GOING).forEach(candidates::remove);
+        }
+        var events = eventsApi.findMatchingByIds(candidates, query, notEndedOnly, userId, onlyAvailable);
+        if (events.isEmpty()) {
+            return List.of();
+        }
         Map<Long, UserSummary> friendsById = usersApi.findByIds(friendIds).stream()
                 .collect(Collectors.toMap(UserSummary::id, Function.identity()));
-        Set<Long> excludedIds = hideJoined
-                ? Set.copyOf(participationApi.listEventsFor(userId, ParticipationStatus.GOING))
-                : Set.of();
-        Instant now = Instant.now();
-        return eventsApi.findByIds(friendIdsByEvent.keySet()).stream()
-                .filter(event -> event.endsAt().isAfter(now) && !excludedIds.contains(event.id()))
+        return events.stream()
                 .map(event -> new FriendsEvent(event, friendsOf(friendIdsByEvent.get(event.id()), friendsById)))
                 .filter(item -> !item.friends().isEmpty())
                 .sorted(MOST_FRIENDS_FIRST)

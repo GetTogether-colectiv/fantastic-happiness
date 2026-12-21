@@ -59,6 +59,18 @@ class EventService {
         return events.stream().map(summarizer(events)).toList();
     }
 
+    List<EventSummary> findMatchingByIds(Collection<Long> ids, EventQuery query, boolean notEndedOnly) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Specification<Event> filters = Specification.allOf(
+                (event, criteria, builder) -> event.get("id").in(ids),
+                EventSpecifications.matching(query, Instant.now(), notEndedOnly),
+                searchFilter(query.q()));
+        List<Event> events = eventRepository.findAll(filters);
+        return events.stream().map(summarizer(events)).toList();
+    }
+
     List<EventSummary> findUpcoming(Collection<Long> excludedIds, EventQuery query, int limit) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
