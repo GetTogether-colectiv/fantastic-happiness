@@ -173,7 +173,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
-    http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/me/friends-events?size=10&when=UPCOMING').flush([]);
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 
@@ -185,7 +185,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
-    http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/me/friends-events?size=10&when=UPCOMING').flush([]);
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     await loadEvent(harness);
     const location = TestBed.inject(Location);
@@ -203,7 +203,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
-    http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/me/friends-events?size=10&when=UPCOMING').flush([]);
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
     const card = TestBed.createComponent(EventCardComponent);
     card.componentRef.setInput('event', EVENT);
@@ -238,7 +238,7 @@ describe('Event details navigation', () => {
       totalPages: 0,
       last: true,
     });
-    http.expectOne('/api/me/friends-events?size=10').flush([]);
+    http.expectOne('/api/me/friends-events?size=10&when=UPCOMING').flush([]);
     http.expectOne('/api/calendar/status').flush({ connected: false, email: null });
   });
 

@@ -10,7 +10,7 @@
   />
 </section>
 
-<app-friends-events-row [hideJoined]="filter().hideJoined" />
+<app-friends-events-row [filter]="filter()" [onlyAvailable]="onlyAvailable()" />
 
 @switch (state()) {
   @case ('loading') {
