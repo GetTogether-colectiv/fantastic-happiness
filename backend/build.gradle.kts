@@ -60,7 +60,7 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
-// Rebuilds the demo data (the generated blocks of database/01..07; the demo photos in uploads/ are committed) from
+// Rebuilds the demo data (the generated blocks of database/01..07) from
 // database/tools/generate_seed.py. The output is identical on every run and is committed, so a machine without
 // Python only skips this step.
 val python: String? by lazy {
