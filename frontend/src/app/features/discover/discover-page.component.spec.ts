@@ -7,9 +7,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { EventSummary, Page } from '../../core/models/event.model';
 import { FriendsEvent } from '../../core/models/friend.model';
+import { AvailabilityPreferenceService } from '../../core/services/availability-preference.service';
 import { CalendarService } from '../../core/services/calendar.service';
 import { EventsService } from '../../core/services/events.service';
 import { FriendsService } from '../../core/services/friends.service';
+import { LocationService } from '../../core/services/location.service';
 import { DiscoverPageComponent } from './discover-page.component';
 import { SEARCH_DEBOUNCE_MS } from './event-search-bar/event-search-bar.component';
 
@@ -202,6 +204,129 @@ describe('DiscoverPageComponent search', () => {
   });
 });
 
+describe('Discover friends requests', () => {
+  const endpoint = '/api/me/friends-events';
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let getEvents: ReturnType<typeof vi.fn>;
+
+  beforeEach(async () => {
+    getEvents = vi.fn(() => of(EMPTY_PAGE));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'discover', component: DiscoverPageComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: EventsService, useValue: { getEvents, getCities: () => of([]) } },
+        { provide: CalendarService, useValue: { getStatus: () => of({ connected: true }) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  async function navigate(query = '') {
+    await harness.navigateByUrl('/discover' + query, DiscoverPageComponent);
+    TestBed.tick();
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  it('sends explicit upcoming and one request for a combined navigation', async () => {
+    await navigate('?onlyAvailable=false');
+    const initial = http.expectOne((req) => req.url === endpoint);
+    expect(initial.request.urlWithParams).toBe(endpoint + '?size=10&when=UPCOMING');
+    initial.flush([]);
+    await navigate('?q=jazz&categories=MUSIC,ART&city=Cluj&when=ALL&from=2027-01-01&to=2027-01-02' +
+      '&free=1&joined=1&onlyAvailable=true&sort=PUBLISHED&dir=ASC');
+    const pending = http.expectOne((req) => req.url === endpoint);
+    const params = pending.request.params;
+    expect(Object.fromEntries(params.keys().map((key) => [key, params.getAll(key)]))).toEqual({
+      size: ['10'], when: ['ALL'], q: ['jazz'], categories: ['MUSIC', 'ART'], city: ['Cluj'],
+      from: [new Date(2027, 0, 1).toISOString()], to: [new Date(2027, 0, 2, 23, 59, 59, 999).toISOString()],
+      hasFreeSpots: ['true'], hideJoined: ['false'], onlyAvailable: ['true'],
+    });
+    pending.flush([]);
+  });
+
+  it('updates search, clear, chip removal and availability independently', async () => {
+    await navigate('?city=Cluj&onlyAvailable=false');
+    http.expectOne((req) => req.url === endpoint).flush([]);
+    await navigate('?city=Cluj&q=jazz&onlyAvailable=false');
+    http.expectOne((req) => req.params.get('q') === 'jazz' && req.params.get('city') === 'Cluj').flush([]);
+    const page = await navigate('?city=Cluj&onlyAvailable=false');
+    http.expectOne((req) => !req.params.has('q') && req.params.get('city') === 'Cluj').flush([]);
+    page.querySelector<HTMLButtonElement>('.chip')!.click();
+    await harness.fixture.whenStable();
+    TestBed.tick();
+    http.expectOne(endpoint + '?size=10&when=UPCOMING').flush([]);
+    await navigate('?onlyAvailable=true');
+    http.expectOne((req) => req.params.get('onlyAvailable') === 'true').flush([]);
+  });
+
+  it('keeps search and remembered availability when resetting the applied filters', async () => {
+    vi.spyOn(TestBed.inject(AvailabilityPreferenceService), 'onlyAvailable').mockReturnValue(true);
+    const page = await navigate('?filters=open&city=Cluj&q=jazz&when=PAST');
+    http.expectOne((req) => req.url === endpoint && req.params.get('city') === 'Cluj').flush([]);
+    page.querySelector<HTMLButtonElement>('.reset')!.click();
+    TestBed.tick();
+    http.expectNone((req) => req.url === endpoint);
+    page.querySelector<HTMLButtonElement>('.apply')!.click();
+    await harness.fixture.whenStable();
+    TestBed.tick();
+    http.expectOne(endpoint + '?size=10&when=UPCOMING&q=jazz&onlyAvailable=true').flush([]);
+  });
+
+  it('ignores panel drafts, equivalent searches and sorting, including distance', async () => {
+    const locate = vi.spyOn(TestBed.inject(LocationService), 'locate').mockResolvedValue(null);
+    await navigate();
+    http.expectOne((req) => req.url === endpoint).flush([]);
+    const page = await navigate('?filters=open');
+    page.querySelector<HTMLInputElement>('.switch input')!.click();
+    TestBed.tick();
+    await navigate('?q=x');
+    await navigate('?sort=STARTS_AT&dir=DESC');
+    await navigate('?sort=DISTANCE');
+    expect(locate).toHaveBeenCalledTimes(1); // Only the main list needs distance sorting.
+    http.expectNone((req) => req.url === endpoint);
+  });
+
+  it('resolves coordinates for radius and preserves explicit time selections', async () => {
+    vi.spyOn(TestBed.inject(LocationService), 'locate').mockResolvedValue({ latitude: 46, longitude: 23 });
+    for (const when of ['PAST', 'HAPPENING_NOW']) {
+      await navigate('?radius=5&when=' + when);
+      const pending = http.expectOne((req) => req.url === endpoint);
+      expect(pending.request.params.get('when')).toBe(when);
+      expect(pending.request.params.get('latitude')).toBe('46');
+      expect(pending.request.params.get('longitude')).toBe('23');
+      expect(pending.request.params.get('radiusKm')).toBe('5');
+      pending.flush([]);
+    }
+  });
+
+  it('loads the next main page without fetching the row again', async () => {
+    getEvents.mockReturnValueOnce(of({ ...EMPTY_PAGE, last: false, content: [EVENT] }));
+    let intersect!: () => void;
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {
+        intersect = () => callback([{ isIntersecting: true }]);
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    });
+    await navigate();
+    http.expectOne((req) => req.url === endpoint).flush([]);
+    intersect();
+    TestBed.tick();
+    expect(getEvents).toHaveBeenLastCalledWith(expect.anything(), 1);
+    http.expectNone((req) => req.url === endpoint);
+  });
+});
+
 const FRIENDS_EVENT: FriendsEvent = {
   event: {
     id: 7,
@@ -241,7 +366,7 @@ describe('DiscoverPageComponent', () => {
   it('shows the friends row below the filters', () => {
     friendsEvents = vi.fn(() => of([FRIENDS_EVENT]));
     const page = render();
-    expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10, true);
+    expect(friendsEvents).toHaveBeenCalledExactlyOnceWith(10, { when: 'UPCOMING' });
     expect(page.querySelector('.filters + app-friends-events-row')).not.toBeNull();
     expect(page.querySelectorAll('app-friends-events-row a.card')).toHaveLength(1);
   });
