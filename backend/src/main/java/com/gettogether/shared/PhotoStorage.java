@@ -3,6 +3,7 @@ package com.gettogether.shared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -36,7 +37,6 @@ public class PhotoStorage {
     PhotoStorage(@Value("${app.uploads.dir}") Path uploadsDir,
             @Value("${spring.servlet.multipart.max-file-size}") DataSize maxFileSize,
             @Value("${server.servlet.context-path}") String contextPath) {
-        // Absolute, so the files land in the same place no matter which directory relative paths resolve against.
         this.uploadsDir = uploadsDir.toAbsolutePath().normalize();
         this.maxFileSize = maxFileSize;
         this.invalidPhotoMessage = "Only JPG, PNG or WebP up to " + maxFileSize.toMegabytes() + " MB";
@@ -94,10 +94,16 @@ public class PhotoStorage {
             throw new BadRequestException(INVALID_FILE_NAME_MESSAGE);
         }
         Resource photo = new FileSystemResource(uploadsDir.resolve(fileName));
-        if (!photo.isReadable()) {
-            throw new NotFoundException("Photo " + fileName + " not found");
+        if (photo.isReadable()) {
+            return photo;
         }
-        return photo;
+        if (fileName.startsWith("demo-photo-") && fileName.endsWith(".jpg")) {
+            Resource demo = new ClassPathResource("demo-photos/" + fileName);
+            if (demo.isReadable()) {
+                return demo;
+            }
+        }
+        throw new NotFoundException("Photo " + fileName + " not found");
     }
 
     private static boolean isPlainFileName(String fileName) {

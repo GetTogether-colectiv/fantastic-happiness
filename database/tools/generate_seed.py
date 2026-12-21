@@ -14,8 +14,8 @@ Appends a generated block to each hand-written seed script, after the line
 Everything above the marker is hand-written and is never changed. Everything below it is replaced on every run,
 so running the script twice gives the same files. The base data is read from the part above the marker only.
 
-The photos referenced by the seeded posts are committed in backend/uploads (see PHOTO_FILES); the script only
-checks that they exist.
+Seeded posts use bundled photos from backend/src/main/resources/demo-photos (see PHOTO_FILES).
+The script only checks that they exist.
 
 The generator is deterministic: it uses a fixed random seed, so the same SQL is produced on every run, and
 every date in the SQL is relative to now(), so upcoming events stay upcoming and past events stay past.
@@ -32,7 +32,7 @@ import random
 
 SEED = 20260101
 DATABASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_PHOTOS_DIR = DATABASE_DIR.parent / "backend" / "uploads"
+DEFAULT_PHOTOS_DIR = DATABASE_DIR.parent / "backend" / "src" / "main" / "resources" / "demo-photos"
 
 MARKER = "-- >>> GENERATED DEMO DATA (database/tools/generate_seed.py) >>>"
 TIMEZONE_SQL = "SET timezone = 'Europe/Bucharest';\n"
@@ -43,7 +43,7 @@ SEED_FILES = {"users": "01_users.sql", "events": "02_events.sql", "participation
 DAY_START = "date_trunc('day', now())"
 CATEGORIES = ["MUSIC", "SPORTS", "ART", "FOOD", "TECH", "NIGHTLIFE", "OUTDOORS", "EDUCATION", "OTHER"]
 
-# Pexels photos committed in backend/uploads, named demo-photo-<photographer>-<pexels id>.jpg.
+# Bundled Pexels photos, named demo-photo-<photographer>-<pexels id>.jpg.
 PHOTO_FILES = [
     "demo-photo-biekir-litovchenko-30529409.jpg",
     "demo-photo-caleboquendo-3023317.jpg",
