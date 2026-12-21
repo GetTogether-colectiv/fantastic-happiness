@@ -86,9 +86,13 @@ class CalendarConnectionController {
         Cookie verifier = WebUtils.getCookie(request, BROWSER_COOKIE);
         Optional<Long> user = states.consume(request.getParameter("state"),
                 verifier == null ? null : verifier.getValue());
-        boolean connected = user.isPresent() && completeConnection(user.get(), request);
-
-        String path = connected ? "/profile?calendar=connected" : "/profile?calendar=error";
+        String path;
+        try {
+            boolean connected = user.isPresent() && completeConnection(user.get(), request);
+            path = connected ? "/profile?calendar=connected" : "/profile?calendar=error";
+        } catch (GoogleCalendarClient.MissingPermissionsException exception) {
+            path = "/profile?calendar=missing_permissions";
+        }
         var response = ResponseEntity.status(HttpStatus.FOUND)
                 .location(properties.getFrontendOrigin().resolve(path))
                 .cacheControl(CacheControl.noStore())

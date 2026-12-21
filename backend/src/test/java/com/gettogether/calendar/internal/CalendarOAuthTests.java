@@ -88,6 +88,7 @@ class CalendarOAuthTests {
     private static final String REDIRECT_URI = "http://localhost:8080" + CALLBACK;
     private static final String CONNECTED = FRONTEND + "/profile?calendar=connected";
     private static final String ERROR = FRONTEND + "/profile?calendar=error";
+    private static final String MISSING_PERMISSIONS = FRONTEND + "/profile?calendar=missing_permissions";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
     private static final String REVOKE_URL = "https://oauth2.googleapis.com/revoke";
     private static final String USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
@@ -328,14 +329,42 @@ class CalendarOAuthTests {
                 Arguments.of(withException(new IOException("dummy-failure-detail")), "TRANSPORT_ERROR"));
     }
 
+    @Test
+    void acceptsFreshConsentAfterPartialGrantAndRepeatedImmediateDisconnects() throws Exception {
+        google.expect(requestTo(TOKEN_URL)).andRespond(withSuccess("""
+                {"access_token":"dummy-access","refresh_token":"dummy-refresh","expires_in":3600,"scope":"email"}
+                """, MediaType.APPLICATION_JSON));
+        callback(begin(), CODE).andExpect(redirectedUrl(MISSING_PERMISSIONS));
+        assertThat(repository.findById(USER)).isEmpty();
+        google.verify();
+        google.reset();
+
+        expectExchange("calendar@example.test");
+        callback(begin(), CODE).andExpect(redirectedUrl(CONNECTED));
+        google.verify();
+
+        for (int cycle = 0; cycle < 2; cycle++) {
+            google.reset();
+            expectRevocation("dummy-refresh%2B%2F%3D", withStatus(HttpStatus.OK));
+            expectExchange("calendar@example.test");
+            mvc.perform(delete(CONNECTION).contextPath(CONTEXT)
+                            .header(HttpHeaders.AUTHORIZATION, tokens.bearer(USER)))
+                    .andExpect(status().isNoContent());
+            assertThat(repository.findById(USER)).isEmpty();
+            callback(begin(), CODE).andExpect(redirectedUrl(CONNECTED));
+            assertThat(repository.findById(USER)).isPresent();
+            google.verify();
+        }
+    }
+
     @ParameterizedTest(name = "invalid token response {index}")
     @MethodSource("invalidTokenResponses")
-    void rejectsInvalidTokenResponsesWithoutOverwritingAnExistingConnection(String body, String reason,
+    void rejectsInvalidTokenResponsesWithoutOverwritingAnExistingConnection(String body, String reason, String redirect,
                                                                               CapturedOutput logs) throws Exception {
         repository.save(new CalendarConnection(USER, "existing@example.test", "access", "refresh", Instant.now()));
         Attempt attempt = begin();
         google.expect(requestTo(TOKEN_URL)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
-        callback(attempt, CODE).andExpect(redirectedUrl(ERROR));
+        callback(attempt, CODE).andExpect(redirectedUrl(redirect));
         assertThat(repository.findById(USER).orElseThrow().getGoogleEmail()).isEqualTo("existing@example.test");
         google.verify();
         assertThat(logs.getAll()).contains("stage=TOKEN reason=" + reason)
@@ -346,11 +375,11 @@ class CalendarOAuthTests {
         return Stream.of(
                 Arguments.of("""
                         {"access_token":"dummy-access","expires_in":3600}
-                        """, "MISSING_REFRESH_TOKEN"),
+                        """, "MISSING_REFRESH_TOKEN", ERROR),
                 Arguments.of("""
                         {"access_token":"dummy-access","refresh_token":"dummy-refresh","expires_in":3600,"scope":"email"}
-                        """, "REQUIRED_SCOPE_MISSING"),
-                Arguments.of("dummy-malformed-provider-body", "INVALID_RESPONSE"));
+                        """, "REQUIRED_SCOPE_MISSING", MISSING_PERMISSIONS),
+                Arguments.of("dummy-malformed-provider-body", "INVALID_RESPONSE", ERROR));
     }
 
     @Test
@@ -446,8 +475,8 @@ class CalendarOAuthTests {
                 .andExpect(content().string(containsString("code=" + CODE)))
                 .andExpect(content().string(containsString("redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fapi%2Fcalendar%2Foauth%2Fcallback")))
                 .andRespond(withSuccess("""
-                        {"access_token":"dummy-access","refresh_token":"dummy-refresh+/=","expires_in":3600}
-                        """, MediaType.APPLICATION_JSON));
+                        {"access_token":"dummy-access","refresh_token":"dummy-refresh+/=","expires_in":3600,"scope":"%s"}
+                        """.formatted(SCOPES), MediaType.APPLICATION_JSON));
     }
 
     private record Attempt(String state, Cookie cookie) {

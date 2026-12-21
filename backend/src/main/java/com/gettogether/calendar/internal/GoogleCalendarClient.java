@@ -107,7 +107,7 @@ class GoogleCalendarClient {
         }
         if (!tokens.hasRequiredScopes()) {
             record(TOKEN, REQUIRED_SCOPE_MISSING);
-            return Optional.empty();
+            throw new MissingPermissionsException();
         }
         Instant expiresAt = time.now().plusSeconds(tokens.expiresIn());
 
@@ -262,6 +262,9 @@ class GoogleCalendarClient {
             availability(stage, INVALID_REQUEST);
         }
         throw new CalendarAvailabilityException(UPSTREAM_FAILURE);
+    }
+
+    static final class MissingPermissionsException extends RuntimeException {
     }
 
     static final class AccessTokenRejectedException extends RuntimeException {
