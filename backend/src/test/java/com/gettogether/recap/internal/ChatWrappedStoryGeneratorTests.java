@@ -1,6 +1,8 @@
 package com.gettogether.recap.internal;
 
 import com.gettogether.shared.ServiceUnavailableException;
+import com.gettogether.ai.AiProvider;
+import com.gettogether.ai.AiProviders;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -84,8 +86,8 @@ class ChatWrappedStoryGeneratorTests {
                 .isInstanceOf(ServiceUnavailableException.class);
     }
 
-    private static ChatWrappedStoryGenerator generator(ChatWrappedStoryGenerator.Provider... providers) {
-        return new ChatWrappedStoryGenerator(List.of(providers), Duration.ofHours(1));
+    private static ChatWrappedStoryGenerator generator(AiProvider... providers) {
+        return new ChatWrappedStoryGenerator(new AiProviders(List.of(providers), Duration.ofHours(1)));
     }
 
     private static String json(String body, long eventId) {
@@ -106,13 +108,14 @@ class ChatWrappedStoryGeneratorTests {
             this.replies = replies;
         }
 
-        ChatWrappedStoryGenerator.Provider provider(String name) {
+        AiProvider provider(String name) {
             ChatModel model = prompt -> {
                 userMessages.add(prompt.getUserMessage().getText());
                 String reply = replies.apply(calls.getAndIncrement());
                 return new ChatResponse(List.of(new Generation(new AssistantMessage(reply))));
             };
-            return new ChatWrappedStoryGenerator.Provider(name, ChatClient.create(model));
+            ChatClient client = ChatClient.create(model);
+            return new AiProvider(name, client, client, false);
         }
     }
 }
