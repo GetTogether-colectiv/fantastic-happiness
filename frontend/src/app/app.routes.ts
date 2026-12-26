@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LOGIN_PATH, REGISTER_PATH } from './core/auth/auth-navigation';
+import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { landingGuard } from './core/guards/landing.guard';
 
@@ -128,6 +129,13 @@ export const routes: Routes = [
           data: { title: 'Profile' },
           loadComponent: () =>
             import('./features/friends/user-page.component').then((m) => m.UserPageComponent),
+        },
+        {
+          path: 'admin/review',
+          canActivate: [adminGuard],
+          data: { title: 'Review events' },
+          loadComponent: () =>
+            import('./features/admin/review-page.component').then((m) => m.ReviewPageComponent),
         },
         { path: '**', redirectTo: 'discover' },
       ] satisfies Routes
