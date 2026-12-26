@@ -1,5 +1,6 @@
 package com.gettogether.events.internal;
 
+import com.gettogether.events.EventStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -17,9 +18,18 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     @Query("select e from Event e where e.id = :id")
     Optional<Event> findByIdForUpdate(Long id);
 
-    List<Event> findByEndsAtBetween(Instant from, Instant to);
+    List<Event> findByStatusAndEndsAtBetween(EventStatus status, Instant from, Instant to);
 
-    @Query("select distinct e.city from Event e where e.city is not null order by e.city")
+    List<Event> findByStatusAndFlaggedAtIsNull(EventStatus status);
+
+    List<Event> findByStatusAndFlaggedAtIsNotNullOrderByFlaggedAt(EventStatus status);
+
+    List<Event> findByOrganizerIdOrderByCreatedAtDesc(Long organizerId);
+
+    boolean existsByIdAndStatus(Long id, EventStatus status);
+
+    @Query("select distinct e.city from Event e where e.city is not null "
+            + "and e.status = com.gettogether.events.EventStatus.PUBLISHED order by e.city")
     List<String> findCities();
 
     @Modifying(flushAutomatically = true)

@@ -1,0 +1,53 @@
+@if (notice()) {
+  <p class="notice" role="alert">{{ notice() }}</p>
+}
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Loading events to review…</p>
+  }
+  @case ('error') {
+    <app-error-state message="We couldn't load the review queue." (retry)="load()" />
+  }
+  @case ('loaded') {
+    @for (item of items(); track item.id) {
+      <article class="item">
+        <img [src]="item.imageUrl | eventImage" alt="" />
+        <div class="body">
+          <h2>{{ item.title }}</h2>
+          <p class="meta">
+            {{ categoryLabels[item.category] }} · {{ item.startsAt | date: 'medium' }} ·
+            {{ item.locationName }}, {{ item.city }} · by {{ item.organizerName }}
+          </p>
+          <p class="reason"><strong>Why it is here:</strong> {{ item.reason }}</p>
+          @if (item.description) {
+            <p class="description">{{ item.description }}</p>
+          }
+          <label>
+            Reason shown to the organizer if you reject it (optional)
+            <input #reason type="text" maxlength="500" />
+          </label>
+          <div class="actions">
+            <button
+              type="button"
+              class="approve"
+              [disabled]="deciding() === item.id"
+              (click)="approve(item)"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              class="reject"
+              [disabled]="deciding() === item.id"
+              (click)="reject(item, reason.value)"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <app-empty-state icon="fact_check" title="Nothing to review" />
+    }
+  }
+}

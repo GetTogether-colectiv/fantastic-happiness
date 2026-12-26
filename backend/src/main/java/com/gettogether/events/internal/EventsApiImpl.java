@@ -2,6 +2,7 @@ package com.gettogether.events.internal;
 
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventQuery;
+import com.gettogether.events.EventStatus;
 import com.gettogether.events.EventSummary;
 import com.gettogether.events.EventsApi;
 import org.springframework.stereotype.Service;
@@ -9,7 +10,9 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 class EventsApiImpl implements EventsApi {
@@ -26,7 +29,9 @@ class EventsApiImpl implements EventsApi {
 
     @Override
     public Optional<EventDetails> findById(Long id) {
-        return eventRepository.findById(id).map(EventMapper::toDetails);
+        return eventRepository.findById(id)
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+                .map(EventMapper::toDetails);
     }
 
     @Override
@@ -48,11 +53,20 @@ class EventsApiImpl implements EventsApi {
 
     @Override
     public boolean exists(Long id) {
-        return eventRepository.existsById(id);
+        return eventRepository.existsByIdAndStatus(id, EventStatus.PUBLISHED);
+    }
+
+    @Override
+    public Map<Long, String> findDescriptions(Collection<Long> ids) {
+        return eventRepository.findAllById(ids).stream()
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED && event.getDescription() != null)
+                .collect(Collectors.toMap(Event::getId, Event::getDescription));
     }
 
     @Override
     public List<EventDetails> findEndedBetween(Instant from, Instant to) {
-        return eventRepository.findByEndsAtBetween(from, to).stream().map(EventMapper::toDetails).toList();
+        return eventRepository.findByStatusAndEndsAtBetween(EventStatus.PUBLISHED, from, to).stream()
+                .map(EventMapper::toDetails)
+                .toList();
     }
 }

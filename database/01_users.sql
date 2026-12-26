@@ -6,7 +6,8 @@ CREATE TABLE users
     password_hash VARCHAR(100) NOT NULL,
     avatar_url    VARCHAR(500),
     city          VARCHAR(100),
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    role          VARCHAR(10)  NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'))
 );
 
 CREATE TABLE user_preferred_categories

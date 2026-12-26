@@ -3,8 +3,10 @@ package com.gettogether.events;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+/** Only published events exist as far as this API is concerned. */
 public interface EventsApi {
 
     Optional<EventDetails> findById(Long id);
@@ -24,6 +26,11 @@ public interface EventsApi {
     List<EventSummary> findUpcoming(Collection<Long> excludedIds, EventQuery query, int limit);
 
     boolean exists(Long id);
+
+    /**
+     * The descriptions of the given events, by event id. Events without a description are left out.
+     */
+    Map<Long, String> findDescriptions(Collection<Long> ids);
 
     /**
      * Events whose end time falls within the given period, both ends included.

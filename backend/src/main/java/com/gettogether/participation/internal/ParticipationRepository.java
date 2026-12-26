@@ -33,7 +33,7 @@ interface ParticipationRepository extends JpaRepository<Participation, Long> {
             select e.category as category, p.status as status, count(*) as total
             from participations p
             join events e on e.id = p.event_id
-            where p.user_id = :userId and p.created_at >= :since
+            where p.user_id = :userId and p.created_at >= :since and e.status = 'PUBLISHED'
             group by e.category, p.status
             """, nativeQuery = true)
     List<CategoryStatusCount> countByUserIdAndCategorySince(Long userId, Instant since);

@@ -2,6 +2,7 @@ package com.gettogether.events.internal;
 
 import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventSort;
+import com.gettogether.events.EventStatus;
 import com.gettogether.events.EventTime;
 import com.gettogether.events.SortDirection;
 import com.gettogether.shared.EventCategory;
@@ -71,12 +72,17 @@ final class EventSpecifications {
                 ? (event, criteria, builder) -> builder.greaterThan(event.get("endsAt"), now)
                 : happening(query.when(), now);
         return Specification.allOf(
+                published(),
                 time,
                 inCategories(query.categories()),
                 inCity(query.city()),
                 startsBetween(query.from(), query.to()),
                 hasFreeSpots(query.hasFreeSpots()),
                 withinRadius(query.latitude(), query.longitude(), query.radiusKm()));
+    }
+
+    static Specification<Event> published() {
+        return (event, query, builder) -> builder.equal(event.get("status"), EventStatus.PUBLISHED);
     }
 
     static Specification<Event> happening(EventTime when, Instant now) {

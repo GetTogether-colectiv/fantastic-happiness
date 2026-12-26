@@ -1,10 +1,12 @@
 package com.gettogether.events.internal;
 
 import com.gettogether.events.EventQuery;
+import com.gettogether.events.EventStatus;
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventSummary;
 import com.gettogether.shared.NotFoundException;
 import com.gettogether.users.CurrentUserProvider;
+import com.gettogether.users.UsersApi;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -31,14 +33,17 @@ class EventController {
     private final DiscoverService discoverService;
     private final EventAvailability availability;
     private final CurrentUserProvider currentUserProvider;
+    private final UsersApi usersApi;
 
     EventController(EventRepository eventRepository, EventService eventService, DiscoverService discoverService,
-                    EventAvailability availability, CurrentUserProvider currentUserProvider) {
+                    EventAvailability availability, CurrentUserProvider currentUserProvider,
+                    UsersApi usersApi) {
         this.eventRepository = eventRepository;
         this.eventService = eventService;
         this.discoverService = discoverService;
         this.availability = availability;
         this.currentUserProvider = currentUserProvider;
+        this.usersApi = usersApi;
     }
 
     @GetMapping
@@ -74,7 +79,11 @@ class EventController {
     @GetMapping("/{id}")
     @Operation(summary = "Get the full details of an event")
     EventDetails findById(@PathVariable Long id) {
+        Long userId = currentUserProvider.currentUserId();
         return eventRepository.findById(id)
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED
+                        || event.getOrganizerId().equals(userId)
+                        || usersApi.isAdmin(userId))
                 .map(EventMapper::toDetails)
                 .orElseThrow(() -> new NotFoundException("Event " + id + " not found"));
     }

@@ -1,6 +1,11 @@
 spring:
   application:
     name: gettogether
+  # Local settings such as the admin account, read from the git-ignored .env file in the repository root.
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
   autoconfigure:
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
@@ -31,6 +36,10 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  admin:
+    email: "${ADMIN_EMAIL:}"
+    password: "${ADMIN_PASSWORD:}"
+    name: "${ADMIN_NAME:Administrator}"
   jwt:
     secret: ${APP_JWT_SECRET}
   uploads:
@@ -40,6 +49,16 @@ app:
     client-secret: "${GOOGLE_CLIENT_SECRET:}"
     redirect-uri: "${GOOGLE_REDIRECT_URI:http://localhost:${server.port}${server.servlet.context-path}/calendar/oauth/callback}"
     frontend-origin: "${GOOGLE_FRONTEND_ORIGIN:http://localhost:4200}"
+
+  ai:
+    gemini:
+      api-key: "${GEMINI_API_KEY:}"
+      base-url: https://generativelanguage.googleapis.com
+      model: gemini-3.5-flash
+    ollama:
+      enabled: "${OLLAMA_ENABLED:${WRAPPED_OLLAMA_ENABLED:false}}"
+      base-url: http://localhost:11434
+      model: llama3.1:8b
 
 gettogether:
   cors:

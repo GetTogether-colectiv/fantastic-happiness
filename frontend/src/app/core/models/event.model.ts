@@ -1,3 +1,4 @@
+import { EventStatus } from './review.model';
 export type EventCategory =
   'MUSIC' | 'SPORTS' | 'ART' | 'FOOD' | 'TECH' | 'NIGHTLIFE' | 'OUTDOORS' | 'EDUCATION' | 'OTHER';
 
@@ -24,6 +25,8 @@ export interface EventDetails extends EventSummary {
   description: string | null;
   organizerId: number;
   createdAt: string;
+  status?: EventStatus;
+  rejectionReason?: string | null;
 }
 
 /** A past event the current user went to, as returned by GET /me/attended-events. */

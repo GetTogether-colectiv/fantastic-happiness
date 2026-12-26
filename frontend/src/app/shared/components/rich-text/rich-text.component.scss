@@ -1,0 +1,57 @@
+.bold {
+  font-weight: 800;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.color-gold {
+  color: #ffd166;
+}
+
+.color-coral {
+  color: #ff8a80;
+}
+
+.color-mint {
+  color: #8ff0c4;
+}
+
+.color-sky {
+  color: #8fd3ff;
+}
+
+.color-pink {
+  color: #ff9ed8;
+}
+
+.sentence {
+  display: block;
+  animation: reveal 0.5s ease-out both;
+  animation-delay: calc(0.25s + var(--line) * 0.35s);
+
+  & + .sentence {
+    margin-top: var(--space-md);
+  }
+}
+
+[class^='color-'] {
+  padding: 0 0.15em;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0.25em;
+  box-decoration-break: clone;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sentence {
+    animation: none;
+  }
+}
