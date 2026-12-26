@@ -1,6 +1,6 @@
 package com.gettogether.notifications.internal;
 
-import com.gettogether.events.EventCreated;
+import com.gettogether.events.EventPublished;
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventsApi;
 import com.gettogether.posts.PostCreated;
@@ -42,7 +42,7 @@ class NotificationListeners {
     }
 
     @ApplicationModuleListener
-    void on(EventCreated event) {
+    void on(EventPublished event) {
         Optional<EventDetails> created = eventsApi.findById(event.eventId());
         if (created.isEmpty()) {
             return;

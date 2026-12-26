@@ -19,6 +19,13 @@ CREATE TABLE events (
     organizer_id  BIGINT           NOT NULL,
     going_count   INT              NOT NULL DEFAULT 0 CHECK (going_count >= 0),
     created_at    TIMESTAMPTZ      NOT NULL DEFAULT now(),
+    -- Events inserted directly, such as the seed data, are already published.
+    status        VARCHAR(10)      NOT NULL DEFAULT 'PUBLISHED' CHECK (status IN ('PENDING', 'PUBLISHED', 'REJECTED')),
+    revision      INT              NOT NULL DEFAULT 0,
+    review_reason VARCHAR(500),
+    flagged_at    TIMESTAMPTZ,
+    published_at  TIMESTAMPTZ      DEFAULT now(),
+    requires_admin BOOLEAN         NOT NULL DEFAULT false,
     CHECK (ends_at > starts_at)
 );
 

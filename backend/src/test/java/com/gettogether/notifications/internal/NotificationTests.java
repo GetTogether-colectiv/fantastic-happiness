@@ -2,7 +2,7 @@ package com.gettogether.notifications.internal;
 
 import com.gettogether.TestJwtTokens;
 import com.gettogether.TestcontainersConfiguration;
-import com.gettogether.events.EventCreated;
+import com.gettogether.events.EventPublished;
 import com.gettogether.posts.PostCreated;
 import com.gettogether.posts.PostsApi;
 import com.gettogether.shared.UserQueues;
@@ -108,7 +108,7 @@ class NotificationTests {
 
     @Test
     void newEventNotifiesUsersPreferringItsCategoryExceptTheOrganizer() {
-        publishEventCreated();
+        publishEventPublished();
 
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(countFor(techFan, "NEW_EVENT")).isEqualTo(1));
         assertThat(countFor(organizer, "NEW_EVENT")).isZero();
@@ -124,8 +124,8 @@ class NotificationTests {
 
     @Test
     void sameEventNeverNotifiesTheSameUserTwice() {
-        publishEventCreated();
-        publishEventCreated();
+        publishEventPublished();
+        publishEventPublished();
 
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(countFor(techFan, "NEW_EVENT")).isEqualTo(1));
         await().during(Duration.ofSeconds(2)).atMost(TIMEOUT)
@@ -334,9 +334,9 @@ class NotificationTests {
         mockMvc.perform(post("/notifications/read-all")).andExpect(status().isUnauthorized());
     }
 
-    private void publishEventCreated() {
+    private void publishEventPublished() {
         transactions.executeWithoutResult(status ->
-                publisher.publishEvent(new EventCreated(eventId, "TECH", organizer)));
+                publisher.publishEvent(new EventPublished(eventId, "TECH", organizer)));
     }
 
     private ResultActions list(long userId, String query) throws Exception {

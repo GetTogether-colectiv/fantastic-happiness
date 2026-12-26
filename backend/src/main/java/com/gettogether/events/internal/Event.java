@@ -1,5 +1,6 @@
 package com.gettogether.events.internal;
 
+import com.gettogether.events.EventStatus;
 import com.gettogether.shared.EventCategory;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Column;
@@ -11,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "events")
@@ -50,6 +52,23 @@ public class Event {
 
     private Instant createdAt;
 
+    @Enumerated(EnumType.STRING)
+    private EventStatus status = EventStatus.PENDING;
+
+    /** Grows with every change that needs checking again. */
+    private int revision;
+
+    /** Why the event is in the admins' queue, or why it was rejected. */
+    private String reviewReason;
+
+    /** Set while the event waits for an admin. */
+    private Instant flaggedAt;
+
+    private Instant publishedAt;
+
+    /** Once rejected, only an admin can publish the event again. */
+    private boolean requiresAdmin;
+
     protected Event() {
     }
 
@@ -59,8 +78,71 @@ public class Event {
         apply(request);
     }
 
+    /** Whether saving the request would change anything that is checked before publishing. Capacity is not. */
+    boolean contentDiffersFrom(CreateEventRequest request) {
+        return !Objects.equals(title, request.title())
+                || !Objects.equals(description, request.description())
+                || category != request.category()
+                || !Objects.equals(startsAt, request.startsAt())
+                || !Objects.equals(endsAt, request.endsAt())
+                || !Objects.equals(city, request.city())
+                || !Objects.equals(locationName, request.locationName())
+                || !Objects.equals(latitude, request.latitude())
+                || !Objects.equals(longitude, request.longitude());
+    }
+
     void update(CreateEventRequest request) {
         apply(request);
+    }
+
+    /**
+     * Takes the event out of public view until it is checked again.
+     *
+     * @return false when only an admin can do that check, so the event went straight to their queue
+     */
+    boolean submit() {
+        status = EventStatus.PENDING;
+        revision++;
+        reviewReason = null;
+        flaggedAt = null;
+        if (requiresAdmin) {
+            flag("Changed after being rejected");
+            return false;
+        }
+        return true;
+    }
+
+    boolean awaitsCheck(int checkedRevision) {
+        return status == EventStatus.PENDING && flaggedAt == null && revision == checkedRevision;
+    }
+
+    boolean isQueued(int shownRevision) {
+        return status == EventStatus.PENDING && flaggedAt != null && revision == shownRevision;
+    }
+
+    void flag(String reason) {
+        reviewReason = reason;
+        flaggedAt = Instant.now();
+    }
+
+    /** @return whether this is the first time the event becomes visible */
+    boolean publish() {
+        boolean first = publishedAt == null;
+        status = EventStatus.PUBLISHED;
+        reviewReason = null;
+        flaggedAt = null;
+        requiresAdmin = false;
+        if (first) {
+            publishedAt = Instant.now();
+        }
+        return first;
+    }
+
+    void reject(String reason) {
+        status = EventStatus.REJECTED;
+        reviewReason = reason;
+        flaggedAt = null;
+        requiresAdmin = true;
     }
 
     void changeImage(String imageUrl) {
@@ -134,6 +216,27 @@ public class Event {
 
     public int getGoingCount() {
         return goingCount;
+    }
+
+    public EventStatus getStatus() {
+        return status;
+    }
+
+    public int getRevision() {
+        return revision;
+    }
+
+    public String getReviewReason() {
+        return reviewReason;
+    }
+
+    /** The reason is only for the organizer once an admin decided; what the automatic check saw stays private. */
+    public String getRejectionReason() {
+        return status == EventStatus.REJECTED ? reviewReason : null;
+    }
+
+    public Instant getFlaggedAt() {
+        return flaggedAt;
     }
 
     public Instant getCreatedAt() {

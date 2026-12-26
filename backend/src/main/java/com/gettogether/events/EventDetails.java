@@ -18,5 +18,7 @@ public record EventDetails(
         String imageUrl,
         Integer capacity,
         Long organizerId,
-        Instant createdAt) {
+        Instant createdAt,
+        EventStatus status,
+        String rejectionReason) {
 }
