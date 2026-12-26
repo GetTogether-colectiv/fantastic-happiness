@@ -4,14 +4,21 @@ import { RouterLink } from '@angular/router';
 import { CATEGORY_ICONS, CATEGORY_LABELS } from '../../core/models/event.model';
 import { WrappedPage } from '../../core/models/wrapped.model';
 import { WrappedService } from '../../core/services/wrapped.service';
+import { EventImagePipe } from '../../shared/pipes/event-image.pipe';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { RichTextComponent } from '../../shared/components/rich-text/rich-text.component';
 
 type Slide = { kind: 'INTRO' } | WrappedPage;
 
+const KICKERS: Record<WrappedPage['kind'], string> = {
+  MAIN_TYPE: 'Your vibe',
+  NUMBERS: 'By the numbers',
+  MEMORIES: 'Moments to remember',
+};
+
 @Component({
   selector: 'app-wrapped-page',
-  imports: [ErrorStateComponent, MatIconModule, RichTextComponent, RouterLink],
+  imports: [ErrorStateComponent, EventImagePipe, MatIconModule, RichTextComponent, RouterLink],
   templateUrl: './wrapped-page.component.html',
   styleUrl: './wrapped-page.component.scss',
   host: {
@@ -26,6 +33,7 @@ export class WrappedPageComponent {
   protected readonly index = signal(0);
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly categoryIcons = CATEGORY_ICONS;
+  protected readonly kickers = KICKERS;
 
   protected readonly slides = computed<Slide[]>(() => {
     const state = this.state();
