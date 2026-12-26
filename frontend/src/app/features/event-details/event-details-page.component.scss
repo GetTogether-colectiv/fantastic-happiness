@@ -128,3 +128,19 @@ h3 {
   outline: 3px solid var(--primary-color);
   outline-offset: var(--space-xs);
 }
+
+.review-banner {
+  padding: var(--space-md) var(--space-lg);
+  background: var(--warning-container-color);
+  border-radius: var(--radius-md);
+
+  button {
+    margin-left: var(--space-sm);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+}
