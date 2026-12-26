@@ -21,33 +21,53 @@
             }
           </ol>
 
-          <div class="slide">
-            @if (slide.kind === 'INTRO') {
-              <p class="eyebrow">Your {{ wrapped.year }} in events</p>
-              <h1><app-rich-text [text]="wrapped.headline" /></h1>
-              <p class="lead"><app-rich-text [text]="wrapped.personality" /></p>
-              <ul class="facts">
-                <li><strong>{{ wrapped.eventsAttended }}</strong> events</li>
-                <li><strong>{{ wrapped.hoursSpent }}</strong> hours</li>
-                <li>
-                  <mat-icon aria-hidden="true">{{ categoryIcons[wrapped.favoriteCategory] }}</mat-icon>
-                  {{ categoryLabels[wrapped.favoriteCategory] }}
-                </li>
-              </ul>
-            } @else {
-              <h2><app-rich-text [text]="slide.title" /></h2>
-              <p class="body"><app-rich-text [text]="slide.body" /></p>
-              @if (slide.events.length) {
-                <ul class="events">
-                  @for (event of slide.events; track event.id) {
-                    <li>
-                      <a [routerLink]="['/events', event.id]">{{ event.title }}</a>
-                    </li>
-                  }
+          <mat-icon class="watermark" aria-hidden="true">{{
+            categoryIcons[wrapped.favoriteCategory]
+          }}</mat-icon>
+
+          @for (page of [index()]; track page) {
+            <div class="slide">
+              @if (slide.kind === 'INTRO') {
+                <p class="eyebrow">Your {{ wrapped.year }} in events</p>
+                <h1><app-rich-text [text]="wrapped.headline" /></h1>
+                <p class="lead"><app-rich-text [text]="wrapped.personality" [bySentence]="true" /></p>
+                <ul class="chips">
+                  <li>
+                    <mat-icon aria-hidden="true">{{ categoryIcons[wrapped.favoriteCategory] }}</mat-icon>
+                    {{ categoryLabels[wrapped.favoriteCategory] }}
+                  </li>
                 </ul>
+              } @else {
+                <p class="eyebrow">{{ kickers[slide.kind] }}</p>
+                <h2><app-rich-text [text]="slide.title" /></h2>
+                @if (slide.kind === 'NUMBERS') {
+                  <dl class="stats">
+                    <div>
+                      <dt>events</dt>
+                      <dd>{{ wrapped.eventsAttended }}</dd>
+                    </div>
+                    <div>
+                      <dt>hours</dt>
+                      <dd>{{ wrapped.hoursSpent }}</dd>
+                    </div>
+                  </dl>
+                }
+                <p class="body"><app-rich-text [text]="slide.body" [bySentence]="true" /></p>
+                @if (slide.events.length) {
+                  <ul class="events">
+                    @for (event of slide.events; track event.id) {
+                      <li>
+                        <a [routerLink]="['/events', event.id]">
+                          <img [src]="event.imageUrl | eventImage" alt="" loading="lazy" />
+                          <span>{{ event.title }}</span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
               }
-            }
-          </div>
+            </div>
+          }
 
           <div class="controls">
             <button type="button" (click)="previous()" [disabled]="isFirst()" aria-label="Previous page">

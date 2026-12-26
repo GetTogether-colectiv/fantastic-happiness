@@ -43,9 +43,13 @@ app:
 
   wrapped:
     gemini:
-      api-key: ""
+      api-key: "${GEMINI_API_KEY:}"
+      base-url: https://generativelanguage.googleapis.com
+      model: gemini-3.5-flash
     ollama:
-      enabled: "true"
+      enabled: "${WRAPPED_OLLAMA_ENABLED:false}"
+      base-url: http://localhost:11434
+      model: llama3.1:8b
 
 gettogether:
   cors:

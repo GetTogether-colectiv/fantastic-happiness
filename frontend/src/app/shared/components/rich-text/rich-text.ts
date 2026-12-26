@@ -53,3 +53,25 @@ export function parseRichText(text: string): RichTextSegment[] {
   push(text.length);
   return segments;
 }
+
+// A new sentence starts with a capital, so "Vol. 2" stays together. Common abbreviations are skipped too.
+const SENTENCE_END = /(?<!\b(?:Vol|No|St|Mr|Mrs|Dr|vs))[.!?…]+(?=\s+\p{Lu})/gu;
+
+/** Groups the segments into sentences, keeping the styles of a tag that spans a boundary. */
+export function splitSentences(segments: RichTextSegment[]): RichTextSegment[][] {
+  const full = segments.map((segment) => segment.text).join('');
+  const ends = [...full.matchAll(SENTENCE_END)].map((match) => match.index + match[0].length);
+  const sentences: RichTextSegment[][] = [];
+  let start = 0;
+  for (const end of [...ends, full.length]) {
+    let offset = 0;
+    const sentence = segments.flatMap((segment) => {
+      const text = segment.text.slice(Math.max(start - offset, 0), Math.max(end - offset, 0));
+      offset += segment.text.length;
+      return text ? [{ ...segment, text }] : [];
+    });
+    if (sentence.some((segment) => segment.text.trim())) sentences.push(sentence);
+    start = end;
+  }
+  return sentences;
+}

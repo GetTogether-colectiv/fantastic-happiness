@@ -1,4 +1,4 @@
-import { parseRichText } from './rich-text';
+import { parseRichText, splitSentences } from './rich-text';
 
 describe('parseRichText', () => {
   it('returns plain text as one segment', () => {
@@ -27,5 +27,31 @@ describe('parseRichText', () => {
 
   it('ignores a closing tag that does not match', () => {
     expect(parseRichText('x</b>y').map((segment) => segment.text).join('')).toBe('x</b>y');
+  });
+});
+
+describe('splitSentences', () => {
+  const lines = (text: string) =>
+    splitSentences(parseRichText(text)).map((line) => line.map((segment) => segment.text).join('').trim());
+
+  it('splits after a full stop, but not inside a number', () => {
+    expect(lines('You spent 2.5 hours there. Wow! Again?')).toEqual([
+      'You spent 2.5 hours there.',
+      'Wow!',
+      'Again?',
+    ]);
+  });
+
+  it('keeps abbreviations inside event titles together', () => {
+    expect(lines('You saw Garden Tour Vol. 2 downtown. You met St. Anne.')).toEqual([
+      'You saw Garden Tour Vol. 2 downtown.',
+      'You met St. Anne.',
+    ]);
+  });
+
+  it('keeps the style of a tag that spans two sentences', () => {
+    const [first, second] = splitSentences(parseRichText('<b>One. Two</b>'));
+    expect(first[0].bold).toBe(true);
+    expect(second[0].bold).toBe(true);
   });
 });
