@@ -49,6 +49,24 @@ export APP_JWT_SECRET="$(openssl rand -base64 32)"
 bash ./gradlew bootRun
 ```
 
+### Admin account
+
+The backend creates an admin at startup. To set it up, copy `.env.example` to `.env` in the repository root and choose a password. `.env` is ignored by git and read on every start, so nothing has to be exported. Real environment variables with the same names take precedence. Without these settings no account is created. Registration always creates normal users.
+
+More admins: set `role = 'ADMIN'` on any user in the database. They see the admin pages after signing in again.
+
+| Variable | Meaning |
+|---|---|
+| `ADMIN_EMAIL` | Sign-in email of the admin. It must not belong to an account that registered itself: such an account is never promoted. |
+| `ADMIN_PASSWORD` | Follows the registration password rules. Changing it updates the admin's password at the next start. |
+| `ADMIN_NAME` | Optional, `Administrator` by default. |
+
+A database created before roles existed needs this once, from the repository root:
+
+```bash
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U gettogether -d gettogether < database/migrations/070_add_users_role.sql
+```
+
 `APP_JWT_SECRET` must be standard Base64 and decode to at least 32 bytes. Keep the same secret across local restarts if you want existing sessions to remain valid. Keep it out of version control.
 
 3. Start the frontend (in a new terminal, from the repository root, http://localhost:4200; `/api` is proxied to the backend):
