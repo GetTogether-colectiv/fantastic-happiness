@@ -1,0 +1,3 @@
+-- Existing users become normal users. Safe to run again.
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS role VARCHAR(10) NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'));
