@@ -1,7 +1,7 @@
 import { DatePipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -63,6 +63,7 @@ export class EventDetailsPageComponent {
   private readonly events = inject(EventsService);
   private readonly users = inject(UsersService);
   private readonly retryCount = signal(0);
+  private readonly chat = viewChild(EventChatComponent);
 
   protected readonly currentUserId = computed(() => this.auth.currentUser()?.id);
 
@@ -107,6 +108,10 @@ export class EventDetailsPageComponent {
     this.retryCount.update((count) => count + 1);
   }
 
+  protected refreshChat(): void {
+    this.chat()?.refresh();
+  }
+
   protected goToDiscover(): void {
     void this.router.navigate(['/discover']);
   }
@@ -118,6 +123,11 @@ export class EventDetailsPageComponent {
     } else {
       this.goToDiscover();
     }
+  }
+
+  /** Nobody can join or talk about an event that is not published. */
+  protected isPublished(event: EventDetails): boolean {
+    return (event.status ?? 'PUBLISHED') === 'PUBLISHED';
   }
 
   protected isEnded(event: EventDetails): boolean {

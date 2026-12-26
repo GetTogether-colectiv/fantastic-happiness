@@ -10,9 +10,10 @@ import { CompactEventCardComponent } from '../../shared/components/compact-event
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { SkeletonCardComponent } from '../../shared/components/skeleton-card/skeleton-card.component';
+import { CreatedEventsComponent } from './created-events/created-events.component';
 import { groupByDay } from './group-by-day';
 
-type MyEventsTab = 'upcoming' | 'past';
+type MyEventsTab = 'upcoming' | 'past' | 'created';
 type MyEventsState = 'loading' | 'loaded' | 'empty' | 'error';
 type PastEventAction = 'write' | 'view-post' | 'view-event';
 
@@ -23,6 +24,7 @@ const SKELETON_ROW_COUNT = 3;
   imports: [
     RouterLink,
     CompactEventCardComponent,
+    CreatedEventsComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     SkeletonCardComponent,
@@ -39,7 +41,10 @@ export class MyEventsPageComponent {
   private readonly locale = inject(LOCALE_ID);
   private readonly retryRequests = new Subject<void>();
   private readonly tab$ = this.route.queryParamMap.pipe(
-    map((params): MyEventsTab => (params.get('tab') === 'past' ? 'past' : 'upcoming')),
+    map((params): MyEventsTab => {
+      const tab = params.get('tab');
+      return tab === 'past' || tab === 'created' ? tab : 'upcoming';
+    }),
   );
 
   protected readonly tab = toSignal(this.tab$, { requireSync: true });
@@ -63,7 +68,7 @@ export class MyEventsPageComponent {
   protected selectTab(tab: MyEventsTab): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'past' ? 'past' : null },
+      queryParams: { tab: tab === 'upcoming' ? null : tab },
       queryParamsHandling: 'merge',
     });
   }
@@ -84,6 +89,8 @@ export class MyEventsPageComponent {
     this.state.set('loading');
     this.events.set([]);
     this.pastEventActions.set({});
+    // The created events are loaded by their own component.
+    if (tab === 'created') return EMPTY;
     return this.participationService.getMyEvents(tab === 'past' ? 'PAST' : 'UPCOMING').pipe(
       switchMap((events) => this.loadPastEventActions(tab, events)),
       tap(({ events, actions }) => {

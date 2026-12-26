@@ -29,6 +29,19 @@
         <app-category-chip [category]="details.event.category" [selected]="true" />
         <h2>{{ details.event.title }}</h2>
 
+        @if (!isPublished(details.event)) {
+          <div class="review-banner" role="status">
+            @if (details.event.status === 'REJECTED') {
+              <strong>Rejected.</strong>
+              {{ details.event.rejectionReason ?? 'This event was not approved.' }}
+            } @else {
+              <strong>Under review.</strong>
+              Other people can't see this event yet.
+              <button type="button" (click)="retry()">Check again</button>
+            }
+          </div>
+        }
+
         <dl class="facts">
           <div class="fact">
             <dt><mat-icon aria-hidden="true">event</mat-icon> Date and time</dt>
@@ -76,7 +89,7 @@
           </section>
         }
 
-        @if (isEnded(details.event)) {
+        @if (isPublished(details.event) && isEnded(details.event)) {
           <div class="event-section event-section--posts">
             <app-event-posts [event]="details.event" />
           </div>
@@ -84,9 +97,9 @@
       </div>
 
       <aside class="aside">
-        @if (!isEnded(details.event)) {
+        @if (isPublished(details.event) && !isEnded(details.event)) {
           <div class="event-section event-section--join">
-            <app-event-join [event]="details.event" (participationChanged)="chat.refresh()" />
+            <app-event-join [event]="details.event" (participationChanged)="refreshChat()" />
           </div>
           <div class="event-section event-section--friends">
             <app-event-friends [event]="details.event" />
@@ -95,9 +108,11 @@
         <div class="event-section event-section--map">
           <app-event-map [event]="details.event" />
         </div>
-        <div class="event-section event-section--chat">
-          <app-event-chat #chat [event]="details.event" />
-        </div>
+        @if (isPublished(details.event)) {
+          <div class="event-section event-section--chat">
+            <app-event-chat [event]="details.event" />
+          </div>
+        }
       </aside>
     </div>
   </article>
