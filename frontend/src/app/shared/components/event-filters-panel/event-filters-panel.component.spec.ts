@@ -133,6 +133,42 @@ describe('EventFiltersPanelComponent', () => {
     });
   });
 
+  function hideJoinedSwitch(): HTMLInputElement | null | undefined {
+    return Array.from(root.querySelectorAll('.switch'))
+      .find((label) => label.textContent?.includes('Hide joined events'))
+      ?.querySelector('input');
+  }
+
+  it.each(['discover', 'map'] as const)('can stop hiding joined events on %s', (mode) => {
+    create({ filters: 'open' }, mode);
+    expect(hideJoinedSwitch()?.checked).toBe(true);
+
+    hideJoinedSwitch()!.click();
+    fixture.detectChanges();
+    click('.apply');
+
+    expect(lastNavigation()).toMatchObject({ joined: '1', filters: null });
+  });
+
+  it('restores the joined events switch from the URL, with a chip that turns it back on', () => {
+    create({ joined: '1' });
+    expect(root.querySelector('.chip')!.textContent).toContain('Joined events shown');
+
+    click('.chip');
+    expect(lastNavigation()).toMatchObject({ joined: null });
+
+    params.next(convertToParamMap({ joined: '1', filters: 'open' }));
+    fixture.detectChanges();
+    expect(hideJoinedSwitch()?.checked).toBe(false);
+  });
+
+  it('has no joined events switch or chip on swipe, which always hides them', () => {
+    create({ filters: 'open', joined: '1' }, 'swipe');
+
+    expect(hideJoinedSwitch()).toBeUndefined();
+    expect(root.querySelector('.toggle')!.textContent).not.toContain('(');
+  });
+
   it('does not touch the URL until Apply is pressed', () => {
     create({ filters: 'open' });
 
@@ -170,6 +206,29 @@ describe('EventFiltersPanelComponent', () => {
     expect(root.querySelector('.direction')!.textContent?.trim()).toBe('↑');
     click('.apply');
     expect(lastNavigation()).toMatchObject({ sort: 'PARTICIPANTS', dir: 'ASC' });
+  });
+
+  it('offers For you first, with no direction to flip', () => {
+    create({ filters: 'open' });
+
+    const options = Array.from(root.querySelectorAll<HTMLOptionElement>('#event-sort option'));
+    expect(options[0].textContent?.trim()).toBe('For you');
+    expect(options[0].selected).toBe(true);
+    expect(root.querySelector('.direction')).toBeNull();
+  });
+
+  it('puts the start order in the URL, since For you is the default', async () => {
+    create({ filters: 'open' });
+    const select = root.querySelector<HTMLSelectElement>('#event-sort')!;
+
+    select.value = 'STARTS_AT';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.direction')!.textContent?.trim()).toBe('↑');
+    click('.apply');
+
+    expect(lastNavigation()).toMatchObject({ sort: 'STARTS_AT', dir: null });
   });
 
   it('asks for the location before using a distance', async () => {
@@ -227,6 +286,22 @@ describe('EventFiltersPanelComponent', () => {
       create({ filters: 'open' }, 'map');
 
       expect(root.querySelector('#event-sort')).toBeNull();
+    });
+
+    it('leaves the sort out of the URL when the map filters apply', () => {
+      create({ filters: 'open', sort: 'PUBLISHED', categories: 'MUSIC' }, 'map');
+
+      click('.apply');
+
+      expect(lastNavigation()).toMatchObject({ categories: 'MUSIC', sort: null, dir: null });
+    });
+
+    it('leaves the sort out of the URL when a map chip is removed', () => {
+      create({ categories: 'MUSIC' }, 'map');
+
+      click('.chip', 'Music close');
+
+      expect(lastNavigation()).toMatchObject({ categories: null, sort: null, dir: null });
     });
 
     it('shows everything on Discover', () => {

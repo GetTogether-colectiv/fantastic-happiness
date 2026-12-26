@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DEFAULT_OPTIONS, MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { LIVE_REFRESH_MS } from '../../../../core/live-refresh';
@@ -264,5 +265,152 @@ describe('EventPostsComponent', () => {
     flushLoad(RESPONSE, 'GOING');
 
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+describe('EventPostsComponent changing your own post', () => {
+  let fixture: ComponentFixture<EventPostsComponent>;
+  let http: HttpTestingController;
+  const bottomSheet = { open: vi.fn() };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    bottomSheet.open.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: MAT_DIALOG_DEFAULT_OPTIONS,
+          useValue: { ...new MatDialogConfig(), enterAnimationDuration: 0, exitAnimationDuration: 0 },
+        },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal({ id: 1, displayName: 'Alexandra Pop', avatarUrl: null, city: null }),
+          },
+        },
+        { provide: MatBottomSheet, useValue: bottomSheet },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: new BehaviorSubject(convertToParamMap({})).asObservable(),
+            fragment: new BehaviorSubject<string | null>(null).asObservable(),
+            snapshot: { queryParamMap: convertToParamMap({}), fragment: null },
+          },
+        },
+        { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
+      ],
+    });
+    TestBed.overrideComponent(EventPostsComponent, { remove: { imports: [MatBottomSheetModule] } });
+    fixture = TestBed.createComponent(EventPostsComponent);
+    fixture.componentRef.setInput('event', EVENT);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/events/7/posts').flush(RESPONSE);
+    http.expectOne('/api/events/7/participation').flush({ status: 'GOING', goingCount: 2, capacity: null });
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    TestBed.inject(MatDialog).closeAll();
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const dialogButton = (label: string) =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')).find(
+      (item) => item.textContent?.trim() === label,
+    )!;
+
+  const button = (label: string) =>
+    Array.from(root().querySelectorAll<HTMLButtonElement>('button')).find(
+      (item) => item.textContent?.trim() === label,
+    )!;
+
+  it('shows Edit and Delete only on the post of the signed-in user', () => {
+    const cards = root().querySelectorAll('app-post-card');
+
+    expect(cards[0].querySelector('.owner-actions')).toBeNull();
+    expect(cards[1].querySelector('.owner-actions')).not.toBeNull();
+  });
+
+  it('puts the edited post in place and recomputes the average', () => {
+    const edited = { ...RESPONSE.posts[1], rating: 5, text: 'Much better' };
+    bottomSheet.open.mockReturnValue({ afterDismissed: () => of(edited) });
+
+    button('Edit').click();
+    fixture.detectChanges();
+
+    expect(bottomSheet.open.mock.calls[0][1].data).toEqual({ eventId: 7, post: RESPONSE.posts[1] });
+    const cards = root().querySelectorAll('app-post-card');
+    expect(cards).toHaveLength(2);
+    expect(cards[1].textContent).toContain('Much better');
+    expect(root().textContent).toContain('5.0 ★');
+  });
+
+  it('keeps the post when the edit sheet is closed without saving', () => {
+    bottomSheet.open.mockReturnValue({ afterDismissed: () => of(undefined) });
+
+    button('Edit').click();
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('4.3 ★');
+  });
+
+  it('removes a deleted post, updates the average and lets the user write again', async () => {
+    button('Delete').click();
+    fixture.detectChanges();
+    fixture.detectChanges();
+    dialogButton('Yes, delete').click();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(500);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const request = http.expectOne('/api/events/7/posts/11');
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('app-post-card')).toHaveLength(1);
+    expect(root().textContent).toContain('5.0 ★');
+    expect(root().textContent).toContain('from 1 post');
+    expect(root().querySelector('.write-post')).not.toBeNull();
+  });
+
+  it('keeps the post and shows an error when deleting fails', async () => {
+    button('Delete').click();
+    fixture.detectChanges();
+    fixture.detectChanges();
+    dialogButton('Yes, delete').click();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(500);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectOne('/api/events/7/posts/11').flush({}, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('app-post-card')).toHaveLength(2);
+    expect(root().querySelector('.action-error')?.textContent).toContain("couldn't be deleted");
+  });
+
+  it('drops a post that was already deleted elsewhere', async () => {
+    button('Delete').click();
+    fixture.detectChanges();
+    fixture.detectChanges();
+    dialogButton('Yes, delete').click();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(500);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectOne('/api/events/7/posts/11').flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('app-post-card')).toHaveLength(1);
+    expect(root().querySelector('.action-error')).toBeNull();
   });
 });

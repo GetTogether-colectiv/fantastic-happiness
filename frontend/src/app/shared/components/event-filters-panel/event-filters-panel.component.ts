@@ -72,6 +72,7 @@ export class EventFiltersPanelComponent {
   );
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly radii = RADIUS_OPTIONS_KM;
+  protected readonly showHideJoined = computed(() => this.mode() !== 'swipe');
   protected readonly showSort = computed(() => this.mode() !== 'map');
   protected readonly locationRefused = computed(() => this.location.state() === 'denied');
   protected readonly chips = computed(() =>
@@ -95,11 +96,11 @@ export class EventFiltersPanelComponent {
   }
 
   protected removeChip(chipId: string): void {
-    this.update(toQueryParams(withoutChip(this.applied(), chipId)));
+    this.update(this.urlParams(withoutChip(this.applied(), chipId)));
   }
 
   protected apply(): void {
-    this.update({ ...toQueryParams(this.draft()), [PANEL_PARAM]: null });
+    this.update({ ...this.urlParams(this.draft()), [PANEL_PARAM]: null });
   }
 
   protected reset(): void {
@@ -126,6 +127,10 @@ export class EventFiltersPanelComponent {
     this.draft.update((query) => ({ ...query, hasFreeSpots }));
   }
 
+  protected setHideJoined(hideJoined: boolean): void {
+    this.draft.update((query) => ({ ...query, hideJoined }));
+  }
+
   protected async setRadius(radiusKm: number | undefined): Promise<void> {
     if (radiusKm && !(await this.location.locate())) {
       return;
@@ -145,6 +150,11 @@ export class EventFiltersPanelComponent {
       ...query,
       direction: query.direction === 'ASC' ? 'DESC' : 'ASC',
     }));
+  }
+
+  private urlParams(query: EventQuery): Record<string, string | null> {
+    const params = toQueryParams(query);
+    return this.showSort() ? params : { ...params, sort: null, dir: null };
   }
 
   private update(queryParams: Record<string, string | null>): void {

@@ -1,11 +1,17 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Subject, catchError, distinctUntilChanged, map, merge, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { EMPTY, Subject, catchError, combineLatest, distinctUntilChanged, map, merge, switchMap, tap } from 'rxjs';
 import { EventQuery, activeSearch, parseEventQuery, resetFilters, sameEventQuery, toQueryParams } from '../../core/event-query';
-import { EventSummary, Page } from '../../core/models/event.model';
+import { EventPage, EventSummary } from '../../core/models/event.model';
+import {
+  AvailabilityPreferenceService,
+  ONLY_AVAILABLE_PARAM,
+  withOnlyAvailable,
+} from '../../core/services/availability-preference.service';
 import { EventsService } from '../../core/services/events.service';
 import { LocationService } from '../../core/services/location.service';
+import { AvailabilityToggleComponent } from '../../shared/components/availability-toggle/availability-toggle.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { EventCardComponent } from '../../shared/components/event-card/event-card.component';
@@ -18,6 +24,7 @@ type DiscoverState = 'loading' | 'loaded' | 'empty' | 'error';
 
 interface PageRequest {
   filter: EventQuery;
+  onlyAvailable: boolean;
   page: number;
 }
 
@@ -28,6 +35,7 @@ const PREFETCH_THRESHOLD = 0.6;
   selector: 'app-discover-page',
   imports: [
     RouterLink,
+    AvailabilityToggleComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     EventCardComponent,
@@ -44,6 +52,7 @@ export class DiscoverPageComponent {
   private readonly location = inject(LocationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly preference = inject(AvailabilityPreferenceService);
   private readonly pageRequests = new Subject<PageRequest>();
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
 
@@ -54,7 +63,14 @@ export class DiscoverPageComponent {
     distinctUntilChanged(sameEventQuery),
   );
 
+  // Not part of EventQuery: it depends on the user's calendar, so the filters panel leaves it alone.
+  private readonly onlyAvailable$ = this.route.queryParamMap.pipe(
+    map((params) => this.parseOnlyAvailable(params)),
+    distinctUntilChanged(),
+  );
+
   protected readonly filter = toSignal(this.filter$, { requireSync: true });
+  protected readonly onlyAvailable = toSignal(this.onlyAvailable$, { requireSync: true });
   protected readonly search = computed(() => activeSearch(this.filter()));
   protected readonly state = signal<DiscoverState>('loading');
   protected readonly events = signal<EventSummary[]>([]);
@@ -63,11 +79,18 @@ export class DiscoverPageComponent {
     Math.floor(this.events().length * PREFETCH_THRESHOLD),
   );
   protected readonly lastPage = signal(true);
+  protected readonly hiddenCount = signal(0);
+  protected readonly calendarUnavailable = signal(false);
   private loadedPage = 0;
 
   constructor() {
     // A filter change cancels any request still in flight, so a late page never lands in the new list.
-    merge(this.filter$.pipe(map((filter) => ({ filter, page: 0 }))), this.pageRequests)
+    merge(
+      combineLatest([this.filter$, this.onlyAvailable$]).pipe(
+        map(([filter, onlyAvailable]) => ({ filter, onlyAvailable, page: 0 })),
+      ),
+      this.pageRequests,
+    )
       .pipe(
         switchMap((request) => this.load(request)),
         takeUntilDestroyed(),
@@ -88,6 +111,16 @@ export class DiscoverPageComponent {
       });
       observer.observe(sentinel);
       onCleanup(() => observer.disconnect());
+    });
+  }
+
+  protected setOnlyAvailable(onlyAvailable: boolean): void {
+    this.preference.setOnlyAvailable(onlyAvailable);
+    // Written as true or false: dropping the param could leave the URL unchanged and skip the reload.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [ONLY_AVAILABLE_PARAM]: onlyAvailable },
+      queryParamsHandling: 'merge',
     });
   }
 
@@ -112,26 +145,33 @@ export class DiscoverPageComponent {
   }
 
   protected retry(): void {
-    this.pageRequests.next({ filter: this.filter(), page: 0 });
+    this.pageRequests.next({ filter: this.filter(), onlyAvailable: this.onlyAvailable(), page: 0 });
   }
 
   private loadMore(): void {
     if (this.state() === 'loaded' && !this.loadingMore() && !this.lastPage()) {
-      this.pageRequests.next({ filter: this.filter(), page: this.loadedPage + 1 });
+      this.pageRequests.next({
+        filter: this.filter(),
+        onlyAvailable: this.onlyAvailable(),
+        page: this.loadedPage + 1,
+      });
     }
   }
 
-  private load({ filter, page }: PageRequest) {
+  private load(request: PageRequest) {
+    const { filter, onlyAvailable, page } = request;
     if (page === 0) {
       this.state.set('loading');
       this.events.set([]);
+      this.hiddenCount.set(0);
+      this.calendarUnavailable.set(false);
       this.loadingMore.set(false);
     } else {
       this.loadingMore.set(true);
     }
     return this.location.eventParams(filter).pipe(
-      switchMap((params) => this.eventsService.getEvents(params, page)),
-      tap((result) => this.showPage(result)),
+      switchMap((params) => this.eventsService.getEvents(withOnlyAvailable(params, onlyAvailable), page)),
+      tap((result) => this.showPage(request, result)),
       catchError(() => {
         this.state.set('error');
         this.loadingMore.set(false);
@@ -140,10 +180,23 @@ export class DiscoverPageComponent {
     );
   }
 
-  private showPage(result: Page<EventSummary>): void {
+  /** The URL value wins; without one, the choice remembered from earlier visits applies. */
+  private parseOnlyAvailable(params: ParamMap): boolean {
+    const value = params.get(ONLY_AVAILABLE_PARAM);
+    return value === null ? this.preference.onlyAvailable() : value === 'true';
+  }
+
+  private showPage(request: PageRequest, result: EventPage): void {
     this.events.update((events) => [...events, ...result.content]);
+    this.hiddenCount.update((count) => count + result.hiddenCount);
+    this.calendarUnavailable.update((unavailable) => unavailable || result.calendarUnavailable);
     this.loadedPage = result.page;
     this.lastPage.set(result.last);
+    // Hiding busy events can empty a whole page; fetch the next one so the list never stalls.
+    if (!result.content.length && !result.last) {
+      this.pageRequests.next({ ...request, page: result.page + 1 });
+      return;
+    }
     this.loadingMore.set(false);
     this.state.set(this.events().length ? 'loaded' : 'empty');
   }

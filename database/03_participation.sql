@@ -8,6 +8,8 @@ CREATE TABLE participations (
 );
 
 CREATE INDEX idx_participations_event_id ON participations (event_id);
+CREATE INDEX idx_participations_user_status_event ON participations (user_id, status, event_id);
+CREATE INDEX idx_participations_event_status_user ON participations (event_id, status, user_id);
 
 -- Every user attends four upcoming events and two past events (14 users x 6 events = 84 rows).
 -- Six users also attend Pastry Masterclass, filling its capacity and bringing the total to 90.

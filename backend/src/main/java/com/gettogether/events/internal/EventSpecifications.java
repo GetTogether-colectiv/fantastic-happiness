@@ -63,8 +63,15 @@ final class EventSpecifications {
 
     /** Every filter of the query, without the sorting. */
     static Specification<Event> matching(EventQuery query, Instant now) {
+        return matching(query, now, false);
+    }
+
+    static Specification<Event> matching(EventQuery query, Instant now, boolean notEndedOnly) {
+        Specification<Event> time = notEndedOnly
+                ? (event, criteria, builder) -> builder.greaterThan(event.get("endsAt"), now)
+                : happening(query.when(), now);
         return Specification.allOf(
-                happening(query.when(), now),
+                time,
                 inCategories(query.categories()),
                 inCity(query.city()),
                 startsBetween(query.from(), query.to()),
@@ -145,6 +152,7 @@ final class EventSpecifications {
      * an event. Ordering is set on the query itself; Spring Data drops it for the count query.
      */
     static Specification<Event> orderedBy(EventSort sort, SortDirection direction, Double latitude, Double longitude) {
+        SortDirection effective = sort == EventSort.FOR_YOU ? SortDirection.ASC : direction;
         return (event, query, builder) -> {
             if (Long.class.equals(query.getResultType()) || long.class.equals(query.getResultType())) {
                 return null;
@@ -154,7 +162,7 @@ final class EventSpecifications {
             if (isNullable(sort)) {
                 orders.add(builder.asc(builder.<Integer>selectCase().when(builder.isNull(key), 1).otherwise(0)));
             }
-            orders.add(direction == SortDirection.ASC ? builder.asc(key) : builder.desc(key));
+            orders.add(effective == SortDirection.ASC ? builder.asc(key) : builder.desc(key));
             orders.add(builder.asc(event.get("id")));
             query.orderBy(orders);
             return null;
@@ -162,7 +170,7 @@ final class EventSpecifications {
     }
 
     private static boolean isNullable(EventSort sort) {
-        return sort != EventSort.STARTS_AT;
+        return sort != EventSort.STARTS_AT && sort != EventSort.FOR_YOU;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -170,7 +178,7 @@ final class EventSpecifications {
                                                               CriteriaBuilder builder, Double latitude,
                                                               Double longitude) {
         return switch (sort) {
-            case STARTS_AT -> event.<Instant>get("startsAt");
+            case STARTS_AT, FOR_YOU -> event.<Instant>get("startsAt");
             case PUBLISHED -> event.<Instant>get("createdAt");
             case PARTICIPANTS -> event.<Integer>get("goingCount");
             case FILL_RATE -> (Expression) builder.selectCase()

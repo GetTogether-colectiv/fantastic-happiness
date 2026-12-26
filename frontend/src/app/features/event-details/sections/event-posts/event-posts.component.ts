@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
 import { ActivatedRoute, Router } from '@angular/router';
 import { take } from 'rxjs';
@@ -15,6 +16,8 @@ import { ErrorStateComponent } from '../../../../shared/components/error-state/e
 import { StarRatingComponent } from '../../../../shared/components/star-rating/star-rating.component';
 import { PostCardComponent } from './post-card/post-card.component';
 import { PostFormComponent } from './post-form/post-form.component';
+
+const HTTP_NOT_FOUND = 404;
 
 type PostsState =
   | { status: 'loading' }
@@ -56,6 +59,8 @@ export class EventPostsComponent {
   private changes = 0;
 
   protected readonly state = signal<PostsState>({ status: 'loading' });
+  protected readonly busyPostId = signal<number | null>(null);
+  protected readonly actionError = signal<string | null>(null);
   protected readonly canWrite = computed(() => {
     const currentUserId = this.auth.currentUser()?.id;
     const state = this.state();
@@ -153,19 +158,76 @@ export class EventPostsComponent {
       });
   }
 
+  protected editPost(post: EventPost): void {
+    if (this.sheetOpen || this.busyPostId() !== null) {
+      return;
+    }
+    this.sheetOpen = true;
+    this.actionError.set(null);
+    this.bottomSheet
+      .open<PostFormComponent, { eventId: number; post: EventPost }, EventPost>(PostFormComponent, {
+        data: { eventId: this.event().id, post },
+        panelClass: 'post-form-sheet',
+      })
+      .afterDismissed()
+      .pipe(take(1))
+      .subscribe((updated) => {
+        this.sheetOpen = false;
+        if (updated) {
+          this.replace(updated);
+        }
+      });
+  }
+
+  protected deletePost(post: EventPost): void {
+    if (this.busyPostId() !== null) {
+      return;
+    }
+    this.busyPostId.set(post.id);
+    this.actionError.set(null);
+    this.posts.deletePost(post.eventId, post.id).subscribe({
+      next: () => {
+        this.busyPostId.set(null);
+        this.remove(post.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busyPostId.set(null);
+        // The post is already gone (deleted elsewhere), so the list only has to catch up.
+        if (error.status === HTTP_NOT_FOUND) {
+          this.remove(post.id);
+          return;
+        }
+        this.actionError.set("The post couldn't be deleted. Please try again.");
+      },
+    });
+  }
+
   private prepend(post: EventPost): void {
+    this.changeList((posts) =>
+      posts.some((item) => item.id === post.id) ? posts : [post, ...posts],
+    );
+  }
+
+  /** Keeps the comments and photos the list already has when the edit answer is the only change. */
+  private replace(post: EventPost): void {
+    this.changeList((posts) => posts.map((item) => (item.id === post.id ? post : item)));
+  }
+
+  private remove(postId: number): void {
+    this.changeList((posts) => posts.filter((item) => item.id !== postId));
+  }
+
+  private changeList(change: (posts: EventPost[]) => EventPost[]): void {
     this.changes++;
     this.state.update((state) => {
-      if (state.status !== 'loaded' || state.response.posts.some((item) => item.id === post.id)) {
+      if (state.status !== 'loaded') {
         return state;
       }
-      const posts = [post, ...state.response.posts];
-      const averageRating =
-        Math.round((posts.reduce((sum, item) => sum + item.rating, 0) / posts.length) * 10) / 10;
-      return {
-        status: 'loaded',
-        response: { averageRating, count: posts.length, posts },
-      };
+      const posts = change(state.response.posts);
+      const averageRating = posts.length
+        ? Math.round((posts.reduce((sum, item) => sum + item.rating, 0) / posts.length) * 10) / 10
+        : null;
+      return { status: 'loaded', response: { averageRating, count: posts.length, posts } };
     });
   }
 }

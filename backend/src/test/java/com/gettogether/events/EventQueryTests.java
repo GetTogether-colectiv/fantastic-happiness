@@ -21,6 +21,7 @@ class EventQueryTests {
 
     @Test
     void eachSortStartsInTheDirectionThatMakesSense() {
+        assertThat(query(EventSort.FOR_YOU, null).direction()).isEqualTo(SortDirection.DESC);
         assertThat(query(EventSort.PUBLISHED, null).direction()).isEqualTo(SortDirection.DESC);
         assertThat(query(EventSort.PARTICIPANTS, null).direction()).isEqualTo(SortDirection.DESC);
         assertThat(query(EventSort.FILL_RATE, null).direction()).isEqualTo(SortDirection.DESC);

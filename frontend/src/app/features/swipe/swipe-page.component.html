@@ -1,5 +1,13 @@
 <section class="swipe-page" aria-label="Swipe events">
   <app-event-filters-panel class="filters" mode="swipe" />
+  <app-availability-toggle
+    class="availability"
+    [checked]="onlyAvailable()"
+    [disabled]="busy()"
+    [hiddenCount]="hiddenCount()"
+    [calendarUnavailable]="calendarUnavailable()"
+    (checkedChange)="setOnlyAvailable($event)"
+  />
   @if (loading() && !events().length) {
     <div role="status" aria-label="Loading events"><app-skeleton-card /></div>
   }

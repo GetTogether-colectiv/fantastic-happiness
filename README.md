@@ -69,7 +69,7 @@ For local development only, every seeded user signs in at `/login` with the pass
 | Traveler (user 17) | `catalin.enache@gettogether.test` | Has events in all eight cities |
 | Brand-new user (user 18) | `silviu.popescu@gettogether.test` | No friends, events or posts |
 
-The large demo data set (60 users, about 300 events in eight cities) is generated. It sits at the end of `database/01_users.sql` to `07_notifications.sql`, below the line `-- >>> GENERATED DEMO DATA ... >>>`. Never edit that part by hand: change `database/tools/generate_seed.py` instead. `./gradlew bootRun` and `./gradlew test` (in `backend/`) rerun the generator first, or run it yourself with `python database/tools/generate_seed.py`. The photos used by seeded posts are committed in `backend/uploads` (`demo-photo-<photographer>-<Pexels id>.jpg`, from Pexels); the generator only checks that they exist.
+The large demo data set (60 users, about 300 events in eight cities) is generated. It sits at the end of `database/01_users.sql` to `07_notifications.sql`, below the line `-- >>> GENERATED DEMO DATA ... >>>`. Never edit that part by hand: change `database/tools/generate_seed.py` instead. `./gradlew bootRun` and `./gradlew test` (in `backend/`) rerun the generator first, or run it yourself with `python database/tools/generate_seed.py`. The photos used by seeded posts are committed in `backend/src/main/resources/demo-photos` (`demo-photo-<photographer>-<Pexels id>.jpg`, from Pexels); the generator only checks that they exist. The backend checks the configured uploads directory first, then serves bundled demo photos from the classpath. User uploads remain in `app.uploads.dir` (default `./uploads`, relative to the backend working directory).
 
 ## AI Wrapped (test feature)
 

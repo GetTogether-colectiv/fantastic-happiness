@@ -67,4 +67,9 @@ describe('FriendsService', () => {
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('size')).toBe('10');
   });
+
+  it('keeps the size-only request used by Swipe', () => {
+    service.getFriendsEvents(50).subscribe();
+    http.expectOne('/api/me/friends-events?size=50').flush([]);
+  });
 });

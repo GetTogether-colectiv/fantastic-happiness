@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../api.config';
 import { EventParams } from '../event-query';
 import {
   EventDetails,
+  EventPage,
   EventRequest,
   EventSummary,
   MapArea,
@@ -23,9 +24,9 @@ export function withFilter(params: HttpParams, filter: EventParams): HttpParams 
 export class EventsService {
   private readonly http = inject(HttpClient);
 
-  getEvents(filter: EventParams = {}, page = 0, size = DEFAULT_PAGE_SIZE): Observable<Page<EventSummary>> {
+  getEvents(filter: EventParams = {}, page = 0, size = DEFAULT_PAGE_SIZE): Observable<EventPage> {
     const params = withFilter(new HttpParams().set('page', page).set('size', size), filter);
-    return this.http.get<Page<EventSummary>>(`${API_BASE_URL}/events`, { params });
+    return this.http.get<EventPage>(`${API_BASE_URL}/events`, { params });
   }
 
   getEventsInArea(area: MapArea, filter: EventParams = {}): Observable<Page<EventSummary>> {
@@ -55,5 +56,15 @@ export class EventsService {
 
   updateEvent(id: number, request: EventRequest): Observable<EventDetails> {
     return this.http.put<EventDetails>(`${API_BASE_URL}/events/${id}`, request);
+  }
+
+  uploadCover(id: number, file: File): Observable<EventDetails> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.put<EventDetails>(`${API_BASE_URL}/events/${id}/cover`, formData);
+  }
+
+  removeCover(id: number): Observable<EventDetails> {
+    return this.http.delete<EventDetails>(`${API_BASE_URL}/events/${id}/cover`);
   }
 }

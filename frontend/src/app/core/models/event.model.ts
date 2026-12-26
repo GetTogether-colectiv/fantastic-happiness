@@ -16,6 +16,8 @@ export interface EventSummary {
   goingCount: number;
   /** Sent with the event lists only, and null when the organizer no longer exists. The details have `organizerId`. */
   organizerName?: string | null;
+  forYou?: boolean;
+  similarUsersGoing?: number;
 }
 
 export interface EventDetails extends EventSummary {
@@ -41,6 +43,18 @@ export interface Page<T> {
   last: boolean;
 }
 
+/** Events hidden because the user is busy, and whether the calendar could not be checked. */
+export interface AvailabilityInfo {
+  hiddenCount: number;
+  calendarUnavailable: boolean;
+}
+
+export type EventPage = Page<EventSummary> & AvailabilityInfo;
+
+export interface SwipeFeed extends AvailabilityInfo {
+  content: EventSummary[];
+}
+
 export interface MapArea {
   minLatitude: number;
   maxLatitude: number;
@@ -62,7 +76,6 @@ export interface EventRequest {
   locationName: string;
   city: string;
   capacity: number | null;
-  imageUrl: string | null;
   latitude: number | null;
   longitude: number | null;
 }

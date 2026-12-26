@@ -134,6 +134,7 @@ describe('Profile Google Calendar card', () => {
     expect(card().querySelector('.email')?.textContent).toBe(CONNECTED.email);
     expect(button('.disconnect').textContent?.trim()).toBe('Disconnect');
     expect(card().querySelector('.purpose')).toBeNull();
+    expect(card().querySelector('#calendar-permission-hint')).toBeNull();
   });
 
   it('loads the browser-local week and displays the returned number of busy slots', async () => {
@@ -203,6 +204,10 @@ describe('Profile Google Calendar card', () => {
   it('requests a credentialed connect URL once and opens Google in the same tab', async () => {
     await openProfile();
     flushStatus(DISCONNECTED);
+    expect(button('.connect').getAttribute('aria-describedby')).toBe('calendar-permission-hint');
+    expect(card().querySelector('#calendar-permission-hint')?.textContent?.trim()).toBe(
+      "On Google's consent screen, select the calendar availability permission.",
+    );
     button('.connect').click();
     button('.connect').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     harness.detectChanges();
@@ -301,6 +306,30 @@ describe('Profile Google Calendar card', () => {
       { duration: 3000, panelClass: 'app-snack-bar' },
     );
     expect(button('.connect').disabled).toBe(false);
+  });
+
+  it('explains partial consent and cleans up only the Calendar callback parameter', async () => {
+    await openProfile('/profile?calendar=missing_permissions&view=details#preferences');
+    expect(snackBar.open).not.toHaveBeenCalled();
+    flushStatus(DISCONNECTED);
+    await harness.fixture.whenStable();
+
+    expect(snackBar.open).toHaveBeenCalledExactlyOnceWith(
+      'Google Calendar access was not granted. Reconnect and select the calendar availability permission.',
+      undefined,
+      { duration: 10000, panelClass: 'app-snack-bar' },
+    );
+    expect(TestBed.inject(Router).url).toBe('/profile?view=details#preferences');
+    expect(button('.connect').disabled).toBe(false);
+  });
+
+  it('keeps the existing calendar and preview after partial replacement consent', async () => {
+    await openProfile('/profile?calendar=missing_permissions');
+    flushStatus();
+    flushPreview();
+    expect(card().querySelector('.email')?.textContent).toBe(CONNECTED.email);
+    expect(card().querySelector('.preview-count')).not.toBeNull();
+    expect(snackBar.open.mock.calls[0][0]).toContain('Your existing calendar is still connected.');
   });
 
   it('lets users cancel the disconnect confirmation without making a request', async () => {
