@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { LiveNotificationsService } from '../../../core/services/live-notifications.service';
@@ -16,6 +16,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
   imports: [
     RouterOutlet,
     RouterLink,
+    RouterLinkActive,
     MainNavComponent,
     AvatarComponent,
     NotificationBellComponent,
