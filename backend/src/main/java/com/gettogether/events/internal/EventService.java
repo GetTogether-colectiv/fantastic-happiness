@@ -1,6 +1,7 @@
 package com.gettogether.events.internal;
 
 import com.gettogether.events.EventQuery;
+import com.gettogether.events.EventStatus;
 import com.gettogether.events.EventSummary;
 import com.gettogether.users.UserSummary;
 import com.gettogether.users.UsersApi;
@@ -55,7 +56,9 @@ class EventService {
     }
 
     List<EventSummary> findByIds(Collection<Long> ids) {
-        List<Event> events = eventRepository.findAllById(ids);
+        List<Event> events = eventRepository.findAllById(ids).stream()
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+                .toList();
         return events.stream().map(summarizer(events)).toList();
     }
 

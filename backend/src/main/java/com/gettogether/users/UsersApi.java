@@ -3,6 +3,7 @@ package com.gettogether.users;
 import com.gettogether.shared.EventCategory;
 import com.gettogether.shared.LikePattern;
 import com.gettogether.users.internal.User;
+import com.gettogether.users.internal.Role;
 import com.gettogether.users.internal.UserRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,10 @@ public class UsersApi {
 
     public List<UserSummary> findByIds(Collection<Long> ids) {
         return userRepository.findAllById(ids).stream().map(UsersApi::toSummary).toList();
+    }
+
+    public boolean isAdmin(Long id) {
+        return userRepository.existsByIdAndRole(id, Role.ADMIN);
     }
 
     public boolean exists(Long id) {

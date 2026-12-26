@@ -63,6 +63,8 @@ final class EventMapper {
                 event.getImageUrl(),
                 event.getCapacity(),
                 event.getOrganizerId(),
-                event.getCreatedAt());
+                event.getCreatedAt(),
+                event.getStatus(),
+                event.getRejectionReason());
     }
 }

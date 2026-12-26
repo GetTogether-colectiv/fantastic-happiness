@@ -76,8 +76,10 @@ class EventManagementTests {
                 .andExpect(jsonPath("$.title").value(title))
                 .andExpect(jsonPath("$.organizerId").value(OTHER_USER))
                 .andExpect(jsonPath("$.capacity").value(CAPACITY))
-                .andExpect(jsonPath("$.createdAt").isNotEmpty());
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.status").value("PENDING"));
 
+        jdbc.update("UPDATE events SET status = 'PUBLISHED' WHERE title = ?", title);
         mockMvc.perform(get("/events").header(HttpHeaders.AUTHORIZATION, tokens.bearer(ORGANIZER))
                         .param("from", startsAt.toString()).param("to", startsAt.toString()))
                 .andExpect(status().isOk())
@@ -159,17 +161,17 @@ class EventManagementTests {
     }
 
     @Test
-    void publishesEventCreated() throws Exception {
+    void submitsANewEventForChecking() throws Exception {
         MvcResult result = create(OTHER_USER, validJson(TEST_TITLE_PREFIX + " published", "10"))
                 .andExpect(status().isCreated())
                 .andReturn();
         Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
 
-        assertThat(applicationEvents.stream(EventCreated.class)).singleElement().satisfies(event -> {
+        assertThat(applicationEvents.stream(EventSubmitted.class)).singleElement().satisfies(event -> {
             assertThat(event.eventId()).isEqualTo(id.longValue());
-            assertThat(event.category()).isEqualTo("TECH");
-            assertThat(event.organizerId()).isEqualTo(OTHER_USER);
+            assertThat(event.revision()).isEqualTo(1);
         });
+        assertThat(applicationEvents.stream(EventPublished.class)).isEmpty();
     }
 
     @Test
@@ -182,7 +184,8 @@ class EventManagementTests {
                 .andReturn();
         Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
 
-        mockMvc.perform(get("/events/{id}", id).header(HttpHeaders.AUTHORIZATION, tokens.bearer(ORGANIZER)))
+        // Read by its creator: nobody else sees it before it is published.
+        mockMvc.perform(get("/events/{id}", id).header(HttpHeaders.AUTHORIZATION, tokens.bearer(OTHER_USER)))
                 .andExpect(jsonPath("$.latitude").value(LATITUDE))
                 .andExpect(jsonPath("$.longitude").value(LONGITUDE));
     }
