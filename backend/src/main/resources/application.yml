@@ -1,6 +1,11 @@
 spring:
   application:
     name: gettogether
+  # Local settings such as the admin account, read from the git-ignored .env file in the repository root.
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
   autoconfigure:
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
@@ -31,6 +36,10 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  admin:
+    email: "${ADMIN_EMAIL:}"
+    password: "${ADMIN_PASSWORD:}"
+    name: "${ADMIN_NAME:Administrator}"
   jwt:
     secret: ${APP_JWT_SECRET}
   uploads:

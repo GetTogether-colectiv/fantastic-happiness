@@ -28,6 +28,10 @@ public class User {
 
     private Instant createdAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Role role = Role.USER;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "user_preferred_categories", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "category", nullable = false, length = 30)
@@ -42,6 +46,20 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.createdAt = Instant.now();
+    }
+
+    static User admin(String displayName, String email, String passwordHash) {
+        User user = new User(displayName, email, passwordHash);
+        user.role = Role.ADMIN;
+        return user;
+    }
+
+    void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    Role getRole() {
+        return role;
     }
 
     public Long getId() {
