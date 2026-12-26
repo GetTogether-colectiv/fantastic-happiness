@@ -22,6 +22,8 @@ export class AuthService {
 
   readonly session = this.storedSession.asReadonly();
   readonly currentUser = computed(() => this.session()?.user ?? null);
+  /** Only decides what to show: the backend checks the role on every admin request. */
+  readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.expiryTimer));
