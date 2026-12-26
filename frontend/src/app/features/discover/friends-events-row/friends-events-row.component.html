@@ -12,6 +12,10 @@
             <div class="body">
               <h3>{{ item.event.title }}</h3>
               <p class="date">{{ item.event.startsAt | eventDate }}</p>
+              <p class="city">
+                <mat-icon aria-hidden="true">location_on</mat-icon>
+                <span>{{ item.event.city }}</span>
+              </p>
               <p>{{ item.friends.length | friendsGoing }}</p>
             </div>
           </a>

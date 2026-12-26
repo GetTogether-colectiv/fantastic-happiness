@@ -1,6 +1,7 @@
 package com.gettogether.events;
 
 public enum EventSort {
+    FOR_YOU(SortDirection.DESC),
     STARTS_AT(SortDirection.ASC),
     DISTANCE(SortDirection.ASC),
     PUBLISHED(SortDirection.DESC),

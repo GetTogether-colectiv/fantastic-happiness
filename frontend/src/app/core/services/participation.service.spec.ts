@@ -17,10 +17,14 @@ describe('ParticipationService', () => {
   afterEach(() => http.verify());
 
   it('loads ten feed events by default and supports a custom size', () => {
-    service.getFeed().subscribe();
-    http.expectOne('/api/participation/feed?size=10').flush([]);
+    let events: unknown;
+    service.getFeed().subscribe((feed) => (events = feed));
+    http.expectOne('/api/participation/feed?size=10')
+      .flush({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
+    expect(events).toEqual({ content: [{ id: 1 }], hiddenCount: 0, calendarUnavailable: false });
     service.getFeed(3).subscribe();
-    http.expectOne('/api/participation/feed?size=3').flush([]);
+    http.expectOne('/api/participation/feed?size=3')
+      .flush({ content: [], hiddenCount: 0, calendarUnavailable: false });
   });
 
   it('sends the filters and sorting with the feed request', () => {
@@ -31,7 +35,7 @@ describe('ParticipationService', () => {
     expect(params.get('size')).toBe('5');
     expect(params.getAll('categories')).toEqual(['MUSIC', 'ART']);
     expect(params.get('sort')).toBe('PARTICIPANTS');
-    testRequest.flush([]);
+    testRequest.flush({ content: [], hiddenCount: 0, calendarUnavailable: false });
   });
 
   it.each(['GOING', 'NOT_INTERESTED'] as const)(

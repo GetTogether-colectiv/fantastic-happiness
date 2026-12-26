@@ -24,9 +24,18 @@
         </span>
       </div>
 
+      @if (actionError()) {
+        <p class="action-error" role="alert">{{ actionError() }}</p>
+      }
+
       <div class="posts">
         @for (post of postsState.response.posts; track post.id) {
-          <app-post-card [post]="post" />
+          <app-post-card
+            [post]="post"
+            [busy]="busyPostId() === post.id"
+            (editRequested)="editPost($event)"
+            (deleteConfirmed)="deletePost($event)"
+          />
         }
       </div>
     } @else {

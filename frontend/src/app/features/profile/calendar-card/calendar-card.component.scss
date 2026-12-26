@@ -33,6 +33,7 @@ p {
 }
 
 .description,
+.permission-hint,
 .email,
 .status {
   color: var(--muted-color);
@@ -79,6 +80,7 @@ p {
   font-weight: 600;
 }
 
+.permission-hint,
 .feedback {
   margin-top: var(--space-sm);
 }

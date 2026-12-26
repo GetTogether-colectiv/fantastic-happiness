@@ -41,6 +41,9 @@ public class Participation {
     }
 
     void changeStatus(ParticipationStatus status) {
+        if (this.status != status) {
+            this.createdAt = Instant.now();
+        }
         this.status = status;
     }
 

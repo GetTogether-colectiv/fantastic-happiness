@@ -25,8 +25,11 @@
   }
 }
 
-.chip {
-  display: block;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
   margin-bottom: var(--space-sm);
 }
 
@@ -46,6 +49,36 @@ p {
 }
 
 .date {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.city {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-color);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    font-size: 1.125rem;
+    color: var(--primary-color);
+  }
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.similar-users-hint {
+  margin-top: var(--space-sm);
   color: var(--primary-color);
   font-weight: 600;
 }

@@ -18,10 +18,12 @@ class EventsApiImpl implements EventsApi {
 
     private final EventRepository eventRepository;
     private final EventService eventService;
+    private final EventAvailability availability;
 
-    EventsApiImpl(EventRepository eventRepository, EventService eventService) {
+    EventsApiImpl(EventRepository eventRepository, EventService eventService, EventAvailability availability) {
         this.eventRepository = eventRepository;
         this.eventService = eventService;
+        this.availability = availability;
     }
 
     @Override
@@ -32,6 +34,13 @@ class EventsApiImpl implements EventsApi {
     @Override
     public List<EventSummary> findByIds(Collection<Long> ids) {
         return eventService.findByIds(ids);
+    }
+
+    @Override
+    public List<EventSummary> findMatchingByIds(Collection<Long> ids, EventQuery query, boolean notEndedOnly,
+                                                Long userId, boolean onlyAvailable) {
+        List<EventSummary> matches = eventService.findMatchingByIds(ids, query, notEndedOnly);
+        return availability.filter(userId, onlyAvailable, matches).visible();
     }
 
     @Override

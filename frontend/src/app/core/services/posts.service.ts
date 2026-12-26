@@ -8,6 +8,7 @@ import {
   EventPost,
   EventPostsResponse,
   PostComment,
+  UpdatePostRequest,
 } from '../models/post.model';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,14 @@ export class PostsService {
 
   createPost(eventId: number, request: CreatePostRequest): Observable<EventPost> {
     return this.http.post<EventPost>(`${API_BASE_URL}/events/${eventId}/posts`, request);
+  }
+
+  updatePost(eventId: number, postId: number, request: UpdatePostRequest): Observable<EventPost> {
+    return this.http.put<EventPost>(`${API_BASE_URL}/events/${eventId}/posts/${postId}`, request);
+  }
+
+  deletePost(eventId: number, postId: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/events/${eventId}/posts/${postId}`);
   }
 
   getComments(postId: number): Observable<PostComment[]> {

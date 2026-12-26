@@ -1,0 +1,34 @@
+<div
+  class="drop-zone"
+  role="group"
+  aria-label="Cover photo"
+  [class.dragging]="dragging()"
+  (dragover)="dragOver($event)"
+  (dragleave)="dragLeave($event)"
+  (drop)="drop($event)"
+>
+  @if (previewUrl(); as url) {
+    <img class="preview" [src]="url" alt="Cover photo preview" draggable="false" />
+    <div class="actions">
+      <button type="button" [disabled]="disabled()" (click)="photoInput.click()">
+        <mat-icon aria-hidden="true">photo_camera</mat-icon>
+        Change photo
+      </button>
+      <button type="button" [disabled]="disabled()" (click)="remove()">
+        <mat-icon aria-hidden="true">delete</mat-icon>
+        Remove
+      </button>
+    </div>
+  } @else {
+    <button class="add" type="button" [disabled]="disabled()" (click)="photoInput.click()">
+      <mat-icon aria-hidden="true">add_a_photo</mat-icon>
+      Add a cover photo
+      <span class="hint"><span class="drag-hint">Drag it here or click to choose. </span>JPG, PNG or WebP</span>
+    </button>
+  }
+</div>
+<!-- Hidden: the buttons above open it; on a phone it offers the gallery or the camera. -->
+<input #photoInput type="file" hidden [accept]="acceptedTypes" (change)="pick($event)" />
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}

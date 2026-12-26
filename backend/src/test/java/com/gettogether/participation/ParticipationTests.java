@@ -1,14 +1,21 @@
 package com.gettogether.participation;
 
 import com.gettogether.TestcontainersConfiguration;
+import com.gettogether.shared.EventCategory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,6 +38,9 @@ class ParticipationTests {
 
     @Autowired
     private ApplicationEvents events;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void isGoingMatchesOnlyGoingParticipationForTheUserAndEvent() {
@@ -151,5 +161,73 @@ class ParticipationTests {
         assertThat(eventsByUsers.get(FIRST_EVENT)).containsExactlyInAnyOrder(FIRST_USER, SECOND_USER);
         assertThat(eventsByUsers.get(SECOND_EVENT)).containsExactly(FIRST_USER);
         assertThat(participationApi.goingEventIdsOf(List.of())).isEmpty();
+    }
+
+    @Test
+    void countsRecentSwipesByTheJoinedEventCategory() {
+        List<Long> sports = eventIds("SPORTS", 4);
+        long oldMusic = eventIds("MUSIC", 1).getFirst();
+        long recentlyChangedArt = eventIds("ART", 1).getFirst();
+        Instant recent = Instant.now().minus(Duration.ofDays(1));
+        Instant outsideWindow = Instant.now().minus(Duration.ofDays(61));
+
+        insertParticipation(FIRST_USER, sports.get(0), "NOT_INTERESTED", recent);
+        insertParticipation(FIRST_USER, sports.get(1), "NOT_INTERESTED", recent);
+        insertParticipation(FIRST_USER, sports.get(2), "NOT_INTERESTED", recent);
+        insertParticipation(FIRST_USER, sports.get(3), "GOING", recent);
+        insertParticipation(FIRST_USER, oldMusic, "NOT_INTERESTED", outsideWindow);
+        insertParticipation(FIRST_USER, recentlyChangedArt, "GOING", outsideWindow);
+        insertParticipation(SECOND_USER, oldMusic, "NOT_INTERESTED", recent);
+        participationApi.setStatus(FIRST_USER, recentlyChangedArt, ParticipationStatus.NOT_INTERESTED);
+
+        assertThat(participationApi.swipeCountsByCategory(FIRST_USER))
+                .containsOnlyKeys(EventCategory.SPORTS, EventCategory.ART)
+                .containsEntry(EventCategory.SPORTS, new CategorySwipeCounts(3, 1))
+                .containsEntry(EventCategory.ART, new CategorySwipeCounts(1, 0));
+    }
+
+    @Test
+    void findsSimilarUsersBySharedGoingEvents() {
+        long mostSimilar = 999_994L;
+        long notSimilar = 999_995L;
+        long ignoredNotInterested = 999_996L;
+
+        going(FIRST_USER, FIRST_EVENT, SECOND_EVENT, THIRD_EVENT);
+        going(SECOND_USER, FIRST_EVENT, SECOND_EVENT);
+        going(mostSimilar, FIRST_EVENT, SECOND_EVENT, THIRD_EVENT);
+        going(notSimilar, FIRST_EVENT);
+        participationApi.setStatus(ignoredNotInterested, FIRST_EVENT, ParticipationStatus.NOT_INTERESTED);
+        participationApi.setStatus(ignoredNotInterested, SECOND_EVENT, ParticipationStatus.NOT_INTERESTED);
+
+        assertThat(participationApi.similarUserIds(FIRST_USER)).containsExactly(mostSimilar, SECOND_USER);
+    }
+
+    @Test
+    void limitsSimilarUsersToTheTopTwenty() {
+        going(FIRST_USER, FIRST_EVENT, SECOND_EVENT);
+        for (long userId = 999_970L; userId <= 999_990L; userId++) {
+            going(userId, FIRST_EVENT, SECOND_EVENT);
+        }
+
+        assertThat(participationApi.similarUserIds(FIRST_USER))
+                .hasSize(20)
+                .containsExactlyElementsOf(LongStream.rangeClosed(999_970L, 999_989L)
+                        .boxed().toList());
+    }
+
+    private List<Long> eventIds(String category, int limit) {
+        return jdbc.queryForList("select id from events where category = ? order by id limit ?",
+                Long.class, category, limit);
+    }
+
+    private void insertParticipation(long userId, long eventId, String status, Instant createdAt) {
+        jdbc.update("insert into participations (user_id, event_id, status, created_at) values (?, ?, ?, ?)",
+                userId, eventId, status, Timestamp.from(createdAt));
+    }
+
+    private void going(long userId, long... eventIds) {
+        for (long eventId : eventIds) {
+            participationApi.setStatus(userId, eventId, ParticipationStatus.GOING);
+        }
     }
 }

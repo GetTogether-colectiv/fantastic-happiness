@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
+import { EventParams } from '../event-query';
 import {
   FriendRelation,
   FriendRequest,
@@ -10,6 +11,7 @@ import {
   UserSearchResult,
 } from '../models/friend.model';
 import { User } from '../models/user.model';
+import { withFilter } from './events.service';
 
 const FRIENDS_URL = `${API_BASE_URL}/friends`;
 const FRIEND_REQUESTS_URL = `${FRIENDS_URL}/requests`;
@@ -26,8 +28,9 @@ export class FriendsService {
     return this.http.get<User[]>(`${API_BASE_URL}/events/${eventId}/friends-going`);
   }
 
-  getFriendsEvents(size: number): Observable<FriendsEvent[]> {
-    const params = new HttpParams().set('size', size);
+  /** Swipe omits filters to include ongoing events alongside upcoming ones. */
+  getFriendsEvents(size: number, filter: EventParams = {}): Observable<FriendsEvent[]> {
+    const params = withFilter(new HttpParams().set('size', size), filter);
     return this.http.get<FriendsEvent[]>(`${API_BASE_URL}/me/friends-events`, { params });
   }
 

@@ -25,7 +25,7 @@ class PostPhotoController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Add up to 3 JPG or PNG photos to your own post")
+    @Operation(summary = "Add up to 3 JPG, PNG or WebP photos to your own post")
     List<String> addPhotos(@PathVariable Long postId, @RequestPart("files") List<MultipartFile> files) {
         return postPhotoService.addPhotos(currentUserProvider.currentUserId(), postId, files);
     }

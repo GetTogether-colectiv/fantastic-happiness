@@ -30,19 +30,44 @@ class EventService {
         this.usersApi = usersApi;
     }
 
-    Page<EventSummary> find(EventQuery query, MapArea area, Pageable pageable) {
+    Page<EventSummary> find(Collection<Long> excludedIds, EventQuery query, MapArea area, Pageable pageable) {
         query.requireValid();
         Specification<Event> filters = Specification.allOf(
                 EventSpecifications.matching(query, Instant.now()),
                 searchFilter(query.q()),
+                EventSpecifications.excludingIds(excludedIds),
                 EventSpecifications.insideArea(area),
                 EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
         Page<Event> events = eventRepository.findAll(filters, pageable);
         return events.map(summarizer(events.getContent()));
     }
 
+    List<EventSummary> findAll(Collection<Long> excludedIds, EventQuery query, MapArea area) {
+        query.requireValid();
+        Specification<Event> filters = Specification.allOf(
+                EventSpecifications.matching(query, Instant.now()),
+                searchFilter(query.q()),
+                EventSpecifications.excludingIds(excludedIds),
+                EventSpecifications.insideArea(area),
+                EventSpecifications.orderedBy(query.sort(), query.direction(), query.latitude(), query.longitude()));
+        List<Event> events = eventRepository.findAll(filters);
+        return events.stream().map(summarizer(events)).toList();
+    }
+
     List<EventSummary> findByIds(Collection<Long> ids) {
         List<Event> events = eventRepository.findAllById(ids);
+        return events.stream().map(summarizer(events)).toList();
+    }
+
+    List<EventSummary> findMatchingByIds(Collection<Long> ids, EventQuery query, boolean notEndedOnly) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Specification<Event> filters = Specification.allOf(
+                (event, criteria, builder) -> event.get("id").in(ids),
+                EventSpecifications.matching(query, Instant.now(), notEndedOnly),
+                searchFilter(query.q()));
+        List<Event> events = eventRepository.findAll(filters);
         return events.stream().map(summarizer(events)).toList();
     }
 

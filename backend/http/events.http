@@ -1,5 +1,9 @@
-### List events (first page, ordered by start time)
+### List events (first page, soonest first)
 GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
+
+### Rank by what suits the current user best (For you)
+GET {{baseUrl}}/events?sort=FOR_YOU
 Authorization: Bearer {{token}}
 
 ### Filter by categories and sort by number of participants
@@ -12,6 +16,10 @@ Authorization: Bearer {{token}}
 
 ### Search nearby: free spots only, within 10 km, closest first
 GET {{baseUrl}}/events?q=jazz&hasFreeSpots=true&latitude=46.7712&longitude=23.6236&radiusKm=10&sort=DISTANCE
+Authorization: Bearer {{token}}
+
+### Include the events the current user has joined (hidden by default)
+GET {{baseUrl}}/events?hideJoined=false
 Authorization: Bearer {{token}}
 
 ### Cities that have events
@@ -35,8 +43,7 @@ Authorization: Bearer {{token}}
   "endsAt": "2030-01-10T21:00:00Z",
   "locationName": "Game Cafe",
   "city": "Cluj-Napoca",
-  "capacity": 20,
-  "imageUrl": null
+  "capacity": 20
 }
 
 ### Edit an event (only its organizer, otherwise 403)
@@ -52,6 +59,21 @@ Authorization: Bearer {{token}}
   "endsAt": "2030-01-10T21:00:00Z",
   "locationName": "Game Cafe",
   "city": "Cluj-Napoca",
-  "capacity": null,
-  "imageUrl": null
+  "capacity": null
 }
+
+### Upload or replace the cover photo (only the organizer; JPG, PNG or WebP up to 5 MB)
+PUT {{baseUrl}}/events/1/cover
+Content-Type: multipart/form-data; boundary=cover
+Authorization: Bearer {{token}}
+
+--cover
+Content-Disposition: form-data; name="file"; filename="cover.jpg"
+Content-Type: image/jpeg
+
+< ./cover.jpg
+--cover--
+
+### Remove the cover photo (only the organizer)
+DELETE {{baseUrl}}/events/1/cover
+Authorization: Bearer {{token}}

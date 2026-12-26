@@ -1,6 +1,9 @@
 package com.gettogether;
 
+import com.gettogether.calendar.AvailabilityFilter;
 import com.gettogether.calendar.BusySlot;
+import com.gettogether.calendar.CalendarApi;
+import com.gettogether.calendar.TimeRange;
 import com.gettogether.calendar.CalendarAvailabilityException;
 import com.gettogether.calendar.CalendarService;
 import org.junit.jupiter.api.Test;
@@ -30,5 +33,8 @@ class ModularityTests {
         assertThat(calendar.isExposed(CalendarService.class)).isTrue();
         assertThat(calendar.isExposed(BusySlot.class)).isTrue();
         assertThat(calendar.isExposed(CalendarAvailabilityException.class)).isTrue();
+        assertThat(calendar.isExposed(CalendarApi.class)).isTrue();
+        assertThat(calendar.isExposed(AvailabilityFilter.class)).isTrue();
+        assertThat(calendar.isExposed(TimeRange.class)).isTrue();
     }
 }

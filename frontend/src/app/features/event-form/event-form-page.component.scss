@@ -21,6 +21,29 @@ form {
   }
 }
 
+.date-time {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-sm);
+}
+
+.picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  input {
+    padding-right: 3rem;
+  }
+
+  mat-datepicker-toggle,
+  mat-timepicker-toggle {
+    position: absolute;
+    right: 0;
+    color: var(--muted-color);
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;

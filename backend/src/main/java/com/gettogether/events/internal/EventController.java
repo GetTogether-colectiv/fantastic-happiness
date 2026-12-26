@@ -4,11 +4,12 @@ import com.gettogether.events.EventQuery;
 import com.gettogether.events.EventDetails;
 import com.gettogether.events.EventSummary;
 import com.gettogether.shared.NotFoundException;
-import com.gettogether.shared.PageResponse;
+import com.gettogether.users.CurrentUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,23 +28,41 @@ class EventController {
 
     private final EventRepository eventRepository;
     private final EventService eventService;
+    private final DiscoverService discoverService;
+    private final EventAvailability availability;
+    private final CurrentUserProvider currentUserProvider;
 
-    EventController(EventRepository eventRepository, EventService eventService) {
+    EventController(EventRepository eventRepository, EventService eventService, DiscoverService discoverService,
+                    EventAvailability availability, CurrentUserProvider currentUserProvider) {
         this.eventRepository = eventRepository;
         this.eventService = eventService;
+        this.discoverService = discoverService;
+        this.availability = availability;
+        this.currentUserProvider = currentUserProvider;
     }
 
     @GetMapping
     @Operation(summary = "List events, optionally filtered by search text, categories, city, time, dates, free "
-            + "spots, distance and map area, in the order asked for (soonest first by default)")
-    PageResponse<EventSummary> findAll(
+            + "spots, distance and map area, in the order asked for (soonest first by default, or the events that "
+            + "suit the current user best first with sort=FOR_YOU)")
+    EventPageResponse findAll(
             @ParameterObject @Valid EventQuery query,
             @ParameterObject @Valid MapArea area,
             @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size, between 1 and " + MAX_PAGE_SIZE)
-            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size,
+            @Parameter(description = "Hide events that overlap the caller's busy calendar time. "
+                    + "Ignored when no calendar is connected")
+            @RequestParam(defaultValue = "false") boolean onlyAvailable,
+            @Parameter(description = "Leave out the events the caller has joined")
+            @RequestParam(defaultValue = "true") boolean hideJoined) {
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
-        return PageResponse.from(eventService.find(query, area, pageRequest));
+        Page<EventSummary> events = discoverService.find(currentUserProvider.currentUserId(), query, area,
+                hideJoined, pageRequest);
+        EventAvailability.Result result =
+                availability.filter(currentUserProvider.currentUserId(), onlyAvailable, events.getContent());
+        return new EventPageResponse(result.visible(), events.getNumber(), events.getTotalPages(), events.isLast(),
+                result.hiddenCount(), result.calendarUnavailable());
     }
 
     @GetMapping("/cities")

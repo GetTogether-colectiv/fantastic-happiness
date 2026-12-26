@@ -90,7 +90,8 @@ class GoingCountTests {
         setStatus(FIRST_USER, "GOING");
         setStatus(SECOND_USER, "GOING");
 
-        mockMvc.perform(get("/events").param("size", "200").header(HttpHeaders.AUTHORIZATION, tokens.bearer(FIRST_USER)))
+        mockMvc.perform(get("/events").param("size", "200").param("hideJoined", "false")
+                        .header(HttpHeaders.AUTHORIZATION, tokens.bearer(FIRST_USER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.id==" + eventId + ")].goingCount").value(2));
     }

@@ -145,12 +145,12 @@ class EventFilterTests {
     @Test
     void feedAppliesTheSameFiltersAndSorting() throws Exception {
         feed().param("categories", "MUSIC").param("sort", "PARTICIPANTS")
-                .andExpect(jsonPath("$[*].title", titles("near", "unplaced")));
+                .andExpect(jsonPath("$.content[*].title", titles("near", "unplaced")));
         feed().param("sort", "DISTANCE").param("latitude", CLUJ).param("longitude", CLUJ_LONGITUDE)
                 .param("radiusKm", "50")
-                .andExpect(jsonPath("$[*].title", titles("near", "mid")));
+                .andExpect(jsonPath("$.content[*].title", titles("near", "mid")));
         feed().param("hasFreeSpots", "true").param("direction", "DESC")
-                .andExpect(jsonPath("$[*].title", titles("unplaced", "far", "near")));
+                .andExpect(jsonPath("$.content[*].title", titles("unplaced", "far", "near")));
     }
 
     @Test
