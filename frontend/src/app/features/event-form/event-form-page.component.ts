@@ -53,6 +53,7 @@ const FIELD_NAMES = [
   'locationName',
   'city',
   'capacity',
+  'ticketUrl',
 ] as const;
 
 type FieldName = (typeof FIELD_NAMES)[number];
@@ -60,6 +61,8 @@ type FieldName = (typeof FIELD_NAMES)[number];
 const TITLE_MAX_LENGTH = 150;
 const LOCATION_NAME_MAX_LENGTH = 200;
 const CITY_MAX_LENGTH = 100;
+const TICKET_URL_MAX_LENGTH = 500;
+const TICKET_URL_PATTERN = /^https?:\/\/[^\s/?#.]+(\.[^\s/?#.]+)+([/?#]\S*)?$/i;
 const MINIMUM_CAPACITY = 1;
 const SNACK_BAR_DURATION_MS = 3000;
 const SERVER_ERROR_KEY = 'server';
@@ -92,6 +95,10 @@ const FIELD_MESSAGES: Record<FieldName, Record<string, string>> = {
   locationName: { required: 'Location name is required', maxlength: 'Location name is too long' },
   city: { required: 'City is required', maxlength: 'City is too long' },
   capacity: { min: 'Capacity must be at least 1', integer: 'Capacity must be a whole number' },
+  ticketUrl: {
+    pattern: 'Enter a valid link starting with http:// or https://',
+    maxlength: 'Ticket link is too long',
+  },
 };
 
 function startOfDay(date: Date): Date {
@@ -174,6 +181,10 @@ export class EventFormPageComponent {
         Validators.min(MINIMUM_CAPACITY),
         integerValidator,
       ]),
+      ticketUrl: [
+        '',
+        [Validators.pattern(TICKET_URL_PATTERN), Validators.maxLength(TICKET_URL_MAX_LENGTH)],
+      ],
     },
     { validators: endAfterStartValidator },
   );
@@ -288,6 +299,7 @@ export class EventFormPageComponent {
       city: event.city,
       location: coordinatesOf(event),
       capacity: event.capacity,
+      ticketUrl: event.ticketUrl ?? '',
     });
     this.savedCoverUrl.set(event.imageUrl);
     this.form.controls.endsAt.markAsDirty();
@@ -370,6 +382,7 @@ export class EventFormPageComponent {
       capacity: value.capacity,
       latitude: value.location?.latitude ?? null,
       longitude: value.location?.longitude ?? null,
+      ticketUrl: value.ticketUrl.trim() || null,
     };
   }
 

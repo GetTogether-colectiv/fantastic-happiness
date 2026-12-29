@@ -22,6 +22,7 @@ export interface EventSummary {
 
 export interface EventDetails extends EventSummary {
   description: string | null;
+  ticketUrl: string | null;
   organizerId: number;
   createdAt: string;
 }
@@ -78,6 +79,7 @@ export interface EventRequest {
   capacity: number | null;
   latitude: number | null;
   longitude: number | null;
+  ticketUrl: string | null;
 }
 
 export const CATEGORY_LABELS: Record<EventCategory, string> = {

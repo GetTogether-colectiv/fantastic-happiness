@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -38,5 +39,9 @@ public record CreateEventRequest(
         Double latitude,
         @DecimalMin(value = EventConstraints.LONGITUDE_MIN, message = "Longitude must be between -180 and 180")
         @DecimalMax(value = EventConstraints.LONGITUDE_MAX, message = "Longitude must be between -180 and 180")
-        Double longitude) {
+        Double longitude,
+        @Size(max = EventConstraints.TICKET_URL_MAX_LENGTH, message = "Ticket link is too long")
+        @Pattern(regexp = EventConstraints.TICKET_URL_PATTERN,
+                message = "Ticket link must be a valid http:// or https:// address")
+        String ticketUrl) {
 }
