@@ -101,6 +101,7 @@ describe('PlannerPageComponent', () => {
     expect(request.request.params.get('date')).toBe('2999-01-01');
     expect(request.request.params.get('from')).toBe('10:00');
     expect(request.request.params.get('to')).toBe('23:00');
+    expect(request.request.params.has('exclude')).toBe(false);
     request.flush({ stops: [] });
   });
 
@@ -144,5 +145,14 @@ describe('PlannerPageComponent', () => {
     expect(page.textContent).toContain('Added 1 event to My events');
     expect(page.textContent).toContain('Full, not added: Party');
     expect(page.querySelectorAll('.going').length).toBe(2);
+  });
+
+  it('asks for another plan without the events it just suggested', () => {
+    showPlan();
+    button('Try again').click();
+
+    const request = planRequest();
+    expect(request.request.params.get('exclude')).toBe('2,3');
+    request.flush({ stops: [] });
   });
 });

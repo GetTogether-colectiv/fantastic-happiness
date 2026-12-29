@@ -71,6 +71,18 @@ class PlannerTests {
     }
 
     @Test
+    void triesAgainWithoutTheSuggestedEventsButKeepsTheJoinedOnes() throws Exception {
+        long joined = insert("joined", "15:00", "17:00", 46.7700);
+        long lunch = insert("lunch", "12:00", "14:00", 46.7700);
+        insert("brunch", "11:00", "13:00", 46.7700);
+        jdbc.update("INSERT INTO participations (user_id, event_id, status) VALUES (?, ?, 'GOING')", USER_ID, joined);
+
+        mockMvc.perform(planner().param("exclude", lunch + "," + joined))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[*].event.title", contains("brunch", "joined")));
+    }
+
+    @Test
     void rejectsAWindowThatEndsBeforeItStarts() throws Exception {
         mockMvc.perform(planner().param("from", "18:00").param("to", "09:00"))
                 .andExpect(status().isBadRequest());

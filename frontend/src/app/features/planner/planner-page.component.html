@@ -74,6 +74,9 @@
         >
           Join all
         </button>
+        <button class="secondary" type="button" [disabled]="joining()" (click)="tryAgain()">
+          Try again
+        </button>
       </div>
     </section>
   }
