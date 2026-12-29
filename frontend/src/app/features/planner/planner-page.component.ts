@@ -109,14 +109,7 @@ export class PlannerPageComponent {
       this.form.markAllAsTouched();
       return;
     }
-    this.planRequests.next({ ...this.form.getRawValue(), exclude: [] });
-  }
-
-  protected tryAgain(): void {
-    const previous = this.plannedFor();
-    if (previous) {
-      this.planRequests.next({ ...previous, exclude: this.suggestedIds() });
-    }
+    this.planRequests.next(this.form.getRawValue());
   }
 
   protected retry(): void {

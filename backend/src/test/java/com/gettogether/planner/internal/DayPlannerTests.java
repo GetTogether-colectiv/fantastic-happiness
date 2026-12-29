@@ -121,7 +121,7 @@ class DayPlannerTests {
         candidates(bestButClashing, fitsBefore);
         scores.putAll(Map.of(2L, 9, 3L, 1));
 
-        List<PlannedStop> stops = planExcluding(List.of(1L));
+        List<PlannedStop> stops = plan();
 
         assertThat(ids(stops)).containsExactly(3L, 1L);
         assertThat(stops).extracting(PlannedStop::alreadyGoing).containsExactly(false, true);
@@ -141,19 +141,19 @@ class DayPlannerTests {
     }
 
     @Test
-    void doesNotSuggestExcludedJoinedOrUnwantedEvents() {
+    void doesNotSuggestJoinedOrUnwantedEvents() {
         going(5L);
         notInterested(6L);
         when(eventsApi.findByIds(Set.of(5L))).thenReturn(List.of());
         candidates();
 
-        planExcluding(List.of(7L, 8L));
+        plan();
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<Long>> excluded = ArgumentCaptor.forClass(Collection.class);
         ArgumentCaptor<EventQuery> query = ArgumentCaptor.forClass(EventQuery.class);
         verify(eventsApi).findUpcoming(excluded.capture(), query.capture(), anyInt());
-        assertThat(excluded.getValue()).containsExactlyInAnyOrder(5L, 6L, 7L, 8L);
+        assertThat(excluded.getValue()).containsExactlyInAnyOrder(5L, 6L);
         assertThat(query.getValue().city()).isEqualTo(CITY);
         assertThat(query.getValue().from()).isEqualTo(Instant.parse("2026-12-19T08:00:00Z"));
         assertThat(query.getValue().to()).isEqualTo(Instant.parse("2026-12-19T21:00:00Z"));
@@ -172,7 +172,7 @@ class DayPlannerTests {
         EventSummary startedToday = event(4L, "08:00", "12:00", null, null);
         candidates(startedToday);
         Instant duringIt = Instant.parse("2026-12-19T07:00:00Z");
-        assertThat(planner.plan(USER_ID, CITY, SATURDAY, LocalTime.of(9, 0), ELEVEN_PM, List.of(), duringIt))
+        assertThat(planner.plan(USER_ID, CITY, SATURDAY, LocalTime.of(9, 0), ELEVEN_PM, duringIt))
                 .isEmpty();
     }
 
@@ -198,20 +198,15 @@ class DayPlannerTests {
 
     @Test
     void rejectsAWindowThatDoesNotEndAfterItStartsAndDaysInThePast() {
-        assertThatThrownBy(() -> planner.plan(USER_ID, CITY, SATURDAY, ELEVEN_PM, TEN, List.of(), NOW))
+        assertThatThrownBy(() -> planner.plan(USER_ID, CITY, SATURDAY, ELEVEN_PM, TEN, NOW))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> planner.plan(USER_ID, CITY, LocalDate.of(2026, 12, 13), TEN, ELEVEN_PM, List.of(),
-                NOW)).isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> planner.plan(USER_ID, " ", SATURDAY, TEN, ELEVEN_PM, List.of(), NOW))
+        assertThatThrownBy(() -> planner.plan(USER_ID, CITY, LocalDate.of(2026, 12, 13), TEN, ELEVEN_PM, NOW)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> planner.plan(USER_ID, " ", SATURDAY, TEN, ELEVEN_PM, NOW))
                 .isInstanceOf(BadRequestException.class);
     }
 
     private List<PlannedStop> plan() {
-        return planExcluding(List.of());
-    }
-
-    private List<PlannedStop> planExcluding(List<Long> excludeIds) {
-        return planner.plan(USER_ID, CITY, SATURDAY, TEN, ELEVEN_PM, excludeIds, NOW);
+        return planner.plan(USER_ID, CITY, SATURDAY, TEN, ELEVEN_PM, NOW);
     }
 
     private void candidates(EventSummary... events) {

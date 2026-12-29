@@ -22,7 +22,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -55,13 +54,12 @@ class DayPlanner {
         this.calendarApi = calendarApi;
     }
 
-    List<PlannedStop> plan(Long userId, String city, LocalDate date, LocalTime windowStart, LocalTime windowEnd,
-                           Collection<Long> excludeIds) {
-        return plan(userId, city, date, windowStart, windowEnd, excludeIds, Instant.now());
+    List<PlannedStop> plan(Long userId, String city, LocalDate date, LocalTime windowStart, LocalTime windowEnd) {
+        return plan(userId, city, date, windowStart, windowEnd, Instant.now());
     }
 
     List<PlannedStop> plan(Long userId, String city, LocalDate date, LocalTime windowStart, LocalTime windowEnd,
-                           Collection<Long> excludeIds, Instant now) {
+                           Instant now) {
         if (city == null || city.isBlank()) {
             throw new BadRequestException("Choose a city to plan the day in");
         }
@@ -75,8 +73,7 @@ class DayPlanner {
         Instant to = date.atTime(windowEnd).atZone(EVENTS_TIME_ZONE).toInstant();
 
         Set<Long> goingIds = Set.copyOf(participationApi.listEventsFor(userId, ParticipationStatus.GOING));
-        Set<Long> skippedIds = new HashSet<>(excludeIds);
-        skippedIds.addAll(goingIds);
+        Set<Long> skippedIds = new HashSet<>(goingIds);
         skippedIds.addAll(participationApi.listEventsFor(userId, ParticipationStatus.NOT_INTERESTED));
 
         List<EventSummary> chosen = new ArrayList<>(joinedEventsDuring(goingIds, city, from, to));

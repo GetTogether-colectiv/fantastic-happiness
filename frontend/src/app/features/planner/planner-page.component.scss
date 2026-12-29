@@ -55,34 +55,25 @@ select {
   font-size: var(--font-size-sm);
 }
 
-.primary,
-.secondary {
+.primary {
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-}
-
-.primary {
   border: 0;
   background: var(--primary-color);
   color: var(--on-primary-color);
 
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   &:hover:not(:disabled) {
     background: var(--primary-hover-color);
   }
-}
-
-.secondary {
-  border: 1px solid var(--primary-color);
-  background: var(--surface-color);
-  color: var(--primary-color);
 }
 
 .plan {
@@ -101,9 +92,8 @@ select {
 }
 
 .actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  display: flex;
+  flex-direction: column;
 }
 
 .spinner {

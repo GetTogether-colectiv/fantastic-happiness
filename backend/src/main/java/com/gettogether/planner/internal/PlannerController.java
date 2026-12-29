@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.List;
 
 @RestController
 @RequestMapping("/planner")
@@ -35,10 +34,8 @@ class PlannerController {
             @Parameter(description = "Start of the time window, HH:mm")
             @RequestParam(defaultValue = "10:00") @DateTimeFormat(pattern = "H:mm") LocalTime from,
             @Parameter(description = "End of the time window, HH:mm")
-            @RequestParam(defaultValue = "23:00") @DateTimeFormat(pattern = "H:mm") LocalTime to,
-            @Parameter(description = "Events not to suggest, such as the ones of a previous plan")
-            @RequestParam(defaultValue = "") List<Long> exclude) {
+            @RequestParam(defaultValue = "23:00") @DateTimeFormat(pattern = "H:mm") LocalTime to) {
         return new DayPlanResponse(
-                dayPlanner.plan(currentUserProvider.currentUserId(), city, date, from, to, exclude));
+                dayPlanner.plan(currentUserProvider.currentUserId(), city, date, from, to));
     }
 }

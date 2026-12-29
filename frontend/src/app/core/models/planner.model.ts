@@ -20,5 +20,4 @@ export interface DayPlanRequest {
   from: string;
   /** HH:mm */
   to: string;
-  exclude: number[];
 }
