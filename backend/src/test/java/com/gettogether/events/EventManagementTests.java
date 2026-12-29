@@ -5,6 +5,8 @@ import com.gettogether.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -45,6 +47,9 @@ class EventManagementTests {
     private static final double NEW_LONGITUDE = 23.6236;
     private static final String NO_COORDINATE = "null";
     private static final int CAPACITY = 30;
+    private static final String TICKET_URL = "https://www.eventim.ro/event/7?lang=ro";
+    private static final String NEW_TICKET_URL = "http://www.iabilet.ro/bilete-concert";
+    private static final int TICKET_URL_MAX_LENGTH = 500;
     private static final long EVENT_LENGTH_HOURS = 2;
 
     @Autowired
@@ -264,6 +269,71 @@ class EventManagementTests {
         edit(eventId, ORGANIZER, validJson(" ", "10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.title").value("Title is required"));
+    }
+
+    @Test
+    void savesTheTicketLinkOfANewEvent() throws Exception {
+        MvcResult result = create(OTHER_USER,
+                withTicketUrl(validJson(TEST_TITLE_PREFIX + " tickets", "10"), TICKET_URL))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ticketUrl").value(TICKET_URL))
+                .andReturn();
+        Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(get("/events/{id}", id).header(HttpHeaders.AUTHORIZATION, tokens.bearer(ORGANIZER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketUrl").value(TICKET_URL));
+    }
+
+    @Test
+    void allowsAnEventWithoutATicketLink() throws Exception {
+        create(OTHER_USER, validJson(TEST_TITLE_PREFIX + " no tickets", "10"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ticketUrl").value(nullValue()));
+    }
+
+    @Test
+    void letsTheOrganizerAddChangeAndRemoveTheTicketLink() throws Exception {
+        Long eventId = insertEvent();
+        String json = validJson(TEST_TITLE_PREFIX + " edited tickets", "10");
+
+        edit(eventId, ORGANIZER, withTicketUrl(json, TICKET_URL)).andExpect(status().isOk());
+        assertThat(savedTicketUrl(eventId)).isEqualTo(TICKET_URL);
+
+        edit(eventId, ORGANIZER, withTicketUrl(json, NEW_TICKET_URL)).andExpect(status().isOk());
+        assertThat(savedTicketUrl(eventId)).isEqualTo(NEW_TICKET_URL);
+
+        edit(eventId, ORGANIZER, json)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketUrl").value(nullValue()));
+        assertThat(savedTicketUrl(eventId)).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "eventim", "www.eventim.ro", "ftp://eventim.ro", "javascript:alert(1)", "https://",
+            "https://eventim", "https://eventim.ro/my event"})
+    void rejectsAnInvalidTicketLink(String ticketUrl) throws Exception {
+        create(OTHER_USER, withTicketUrl(validJson(TEST_TITLE_PREFIX + " bad tickets", "10"), ticketUrl))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.ticketUrl")
+                        .value("Ticket link must be a valid http:// or https:// address"));
+    }
+
+    @Test
+    void rejectsATicketLinkThatIsTooLong() throws Exception {
+        String ticketUrl = "https://www.eventim.ro/" + "a".repeat(TICKET_URL_MAX_LENGTH);
+
+        create(OTHER_USER, withTicketUrl(validJson(TEST_TITLE_PREFIX + " long tickets", "10"), ticketUrl))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.ticketUrl").value("Ticket link is too long"));
+    }
+
+    private String savedTicketUrl(Long eventId) {
+        return jdbc.queryForObject("SELECT ticket_url FROM events WHERE id = ?", String.class, eventId);
+    }
+
+    private static String withTicketUrl(String json, String ticketUrl) {
+        return json.replace("{", "{ \"ticketUrl\": \"%s\",".formatted(ticketUrl));
     }
 
     private ResultActions create(long userId, String json) throws Exception {

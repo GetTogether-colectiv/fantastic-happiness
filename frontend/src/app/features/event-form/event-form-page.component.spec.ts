@@ -23,6 +23,8 @@ const OTHER_USER_ID = 1;
 const START = new Date(2999, 0, 1, 10, 0);
 const END = new Date(2999, 0, 1, 12, 0);
 
+const TICKET_URL = 'https://www.eventim.ro/event/7';
+
 const EVENT: EventDetails = {
   id: 7,
   title: 'Evening concert',
@@ -37,6 +39,7 @@ const EVENT: EventDetails = {
   capacity: 30,
   goingCount: 0,
   description: 'Live music.',
+  ticketUrl: null,
   organizerId: ORGANIZER_ID,
   createdAt: '2026-11-01T12:00:00Z',
 };
@@ -175,12 +178,65 @@ describe('EventFormPageComponent', () => {
       capacity: null,
       latitude: null,
       longitude: null,
+      ticketUrl: null,
     });
     pending.flush({ ...EVENT, id: 9 });
 
     await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
     expect(TestBed.inject(Router).url).toBe('/events/9');
     expect(snackBar.open.mock.calls[0][0]).toBe('Event created');
+  });
+
+  describe('ticket link', () => {
+    const INVALID_LINK_MESSAGE = 'Enter a valid link starting with http:// or https://';
+
+    it('is sent when creating an event', async () => {
+      const harness = await openForm('/events/new');
+      const root = harness.routeNativeElement as HTMLElement;
+      fillValidForm(root);
+      fill(root, 'ticketUrl', TICKET_URL);
+      harness.detectChanges();
+
+      submitButton(root).click();
+
+      const pending = http.expectOne('/api/events');
+      expect(pending.request.body.ticketUrl).toBe(TICKET_URL);
+      pending.flush({ ...EVENT, ticketUrl: TICKET_URL });
+      await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    });
+
+    it.each(['eventim', 'www.eventim.ro', 'ftp://eventim.ro', 'javascript:alert(1)', 'https://'])(
+      'rejects %s',
+      async (link) => {
+        const harness = await openForm('/events/new');
+        const root = harness.routeNativeElement as HTMLElement;
+        fillValidForm(root);
+        fill(root, 'ticketUrl', link);
+        leave(root, 'ticketUrl');
+        harness.detectChanges();
+
+        expect(root.textContent).toContain(INVALID_LINK_MESSAGE);
+        expect(submitButton(root).disabled).toBe(true);
+      },
+    );
+
+    it('is filled in when editing and removed when cleared', async () => {
+      signIn(ORGANIZER_ID);
+      const harness = await openForm(`/events/${EVENT.id}/edit`);
+      http.expectOne(`/api/events/${EVENT.id}`).flush({ ...EVENT, ticketUrl: TICKET_URL });
+      harness.detectChanges();
+      const root = harness.routeNativeElement as HTMLElement;
+      expect(field(root, 'ticketUrl').value).toBe(TICKET_URL);
+
+      fill(root, 'ticketUrl', '');
+      harness.detectChanges();
+      submitButton(root).click();
+
+      const pending = http.expectOne(`/api/events/${EVENT.id}`);
+      expect(pending.request.body.ticketUrl).toBeNull();
+      pending.flush(EVENT);
+      await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    });
   });
 
   describe('calendar limits', () => {

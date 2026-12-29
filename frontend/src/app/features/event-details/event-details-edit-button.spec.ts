@@ -45,6 +45,7 @@ const EVENT: EventDetails = {
   capacity: null,
   goingCount: 0,
   description: null,
+  ticketUrl: null,
   organizerId: ORGANIZER_ID,
   createdAt: '2026-11-01T12:00:00Z',
 };
