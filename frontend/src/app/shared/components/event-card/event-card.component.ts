@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { EventSummary } from '../../../core/models/event.model';
 import { EventDatePipe } from '../../pipes/event-date.pipe';
@@ -8,7 +9,14 @@ import { ForYouTagComponent } from '../for-you-tag/for-you-tag.component';
 
 @Component({
   selector: 'app-event-card',
-  imports: [CategoryChipComponent, EventDatePipe, EventImagePipe, ForYouTagComponent, RouterLink],
+  imports: [
+    CategoryChipComponent,
+    EventDatePipe,
+    EventImagePipe,
+    ForYouTagComponent,
+    MatIconModule,
+    RouterLink,
+  ],
   templateUrl: './event-card.component.html',
   styleUrl: './event-card.component.scss',
 })

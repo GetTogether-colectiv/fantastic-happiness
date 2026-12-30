@@ -76,7 +76,6 @@ export interface EventRequest {
   locationName: string;
   city: string;
   capacity: number | null;
-  imageUrl: string | null;
   latitude: number | null;
   longitude: number | null;
 }

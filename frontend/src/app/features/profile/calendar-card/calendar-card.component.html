@@ -39,12 +39,22 @@
           {{ action() === 'disconnecting' ? 'Disconnecting…' : 'Disconnect' }}
         </button>
       } @else {
-        <button type="button" class="connect" [disabled]="action() !== null" (click)="connect()">
+        <button
+          type="button"
+          class="connect"
+          aria-describedby="calendar-permission-hint"
+          [disabled]="action() !== null"
+          (click)="connect()"
+        >
           {{ action() === 'connecting' ? 'Opening Google…' : 'Connect Google Calendar' }}
         </button>
       }
     </div>
-    @if (current.connected) {
+    @if (!current.connected) {
+      <p class="permission-hint" id="calendar-permission-hint">
+        On Google's consent screen, select the calendar availability permission.
+      </p>
+    } @else {
       @let week = preview();
       <div class="preview">
         @switch (week.state) {

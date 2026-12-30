@@ -2,6 +2,9 @@ package com.gettogether.social;
 
 import com.gettogether.TestJwtTokens;
 import com.gettogether.TestcontainersConfiguration;
+import com.gettogether.calendar.AvailabilityFilter;
+import com.gettogether.calendar.BusySlot;
+import com.gettogether.calendar.CalendarApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,13 +14,22 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,6 +52,9 @@ class FriendsGoingTests {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @MockitoBean
+    private CalendarApi calendarApi;
 
     private final List<Long> createdUserIds = new ArrayList<>();
     private final List<Long> createdEventIds = new ArrayList<>();
@@ -171,6 +186,23 @@ class FriendsGoingTests {
     }
 
     @Test
+    void hidesJoinedEventsUnlessAskedWithoutShorteningTheList() throws Exception {
+        Long joined = createEvent("Joined", 24, 26);
+        Long other = createEvent("Other", 48, 50);
+        goingTo(joined, ana, bogdan, me);
+        goingTo(other, ana);
+
+        friendsEvents(me, 1)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].event.id").value(other));
+        mockMvc.perform(get("/me/friends-events").param("hideJoined", "false")
+                        .header(HttpHeaders.AUTHORIZATION, tokens.bearer(me)))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].event.id").value(joined))
+                .andExpect(jsonPath("$[1].event.id").value(other));
+    }
+
+    @Test
     void friendsEventsIsEmptyWhenNoFriendIsGoingAnywhere() throws Exception {
         goingTo(createEvent("Strangers", 24, 26), stranger, carla);
 
@@ -181,6 +213,142 @@ class FriendsGoingTests {
     @Test
     void friendsEventsNeedsASignedInUser() throws Exception {
         mockMvc.perform(get("/me/friends-events")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void searchesTitleDescriptionAndOrganizerAmongFriendsEvents() throws Exception {
+        Long match = createEvent("Evening Jazz", 24, 26);
+        jdbc.update("UPDATE events SET description = 'Saxophone', organizer_id = ? WHERE id = ?", bogdan, match);
+        goingTo(match, ana);
+        goingTo(createEvent("Other", 12, 14), ana);
+        goingTo(createEvent("Jazz for strangers", 48, 50), carla, stranger);
+
+        for (String text : List.of("jAZZ", "saxophone", "Bogdan")) {
+            onlyMatch(request().param("q", text), match);
+        }
+        mockMvc.perform(request().param("q", "unmatched")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void filtersBeforeLimitingEvenWhenTheMostPopularEventDoesNotMatch() throws Exception {
+        goingTo(createEvent("Popular", 12, 14), ana, bogdan);
+        Long art = createEvent("Sketching", 24, 26);
+        jdbc.update("UPDATE events SET category = 'ART' WHERE id = ?", art);
+        goingTo(art, ana);
+
+        onlyMatch(request().param("categories", "ART").param("size", "1"), art);
+    }
+
+    @Test
+    void combinesCityCategoriesAndSearch() throws Exception {
+        Long match = createEvent("Jazz night", 24, 26);
+        Long elsewhere = createEvent("Jazz club", 12, 14);
+        Long different = createEvent("Jazz lecture", 48, 50);
+        jdbc.update("UPDATE events SET city = 'Bucharest' WHERE id = ?", elsewhere);
+        jdbc.update("UPDATE events SET category = 'EDUCATION' WHERE id = ?", different);
+        goingTo(match, ana);
+        goingTo(elsewhere, bogdan);
+        goingTo(different, ana);
+        goingTo(createEvent("Rock", 72, 74), ana);
+
+        onlyMatch(request().param("city", "cluj-napoca").param("categories", "ART", "OTHER")
+                .param("q", "Jazz"), match);
+    }
+
+    @Test
+    void distinguishesExplicitTimesFromTheLegacyDefault() throws Exception {
+        Long past = createEvent("Past", -24, -22);
+        Long now = createEvent("Ongoing", -1, 1);
+        Long future = createEvent("Future", 24, 26);
+        goingTo(past, ana);
+        goingTo(now, ana);
+        goingTo(future, ana);
+
+        onlyMatch(request().param("when", "UPCOMING"), future);
+        onlyMatch(request().param("when", "HAPPENING_NOW"), now);
+        onlyMatch(request().param("when", "PAST"), past);
+        mockMvc.perform(request().param("when", "ALL")).andExpect(jsonPath("$", hasSize(3)));
+        friendsEvents(me, 50).andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].event.id").value(now));
+    }
+
+    @Test
+    void appliesCapacityStartRangeAndRadiusIndependently() throws Exception {
+        Long match = createEvent("Nearby", 24, 26);
+        Long full = createEvent("Full", 48, 50);
+        Long early = createEvent("Early", 12, 14);
+        goingTo(match, ana);
+        goingTo(full, bogdan);
+        goingTo(early, ana);
+        jdbc.update("UPDATE events SET latitude = 46, longitude = 23 WHERE id = ?", match);
+        jdbc.update("UPDATE events SET capacity = 1, going_count = 1, latitude = 48, longitude = 23 WHERE id = ?", full);
+        jdbc.update("UPDATE events SET capacity = 1, going_count = 1 WHERE id = ?", early);
+
+        onlyMatch(request().param("hasFreeSpots", "true"), match);
+        Instant start = Instant.now();
+        onlyMatch(request().param("from", start.plusSeconds(20 * 3600).toString())
+                .param("to", start.plusSeconds(30 * 3600).toString()), match);
+        onlyMatch(request().param("latitude", "46").param("longitude", "23").param("radiusKm", "5"), match);
+    }
+
+    @Test
+    void filtersBusyEventsBeforeTheLimitAndKeepsCalendarFallbacks() throws Exception {
+        goingTo(createEvent("Busy", 12, 14), ana, bogdan);
+        Long free = createEvent("Free", 48, 50);
+        goingTo(free, ana);
+        when(calendarApi.isConnected(me)).thenReturn(true);
+        BusySlot busy = new BusySlot(Instant.now(), Instant.now().plusSeconds(24 * 3600));
+        when(calendarApi.availabilityFilter(eq(me), any(), any()))
+                .thenReturn(new AvailabilityFilter(List.of(busy), false), AvailabilityFilter.calendarUnavailable());
+
+        onlyMatch(request().param("onlyAvailable", "true").param("size", "1"), free);
+        mockMvc.perform(request().param("onlyAvailable", "true")).andExpect(jsonPath("$", hasSize(2)));
+        when(calendarApi.isConnected(me)).thenReturn(false);
+        mockMvc.perform(request().param("onlyAvailable", "true")).andExpect(jsonPath("$", hasSize(2)));
+        verify(calendarApi, times(2)).availabilityFilter(eq(me), any(), any());
+    }
+
+    @Test
+    void skipsAvailabilityWhenAllCandidatesAreAlreadyJoined() throws Exception {
+        goingTo(createEvent("Joined", 12, 14), me, ana);
+        createEvent("Unrelated", 24, 26);
+
+        mockMvc.perform(request().param("onlyAvailable", "true").param("when", "ALL"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        verifyNoInteractions(calendarApi);
+    }
+
+    @Test
+    void keepsSocialOrderAndBreaksStartTimeTiesByIdEvenWithDiscoverSorting() throws Exception {
+        Long first = createEvent("First", 12, 14);
+        Long second = createEvent("Second", 12, 14);
+        Long popular = createEvent("Popular", 48, 50);
+        jdbc.update("UPDATE events SET starts_at = (SELECT starts_at FROM events WHERE id = ?) WHERE id = ?",
+                first, second);
+        goingTo(second, ana);
+        goingTo(first, bogdan);
+        goingTo(popular, ana, bogdan);
+
+        mockMvc.perform(request().param("sort", "STARTS_AT").param("direction", "ASC"))
+                .andExpect(jsonPath("$[0].event.id").value(popular))
+                .andExpect(jsonPath("$[1].event.id").value(first))
+                .andExpect(jsonPath("$[2].event.id").value(second));
+    }
+
+    @Test
+    void validatesFiltersEvenWithoutCandidates() throws Exception {
+        mockMvc.perform(request().param("radiusKm", "5")).andExpect(status().isBadRequest());
+        mockMvc.perform(request().param("q", "a".repeat(101))).andExpect(status().isBadRequest());
+        mockMvc.perform(request().param("when", "UNKNOWN")).andExpect(status().isBadRequest());
+    }
+
+    private MockHttpServletRequestBuilder request() {
+        return get("/me/friends-events").header(HttpHeaders.AUTHORIZATION, tokens.bearer(me));
+    }
+
+    private void onlyMatch(MockHttpServletRequestBuilder request, Long eventId) throws Exception {
+        mockMvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].event.id").value(eventId));
     }
 
     private Long createUser(String name, String avatarUrl) {

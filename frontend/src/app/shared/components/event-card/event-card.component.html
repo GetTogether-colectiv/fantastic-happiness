@@ -14,6 +14,10 @@
       <p class="organizer">by {{ event().organizerName }}</p>
     }
     <p class="date">{{ event().startsAt | eventDate }}</p>
+    <p class="city">
+      <mat-icon aria-hidden="true">location_on</mat-icon>
+      <span>{{ event().city }}</span>
+    </p>
     <p class="location">{{ event().locationName }}</p>
     <p class="going">{{ event().goingCount }} going</p>
     @if ((event().similarUsersGoing ?? 0) >= 2) {

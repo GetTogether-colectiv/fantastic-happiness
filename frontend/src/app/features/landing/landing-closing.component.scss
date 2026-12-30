@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.closing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7rem var(--space-lg) 6rem;
+  overflow: hidden;
+  background: var(--primary-color);
+  color: var(--on-primary-color);
+  text-align: center;
+
+  h2 {
+    position: relative;
+    margin: 0;
+    font-size: clamp(2.25rem, 8vw, 4.75rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+}
+
+.confetti mat-icon {
+  position: absolute;
+  bottom: -3rem;
+  left: var(--x);
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 2.25rem;
+  opacity: 0.28;
+  animation: rise-up 11s linear infinite;
+  animation-delay: calc(var(--s) * -1.9s);
+}
+
+@keyframes rise-up {
+  from {
+    transform: translateY(0) rotate(-10deg);
+  }
+  to {
+    transform: translateY(-30rem) rotate(14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti mat-icon {
+    animation: none;
+  }
+}
+
+app-landing-actions {
+  position: relative;
+}

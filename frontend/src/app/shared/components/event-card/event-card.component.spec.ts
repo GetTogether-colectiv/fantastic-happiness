@@ -73,6 +73,20 @@ describe('EventCardComponent', () => {
     expect(similarUsersHint(count)).toBeUndefined();
   });
 
+  it('shows the city above the address', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EventCardComponent);
+    fixture.componentRef.setInput('event', EVENT);
+    fixture.detectChanges();
+    const lines = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.city, .location'),
+    );
+
+    expect(lines.map((line) => line.className)).toEqual(['city', 'location']);
+    expect(lines[0].textContent).toContain('Cluj-Napoca');
+    expect(lines[1].textContent?.trim()).toBe('Central Park');
+  });
+
   it('shows who organizes the event', () => {
     expect(organizerLine('Ana Pop')).toBe('by Ana Pop');
   });

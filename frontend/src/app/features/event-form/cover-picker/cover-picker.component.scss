@@ -1,0 +1,84 @@
+:host {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.drop-zone {
+  overflow: hidden;
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+}
+
+.drop-zone.dragging {
+  border-color: var(--primary-color);
+  background: var(--primary-container-color);
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-lg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--surface-color);
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: -3px;
+  }
+}
+
+.add {
+  flex-direction: column;
+  width: 100%;
+  min-height: 10rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.hint {
+  color: var(--muted-color);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+// Files can't be dragged on a touch screen.
+@media (hover: none) {
+  .drag-hint {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+}
+
+.error {
+  margin: 0;
+  color: var(--error-color);
+  font-size: var(--font-size-sm);
+}

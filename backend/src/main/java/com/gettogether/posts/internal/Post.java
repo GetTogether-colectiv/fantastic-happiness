@@ -32,6 +32,11 @@ class Post {
         this.createdAt = Instant.now();
     }
 
+    void update(int rating, String text) {
+        this.rating = (short) rating;
+        this.text = text;
+    }
+
     Long getId() {
         return id;
     }

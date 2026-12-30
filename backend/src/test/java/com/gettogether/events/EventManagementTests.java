@@ -312,7 +312,6 @@ class EventManagementTests {
                   "locationName": "Test location",
                   "city": "Cluj-Napoca",
                   "capacity": %s,
-                  "imageUrl": null,
                   "latitude": %s,
                   "longitude": %s
                 }

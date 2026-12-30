@@ -63,8 +63,15 @@ final class EventSpecifications {
 
     /** Every filter of the query, without the sorting. */
     static Specification<Event> matching(EventQuery query, Instant now) {
+        return matching(query, now, false);
+    }
+
+    static Specification<Event> matching(EventQuery query, Instant now, boolean notEndedOnly) {
+        Specification<Event> time = notEndedOnly
+                ? (event, criteria, builder) -> builder.greaterThan(event.get("endsAt"), now)
+                : happening(query.when(), now);
         return Specification.allOf(
-                happening(query.when(), now),
+                time,
                 inCategories(query.categories()),
                 inCity(query.city()),
                 startsBetween(query.from(), query.to()),

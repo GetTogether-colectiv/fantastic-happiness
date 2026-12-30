@@ -53,10 +53,12 @@ class EventController {
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size,
             @Parameter(description = "Hide events that overlap the caller's busy calendar time. "
                     + "Ignored when no calendar is connected")
-            @RequestParam(defaultValue = "false") boolean onlyAvailable) {
+            @RequestParam(defaultValue = "false") boolean onlyAvailable,
+            @Parameter(description = "Leave out the events the caller has joined")
+            @RequestParam(defaultValue = "true") boolean hideJoined) {
         PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
         Page<EventSummary> events = discoverService.find(currentUserProvider.currentUserId(), query, area,
-                pageRequest);
+                hideJoined, pageRequest);
         EventAvailability.Result result =
                 availability.filter(currentUserProvider.currentUserId(), onlyAvailable, events.getContent());
         return new EventPageResponse(result.visible(), events.getNumber(), events.getTotalPages(), events.isLast(),

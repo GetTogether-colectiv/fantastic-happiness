@@ -5,6 +5,14 @@
       <strong>{{ post().authorName }}</strong>
       <time [attr.datetime]="post().createdAt">{{ post().createdAt | date: 'mediumDate' }}</time>
     </div>
+    @if (isOwnPost()) {
+      <div class="owner-actions">
+        <button type="button" [disabled]="busy()" (click)="editRequested.emit(post())">Edit</button>
+        <button class="danger" type="button" [disabled]="busy()" (click)="askToDelete()">
+          Delete
+        </button>
+      </div>
+    }
   </header>
 
   <app-star-rating [rating]="post().rating" />
@@ -36,3 +44,16 @@
     <app-post-comments [postId]="post().id" (countChange)="commentCount.set($event)" />
   }
 </article>
+
+<ng-template #deleteConfirmation>
+  <div class="delete-confirmation">
+    <h2 mat-dialog-title id="delete-post-title">Delete this post?</h2>
+    <mat-dialog-content id="delete-post-message">
+      Its comments and photos are deleted too. This cannot be undone.
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="keep-post" [mat-dialog-close]="false">Keep it</button>
+      <button type="button" class="confirm-delete" [mat-dialog-close]="true">Yes, delete</button>
+    </mat-dialog-actions>
+  </div>
+</ng-template>

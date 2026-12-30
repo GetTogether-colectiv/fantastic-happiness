@@ -14,8 +14,8 @@ Appends a generated block to each hand-written seed script, after the line
 Everything above the marker is hand-written and is never changed. Everything below it is replaced on every run,
 so running the script twice gives the same files. The base data is read from the part above the marker only.
 
-The photos referenced by the seeded posts are committed in backend/uploads (see PHOTO_FILES); the script only
-checks that they exist.
+Seeded posts use bundled photos from backend/src/main/resources/demo-photos (see PHOTO_FILES).
+The script only checks that they exist.
 
 The generator is deterministic: it uses a fixed random seed, so the same SQL is produced on every run, and
 every date in the SQL is relative to now(), so upcoming events stay upcoming and past events stay past.
@@ -32,7 +32,7 @@ import random
 
 SEED = 20260101
 DATABASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_PHOTOS_DIR = DATABASE_DIR.parent / "backend" / "uploads"
+DEFAULT_PHOTOS_DIR = DATABASE_DIR.parent / "backend" / "src" / "main" / "resources" / "demo-photos"
 
 MARKER = "-- >>> GENERATED DEMO DATA (database/tools/generate_seed.py) >>>"
 TIMEZONE_SQL = "SET timezone = 'Europe/Bucharest';\n"
@@ -43,7 +43,7 @@ SEED_FILES = {"users": "01_users.sql", "events": "02_events.sql", "participation
 DAY_START = "date_trunc('day', now())"
 CATEGORIES = ["MUSIC", "SPORTS", "ART", "FOOD", "TECH", "NIGHTLIFE", "OUTDOORS", "EDUCATION", "OTHER"]
 
-# Pexels photos committed in backend/uploads, named demo-photo-<photographer>-<pexels id>.jpg.
+# Bundled Pexels photos, named demo-photo-<photographer>-<pexels id>.jpg.
 PHOTO_FILES = [
     "demo-photo-biekir-litovchenko-30529409.jpg",
     "demo-photo-caleboquendo-3023317.jpg",
@@ -322,6 +322,9 @@ class BaseSeed:
         self.users = re.findall(r"\('([^']+)',\s*'([^@']+@[^']+)',\s*'[^']*',\s*'([^']+)',", users_sql)
         events_sql = read_base("events")[0]
         self.event_count = len(re.findall(r"^\s+\('.*', INTERVAL '", events_sql, re.MULTILINE))
+        # The hand-written scripts find their events by title, so a generated event must never reuse one of these.
+        self.event_titles = {title.replace("''", "'")
+                             for title in re.findall(r"^\s+\('((?:[^']|'')*)', '.*', INTERVAL '", events_sql, re.MULTILINE)}
         social_sql = read_base("social")[0]
         self.friendships = [(int(a), int(b), status)
                             for a, b, status in re.findall(r"\((\d+), (\d+), '(\w+)'\)", social_sql)]
@@ -401,10 +404,14 @@ def build_events(rng, base, users):
         for index in range(count):
             category = CATEGORIES[index % len(CATEGORIES)] if index < len(CATEGORIES) * 2 else rng.choice(CATEGORIES)
             template_title, description = rng.choice(EVENT_TEMPLATES[category])
-            title = f"{template_title} - {city}"
-            title_counts[title] = title_counts.get(title, 0) + 1
-            if title_counts[title] > 1:
-                title = f"{title} Vol. {title_counts[title]}"
+            # The app shows the city next to the title, so it stays out of the title. A repeat in one city gets a volume number.
+            title = template_title
+            key = (city, template_title)
+            # A title the hand-written seed already uses counts as taken, so the first generated copy becomes "Vol. 2".
+            title_counts[key] = title_counts.get(key, 1 if title in base.event_titles else 0) + 1
+            if title_counts[key] > 1:
+                title = f"{title} Vol. {title_counts[key]}"
+            assert title not in base.event_titles, f"generated title {title!r} clashes with the hand-written seed"
             venue = rng.choice(venues)
             low, high = START_HOURS[category]
             events.append({

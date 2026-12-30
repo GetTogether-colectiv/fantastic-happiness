@@ -1,17 +1,21 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-const DATE_TIME_LOCAL_LENGTH = 16;
-const MS_PER_MINUTE = 60_000;
-
-export function toDateTimeLocal(instant: string): string {
-  const date = new Date(instant);
-  return new Date(date.getTime() - date.getTimezoneOffset() * MS_PER_MINUTE)
-    .toISOString()
-    .slice(0, DATE_TIME_LOCAL_LENGTH);
+export function toDate(instant: string): Date {
+  return new Date(instant);
 }
 
-export function toInstant(dateTimeLocal: string): string {
-  return new Date(dateTimeLocal).toISOString();
+export function toInstant(date: Date): string {
+  return date.toISOString();
+}
+
+const MS_PER_HOUR = 3_600_000;
+
+export function oneHourAfter(start: Date): Date {
+  return new Date(start.getTime() + MS_PER_HOUR);
+}
+
+function isValidDate(value: unknown): value is Date {
+  return value instanceof Date && !Number.isNaN(value.getTime());
 }
 
 export const notBlankValidator: ValidatorFn = (
@@ -29,19 +33,19 @@ export const futureDateValidator: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {
   const value: unknown = control.value;
-  if (typeof value !== 'string' || !value) {
+  if (!isValidDate(value)) {
     return null;
   }
-  return new Date(value).getTime() > Date.now() ? null : { pastDate: true };
+  return value.getTime() > Date.now() ? null : { pastDate: true };
 };
 
 export const endAfterStartValidator: ValidatorFn = (
   group: AbstractControl,
 ): ValidationErrors | null => {
-  const start = group.get('startsAt')?.value as string | null;
-  const end = group.get('endsAt')?.value as string | null;
-  if (!start || !end) {
+  const start: unknown = group.get('startsAt')?.value;
+  const end: unknown = group.get('endsAt')?.value;
+  if (!isValidDate(start) || !isValidDate(end)) {
     return null;
   }
-  return new Date(end).getTime() > new Date(start).getTime() ? null : { endBeforeStart: true };
+  return end.getTime() > start.getTime() ? null : { endBeforeStart: true };
 };

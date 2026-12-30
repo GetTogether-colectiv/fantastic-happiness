@@ -1,3 +1,4 @@
+@use '@angular/material' as mat;
 @use './styles/theme';
 @use './styles/map';
 @use './styles/breakpoints' as *;
@@ -16,6 +17,31 @@
   direction: ltr;
   font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
+}
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: system-ui,
+      density: 0,
+    )
+  );
+
+  // Material's own colours follow the app's palette.
+  --mat-sys-primary: var(--primary-color);
+  --mat-sys-on-primary: var(--on-primary-color);
+  --mat-sys-primary-container: var(--primary-container-color);
+  --mat-sys-on-primary-container: var(--text-color);
+  --mat-sys-surface: var(--surface-color);
+  --mat-sys-surface-container: var(--surface-color);
+  --mat-sys-surface-container-high: var(--surface-color);
+  --mat-sys-surface-container-highest: var(--surface-color);
+  --mat-sys-on-surface: var(--text-color);
+  --mat-sys-on-surface-variant: var(--muted-color);
+  --mat-sys-outline: var(--border-color);
+  --mat-sys-outline-variant: var(--border-color);
+  --mat-sys-error: var(--error-color);
 }
 
 :root {

@@ -1,0 +1,15 @@
+<section class="story" [class.flip]="flip()" [attr.aria-label]="heading()">
+  <span class="node" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></span>
+  <div class="copy">
+    <h2>{{ heading() }}</h2>
+    <ul class="features">
+      @for (feature of features(); track feature.title) {
+        <li>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+  <div class="art" aria-hidden="true"><ng-content /></div>
+</section>

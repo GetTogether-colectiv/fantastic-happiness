@@ -32,6 +32,7 @@ describe('event query', () => {
     from: '2026-12-01',
     to: '2026-12-31',
     hasFreeSpots: true,
+    hideJoined: false,
     radiusKm: 10,
     sort: 'PARTICIPANTS',
     direction: 'ASC',
@@ -91,6 +92,7 @@ describe('event query', () => {
       from: null,
       to: null,
       free: null,
+      joined: null,
       radius: null,
       sort: null,
       dir: null,
@@ -117,6 +119,7 @@ describe('event query', () => {
         city: 'Cluj-Napoca',
         when: 'HAPPENING_NOW',
         hasFreeSpots: 'true',
+        hideJoined: 'false',
         latitude: '46.77',
         longitude: '23.6',
         radiusKm: '10',
@@ -166,6 +169,11 @@ describe('event query', () => {
       expect(forMode({ ...FULL, when: 'HAPPENING_NOW' }, 'swipe').when).toBe('HAPPENING_NOW');
     });
 
+    it('always hides joined events from the swipe stack', () => {
+      expect(forMode(FULL, 'swipe').hideJoined).toBe(true);
+      expect(forMode(FULL, 'map').hideJoined).toBe(false);
+    });
+
     it('drops the sorting on the map', () => {
       const query = forMode(FULL, 'map');
 
@@ -196,6 +204,7 @@ describe('event query', () => {
         'when',
         'dates',
         'free',
+        'joined',
         'radius',
         'sort',
       ]);
@@ -238,6 +247,7 @@ describe('event query', () => {
       expect(withoutChip(FULL, 'when').when).toBe('UPCOMING');
       expect(withoutChip(FULL, 'dates')).toMatchObject({ from: undefined, to: undefined });
       expect(withoutChip(FULL, 'free').hasFreeSpots).toBe(false);
+      expect(withoutChip(FULL, 'joined').hideJoined).toBe(true);
       expect(withoutChip(FULL, 'radius').radiusKm).toBeUndefined();
       expect(withoutChip(FULL, 'sort')).toMatchObject({ sort: 'FOR_YOU', direction: 'DESC' });
     });

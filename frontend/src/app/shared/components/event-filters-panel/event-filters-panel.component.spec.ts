@@ -133,6 +133,42 @@ describe('EventFiltersPanelComponent', () => {
     });
   });
 
+  function hideJoinedSwitch(): HTMLInputElement | null | undefined {
+    return Array.from(root.querySelectorAll('.switch'))
+      .find((label) => label.textContent?.includes('Hide joined events'))
+      ?.querySelector('input');
+  }
+
+  it.each(['discover', 'map'] as const)('can stop hiding joined events on %s', (mode) => {
+    create({ filters: 'open' }, mode);
+    expect(hideJoinedSwitch()?.checked).toBe(true);
+
+    hideJoinedSwitch()!.click();
+    fixture.detectChanges();
+    click('.apply');
+
+    expect(lastNavigation()).toMatchObject({ joined: '1', filters: null });
+  });
+
+  it('restores the joined events switch from the URL, with a chip that turns it back on', () => {
+    create({ joined: '1' });
+    expect(root.querySelector('.chip')!.textContent).toContain('Joined events shown');
+
+    click('.chip');
+    expect(lastNavigation()).toMatchObject({ joined: null });
+
+    params.next(convertToParamMap({ joined: '1', filters: 'open' }));
+    fixture.detectChanges();
+    expect(hideJoinedSwitch()?.checked).toBe(false);
+  });
+
+  it('has no joined events switch or chip on swipe, which always hides them', () => {
+    create({ filters: 'open', joined: '1' }, 'swipe');
+
+    expect(hideJoinedSwitch()).toBeUndefined();
+    expect(root.querySelector('.toggle')!.textContent).not.toContain('(');
+  });
+
   it('does not touch the URL until Apply is pressed', () => {
     create({ filters: 'open' });
 
