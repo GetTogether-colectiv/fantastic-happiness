@@ -87,6 +87,25 @@ dd {
   margin: 0;
 }
 
+.ticket-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  margin-bottom: var(--space-xl);
+  padding: var(--space-sm) var(--space-xl);
+  border-radius: var(--radius-pill);
+  background: var(--primary-color);
+  color: var(--on-primary-color);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: var(--space-xs);
+  }
+}
+
 .organizer {
   display: flex;
   align-items: center;

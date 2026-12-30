@@ -15,6 +15,7 @@ const REQUEST: EventRequest = {
   capacity: null,
   latitude: 46.7712,
   longitude: 23.6236,
+  ticketUrl: null,
 };
 
 describe('EventsService', () => {

@@ -184,6 +184,21 @@
       </div>
 
       <div class="field">
+        <label for="ticketUrl">Ticket link <span class="optional">(optional)</span></label>
+        <input
+          id="ticketUrl"
+          type="url"
+          formControlName="ticketUrl"
+          placeholder="https://"
+          autocomplete="off"
+          [attr.aria-invalid]="!!errorMessage('ticketUrl')"
+        />
+        @if (errorMessage('ticketUrl'); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
         <span class="label">Cover photo <span class="optional">(optional)</span></span>
         <app-cover-picker
           [(savedUrl)]="savedCoverUrl"
