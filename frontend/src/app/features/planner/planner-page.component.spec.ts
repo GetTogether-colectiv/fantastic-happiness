@@ -145,4 +145,21 @@ describe('PlannerPageComponent', () => {
     expect(page.textContent).toContain('Full, not added: Party');
     expect(page.querySelectorAll('.going').length).toBe(2);
   });
+  it('shows the last itinerary and its filters again after navigating back', () => {
+    setValue('#planner-date', '2999-01-01');
+    setValue('#planner-from', '12:00');
+    showPlan();
+    fixture.destroy();
+
+    const revisited = TestBed.createComponent(PlannerPageComponent);
+    revisited.detectChanges();
+    http.expectOne(CITIES_URL).flush(['Bucharest', 'Cluj-Napoca']);
+    revisited.detectChanges();
+    const revisitedPage: HTMLElement = revisited.nativeElement;
+
+    http.expectNone((request) => request.url === '/api/planner');
+    expect(revisitedPage.querySelectorAll('.stop .title').length).toBe(3);
+    expect(revisitedPage.querySelector<HTMLInputElement>('#planner-date')!.value).toBe('2999-01-01');
+    expect(revisitedPage.querySelector<HTMLInputElement>('#planner-from')!.value).toBe('12:00');
+  });
 });

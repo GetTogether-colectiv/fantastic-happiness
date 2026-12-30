@@ -13,6 +13,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { ItineraryMapComponent } from './itinerary-map/itinerary-map.component';
 import { ItineraryTimelineComponent } from './itinerary-timeline/itinerary-timeline.component';
+import { PlannerStateService } from './planner-state.service';
 import { toDateInputValue } from './itinerary.utils';
 
 type PlanState = 'idle' | 'loading' | 'loaded' | 'empty' | 'error';
@@ -59,6 +60,7 @@ export function joinedMessage(count: number): string {
 export class PlannerPageComponent {
   private readonly plannerService = inject(PlannerService);
   private readonly participationService = inject(ParticipationService);
+  private readonly plannerState = inject(PlannerStateService);
   private readonly planRequests = new Subject<DayPlanRequest>();
 
   protected readonly today = toDateInputValue(new Date());
@@ -96,6 +98,7 @@ export class PlannerPageComponent {
   );
 
   constructor() {
+    this.restoreLastPlan();
     this.planRequests
       .pipe(
         switchMap((request) => this.load(request)),
@@ -135,6 +138,7 @@ export class PlannerPageComponent {
       this.stops.update((stops) =>
         stops.map((stop) => (joinedIds.has(stop.event.id) ? { ...stop, alreadyGoing: true } : stop)),
       );
+      this.saveCurrentPlan();
       this.joinSummary.set({
         joinedCount: joinedIds.size,
         fullTitles: titlesWith(attempts, 'full'),
@@ -165,13 +169,33 @@ export class PlannerPageComponent {
       tap((plan) => {
         this.stops.set(plan.stops);
         this.state.set(plan.stops.length ? 'loaded' : 'empty');
+        this.saveCurrentPlan();
       }),
       catchError(() => {
+        this.plannerState.clear();
         this.stops.set([]);
         this.state.set('error');
         return EMPTY;
       }),
     );
+  }
+
+  private restoreLastPlan(): void {
+    const saved = this.plannerState.lastPlan();
+    if (!saved) {
+      return;
+    }
+    this.form.setValue(saved.request);
+    this.plannedFor.set(saved.request);
+    this.stops.set(saved.stops);
+    this.state.set(saved.stops.length ? 'loaded' : 'empty');
+  }
+
+  private saveCurrentPlan(): void {
+    const request = this.plannedFor();
+    if (request) {
+      this.plannerState.save({ request, stops: this.stops() });
+    }
   }
 
   private selectDefaultCity(cities: string[]): void {
