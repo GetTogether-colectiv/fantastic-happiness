@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { isAuthPage, loginUrl } from '../auth/auth-navigation';
 import { AuthResponse } from '../models/auth.model';
 import { AuthService } from './auth.service';
+import { PlannerStateService } from '../../features/planner/planner-state.service';
 import { ChatService } from './chat.service';
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +11,7 @@ export class SessionExitService {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly chat = inject(ChatService);
+  private readonly plannerState = inject(PlannerStateService);
   private redirecting = false;
 
   logout(): void {
@@ -44,5 +46,6 @@ export class SessionExitService {
   private clearSession(): void {
     this.auth.clearSession();
     this.chat.endSession();
+    this.plannerState.clear();
   }
 }

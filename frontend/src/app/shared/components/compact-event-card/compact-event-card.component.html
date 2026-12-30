@@ -8,7 +8,11 @@
   }
   <div class="info">
     <h3 class="title">{{ event().title }}</h3>
-    <p class="meta">{{ event().startsAt | date: (showDate() ? 'd MMM, HH:mm' : 'HH:mm') }}</p>
+    @if (showEndTime()) {
+      <p class="meta">{{ event().startsAt | date: 'h:mm a' }} – {{ event().endsAt | date: 'h:mm a' }}</p>
+    } @else {
+      <p class="meta">{{ event().startsAt | date: (showDate() ? 'd MMM, HH:mm' : 'HH:mm') }}</p>
+    }
     <p class="meta">{{ event().locationName }}, {{ event().city }}</p>
   </div>
 </article>
