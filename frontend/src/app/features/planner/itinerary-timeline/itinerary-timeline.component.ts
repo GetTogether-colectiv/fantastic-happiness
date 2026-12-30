@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlannedStop } from '../../../core/models/planner.model';
@@ -13,7 +12,7 @@ interface TimelineItem {
 
 @Component({
   selector: 'app-itinerary-timeline',
-  imports: [CompactEventCardComponent, DatePipe, RouterLink],
+  imports: [CompactEventCardComponent, RouterLink],
   templateUrl: './itinerary-timeline.component.html',
   styleUrl: './itinerary-timeline.component.scss',
 })

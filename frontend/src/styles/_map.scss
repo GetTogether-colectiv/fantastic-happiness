@@ -80,12 +80,33 @@
   border: none;
 }
 
+.stop-pin__stack {
+  position: absolute;
+  inset: 0;
+}
+
+// Only shown while hovering, so the ring stays open as the pointer moves from the top pin to a ring pin.
+.stop-pin__hover-area {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+
+  .stop-pin:hover & {
+    display: block;
+  }
+}
+
 .stop-pin__body {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
   border: 2px solid var(--surface-color);
   border-radius: 50%;
   background: var(--primary-color);
@@ -93,6 +114,14 @@
   color: var(--on-primary-color);
   font-size: var(--font-size-sm);
   font-weight: 700;
+}
+
+.stop-pin__body--ring {
+  transition: transform 150ms ease;
+
+  .stop-pin:hover & {
+    transform: translate(var(--ring-x), var(--ring-y));
+  }
 }
 
 .stop-route {

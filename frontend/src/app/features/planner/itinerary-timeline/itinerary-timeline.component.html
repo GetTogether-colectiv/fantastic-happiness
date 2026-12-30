@@ -16,14 +16,13 @@
       }
       <span class="dot" aria-hidden="true">{{ $index + 1 }}</span>
       <div class="content">
-        <p class="time">
-          {{ item.stop.event.startsAt | date: 'HH:mm' }} – {{ item.stop.event.endsAt | date: 'HH:mm' }}
-          @if (item.stop.alreadyGoing) {
+        @if (item.stop.alreadyGoing) {
+          <p class="status">
             <span class="going">Already going</span>
-          }
-        </p>
+          </p>
+        }
         <a class="card-link" [routerLink]="['/events', item.stop.event.id]">
-          <app-compact-event-card [event]="item.stop.event" />
+          <app-compact-event-card [event]="item.stop.event" [showEndTime]="true" />
         </a>
       </div>
     </li>
