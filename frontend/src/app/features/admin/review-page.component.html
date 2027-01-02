@@ -22,6 +22,9 @@
           @if (item.description) {
             <p class="description">{{ item.description }}</p>
           }
+          @if (item.ticketUrl) {
+            <p class="description"><strong>Ticket link:</strong> {{ item.ticketUrl }}</p>
+          }
           <label>
             Reason shown to the organizer if you reject it (optional)
             <input #reason type="text" maxlength="500" />

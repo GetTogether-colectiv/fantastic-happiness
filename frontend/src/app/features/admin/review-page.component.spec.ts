@@ -15,6 +15,7 @@ const ITEM: ReviewItem = {
   city: 'Cluj-Napoca',
   locationName: 'Somewhere',
   imageUrl: null,
+  ticketUrl: 'https://bit.example/tickets',
   organizerName: 'Sam',
   reason: 'Looks like a scam',
   flaggedAt: '2998-05-01T10:00:00Z',
@@ -41,6 +42,8 @@ describe('ReviewPageComponent', () => {
   it('shows why the event needs a decision', () => {
     expect(element().textContent).toContain('Get rich fast');
     expect(element().textContent).toContain('Looks like a scam');
+    expect(element().textContent).toContain('https://bit.example/tickets');
+    expect(element().querySelector('a[href="https://bit.example/tickets"]')).toBeNull();
   });
 
   it('approves the version that was shown and drops it from the list', () => {

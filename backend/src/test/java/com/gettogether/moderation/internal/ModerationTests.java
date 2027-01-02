@@ -184,6 +184,22 @@ class ModerationTests {
         as(STRANGER, get("/events/{id}", id)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void checksAPublishedEventAgainWhenItsTicketLinkChanges() throws Exception {
+        long id = create("A walk in the park");
+        awaitStatus(id, "PUBLISHED");
+
+        String linked = json("A walk in the park", 10)
+                .replaceFirst("\\{", "{\"ticketUrl\":\"https://" + SPAM + ".example.com\",");
+        as(ORGANIZER, put("/events/{id}", id).contentType(MediaType.APPLICATION_JSON).content(linked))
+                .andExpect(status().isOk());
+
+        awaitQueued(id);
+        as(STRANGER, get("/events/{id}", id)).andExpect(status().isNotFound());
+        as(ADMIN, get("/admin/events/review"))
+                .andExpect(jsonPath("$[?(@.id == %d)].ticketUrl", id).value("https://" + SPAM + ".example.com"));
+    }
+
     private final Instant startsAt = Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
     private String json(String description, int capacity) {

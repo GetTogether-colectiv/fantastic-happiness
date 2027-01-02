@@ -90,7 +90,8 @@ public class Event {
                 || !Objects.equals(city, request.city())
                 || !Objects.equals(locationName, request.locationName())
                 || !Objects.equals(latitude, request.latitude())
-                || !Objects.equals(longitude, request.longitude());
+                || !Objects.equals(longitude, request.longitude())
+                || !Objects.equals(ticketUrl, request.ticketUrl());
     }
 
     void update(CreateEventRequest request) {

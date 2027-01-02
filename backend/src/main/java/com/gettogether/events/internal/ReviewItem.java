@@ -15,6 +15,7 @@ record ReviewItem(
         String city,
         String locationName,
         String imageUrl,
+        String ticketUrl,
         String organizerName,
         String reason,
         Instant flaggedAt) {
@@ -22,6 +23,6 @@ record ReviewItem(
     static ReviewItem from(Event event, String organizerName) {
         return new ReviewItem(event.getId(), event.getRevision(), event.getTitle(), event.getDescription(),
                 event.getCategory(), event.getStartsAt(), event.getEndsAt(), event.getCity(), event.getLocationName(),
-                event.getImageUrl(), organizerName, event.getReviewReason(), event.getFlaggedAt());
+                event.getImageUrl(), event.getTicketUrl(), organizerName, event.getReviewReason(), event.getFlaggedAt());
     }
 }

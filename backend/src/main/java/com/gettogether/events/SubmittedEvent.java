@@ -15,5 +15,6 @@ public record SubmittedEvent(
         Instant endsAt,
         String city,
         String locationName,
-        String imageUrl) {
+        String imageUrl,
+        String ticketUrl) {
 }

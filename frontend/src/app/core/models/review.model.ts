@@ -25,6 +25,7 @@ export interface ReviewItem {
   city: string;
   locationName: string;
   imageUrl: string | null;
+  ticketUrl: string | null;
   organizerName: string | null;
   reason: string | null;
   flaggedAt: string;

@@ -43,7 +43,8 @@ class EventReviewService implements EventReviewApi {
                 .filter(event -> event.awaitsCheck(revision))
                 .map(event -> new SubmittedEvent(event.getId(), event.getRevision(), event.getTitle(),
                         event.getDescription(), event.getCategory(), event.getStartsAt(), event.getEndsAt(),
-                        event.getCity(), event.getLocationName(), event.getImageUrl()));
+                        event.getCity(), event.getLocationName(), event.getImageUrl(),
+                        event.getTicketUrl()));
     }
 
     @Override
