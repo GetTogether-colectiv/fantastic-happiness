@@ -23,9 +23,12 @@ class MyEventsController {
 
     private final ParticipationApi participationApi;
     private final EventsApi eventsApi;
+    private final EventManagementService managementService;
     private final CurrentUserProvider currentUserProvider;
 
-    MyEventsController(ParticipationApi participationApi, EventsApi eventsApi, CurrentUserProvider currentUserProvider) {
+    MyEventsController(ParticipationApi participationApi, EventsApi eventsApi, CurrentUserProvider currentUserProvider,
+            EventManagementService managementService) {
+        this.managementService = managementService;
         this.participationApi = participationApi;
         this.eventsApi = eventsApi;
         this.currentUserProvider = currentUserProvider;
@@ -53,6 +56,12 @@ class MyEventsController {
                     .sorted(byStart.reversed())
                     .toList();
         };
+    }
+
+    /** Every event the current user created, newest first, whatever its status. */
+    @GetMapping("/me/organized-events")
+    List<OrganizedEvent> getMyOrganizedEvents() {
+        return managementService.findOrganized(currentUserProvider.currentUserId());
     }
 
     /**

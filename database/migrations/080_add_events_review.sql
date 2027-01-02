@@ -1,0 +1,9 @@
+-- Existing events count as published. Safe to run again.
+ALTER TABLE events
+    ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'PUBLISHED'
+        CHECK (status IN ('PENDING', 'PUBLISHED', 'REJECTED')),
+    ADD COLUMN IF NOT EXISTS revision INT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS review_reason VARCHAR(500),
+    ADD COLUMN IF NOT EXISTS flagged_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS requires_admin BOOLEAN NOT NULL DEFAULT false;

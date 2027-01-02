@@ -16,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Validates, stores and serves uploaded photos, for every module that accepts them. */
@@ -86,6 +87,22 @@ public class PhotoStorage {
             Files.deleteIfExists(uploadsDir.resolve(fileName));
         } catch (IOException exception) {
             log.warn("Could not delete photo {}", fileName, exception);
+        }
+    }
+
+    /** The uploaded photo behind the URL; empty for no photo, images hosted elsewhere and missing files. */
+    public Optional<Resource> findByUrl(String url) {
+        if (url == null || !url.startsWith(photosBaseUrl)) {
+            return Optional.empty();
+        }
+        String fileName = url.substring(photosBaseUrl.length());
+        if (!isPlainFileName(fileName)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(load(fileName));
+        } catch (NotFoundException exception) {
+            return Optional.empty();
         }
     }
 

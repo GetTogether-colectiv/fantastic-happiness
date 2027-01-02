@@ -44,3 +44,7 @@ __screenshots__/
 Thumbs.db
 
 package-lock.json
+
+# Playwright output
+/test-results
+/playwright-report

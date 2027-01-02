@@ -1,0 +1,26 @@
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Loading your events…</p>
+  }
+  @case ('error') {
+    <app-error-state message="We couldn't load your events." (retry)="load()" />
+  }
+  @case ('loaded') {
+    @for (event of events(); track event.id) {
+      <a class="created" [routerLink]="['/events', event.id]">
+        <span class="title">{{ event.title }}</span>
+        <span class="meta">{{ event.startsAt | date: 'medium' }} · {{ event.city }}</span>
+        <span class="status" [attr.data-status]="event.status">{{ statusLabels[event.status] }}</span>
+        @if (event.rejectionReason) {
+          <span class="meta">{{ event.rejectionReason }}</span>
+        }
+      </a>
+    } @empty {
+      <app-empty-state
+        title="You haven't created any events yet"
+        actionLabel="Create an event"
+        (action)="createEvent()"
+      />
+    }
+  }
+}

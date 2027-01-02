@@ -64,6 +64,8 @@ final class EventMapper {
                 event.getTicketUrl(),
                 event.getCapacity(),
                 event.getOrganizerId(),
-                event.getCreatedAt());
+                event.getCreatedAt(),
+                event.getStatus(),
+                event.getRejectionReason());
     }
 }

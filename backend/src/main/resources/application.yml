@@ -50,13 +50,13 @@ app:
     redirect-uri: "${GOOGLE_REDIRECT_URI:http://localhost:${server.port}${server.servlet.context-path}/calendar/oauth/callback}"
     frontend-origin: "${GOOGLE_FRONTEND_ORIGIN:http://localhost:4200}"
 
-  wrapped:
+  ai:
     gemini:
       api-key: "${GEMINI_API_KEY:}"
       base-url: https://generativelanguage.googleapis.com
       model: gemini-3.5-flash
     ollama:
-      enabled: "${WRAPPED_OLLAMA_ENABLED:false}"
+      enabled: "${OLLAMA_ENABLED:${WRAPPED_OLLAMA_ENABLED:false}}"
       base-url: http://localhost:11434
       model: llama3.1:8b
 

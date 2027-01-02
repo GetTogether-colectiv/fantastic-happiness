@@ -1,5 +1,6 @@
 package com.gettogether.chat.internal;
 
+import com.gettogether.events.EventsApi;
 import com.gettogether.participation.ParticipationApi;
 import com.gettogether.shared.ForbiddenException;
 import com.gettogether.shared.NotFoundException;
@@ -25,11 +26,14 @@ class ChatService {
 
     private final ChatMessageRepository chatMessageRepository;
     private final ParticipationApi participationApi;
+    private final EventsApi eventsApi;
     private final UsersApi usersApi;
 
-    ChatService(ChatMessageRepository chatMessageRepository, ParticipationApi participationApi, UsersApi usersApi) {
+    ChatService(ChatMessageRepository chatMessageRepository, ParticipationApi participationApi, UsersApi usersApi,
+            EventsApi eventsApi) {
         this.chatMessageRepository = chatMessageRepository;
         this.participationApi = participationApi;
+        this.eventsApi = eventsApi;
         this.usersApi = usersApi;
     }
 
@@ -61,7 +65,7 @@ class ChatService {
     }
 
     void requireGoing(Long userId, Long eventId) {
-        if (!participationApi.isGoing(userId, eventId)) {
+        if (!eventsApi.exists(eventId) || !participationApi.isGoing(userId, eventId)) {
             throw new ForbiddenException(NOT_GOING);
         }
     }

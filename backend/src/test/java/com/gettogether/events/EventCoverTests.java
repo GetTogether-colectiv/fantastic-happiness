@@ -95,7 +95,7 @@ class EventCoverTests {
         String url = uploadedUrl(upload(ORGANIZER, eventId, photo(contentType)));
 
         assertThat(url).startsWith("/api/photos/").endsWith("." + extension);
-        mockMvc.perform(get("/events/{id}", eventId).header(HttpHeaders.AUTHORIZATION, tokens.bearer(OTHER_USER)))
+        mockMvc.perform(get("/events/{id}", eventId).header(HttpHeaders.AUTHORIZATION, tokens.bearer(ORGANIZER)))
                 .andExpect(jsonPath("$.imageUrl").value(url));
         mockMvc.perform(get(url.substring("/api".length())))
                 .andExpect(status().isOk())

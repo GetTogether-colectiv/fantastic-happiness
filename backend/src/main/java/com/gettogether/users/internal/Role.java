@@ -1,6 +1,6 @@
 package com.gettogether.users.internal;
 
-enum Role {
+public enum Role {
     USER,
     ADMIN
 }

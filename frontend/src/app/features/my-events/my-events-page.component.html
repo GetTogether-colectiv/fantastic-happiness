@@ -17,8 +17,20 @@
   >
     Past
   </button>
+  <button
+    type="button"
+    role="tab"
+    [class.selected]="tab() === 'created'"
+    [attr.aria-selected]="tab() === 'created'"
+    (click)="selectTab('created')"
+  >
+    Created by me
+  </button>
 </div>
 
+@if (tab() === 'created') {
+  <app-created-events />
+} @else {
 @switch (state()) {
   @case ('loading') {
     <div class="list">
@@ -86,4 +98,5 @@
   @case ('error') {
     <app-error-state message="We couldn't load your events." (retry)="retry()" />
   }
+}
 }

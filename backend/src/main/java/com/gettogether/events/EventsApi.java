@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** Only published events exist as far as this API is concerned. */
 public interface EventsApi {
 
     Optional<EventDetails> findById(Long id);

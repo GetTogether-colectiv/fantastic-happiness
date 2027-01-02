@@ -19,5 +19,7 @@ public record EventDetails(
         String ticketUrl,
         Integer capacity,
         Long organizerId,
-        Instant createdAt) {
+        Instant createdAt,
+        EventStatus status,
+        String rejectionReason) {
 }

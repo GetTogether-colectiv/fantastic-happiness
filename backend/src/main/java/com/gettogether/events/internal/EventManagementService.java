@@ -1,7 +1,7 @@
 package com.gettogether.events.internal;
 
-import com.gettogether.events.EventCreated;
 import com.gettogether.events.EventDetails;
+import com.gettogether.events.EventSubmitted;
 import com.gettogether.shared.ForbiddenException;
 import com.gettogether.shared.NotFoundException;
 import com.gettogether.shared.PhotoStorage;
@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @Service
 @Transactional
@@ -31,13 +33,17 @@ class EventManagementService {
 
     EventDetails create(Long organizerId, CreateEventRequest request) {
         Event event = eventRepository.save(new Event(organizerId, request));
-        eventPublisher.publishEvent(new EventCreated(event.getId(), event.getCategory().name(), organizerId));
+        submit(event);
         return EventMapper.toDetails(event);
     }
 
     EventDetails update(Long eventId, Long currentUserId, CreateEventRequest request) {
         Event event = findOrganizedBy(currentUserId, eventId);
+        boolean needsCheck = event.contentDiffersFrom(request);
         event.update(request);
+        if (needsCheck) {
+            submit(event);
+        }
         return EventMapper.toDetails(event);
     }
 
@@ -63,6 +69,20 @@ class EventManagementService {
             }
         });
         event.changeImage(newUrl);
+        submit(event);
+    }
+
+    private void submit(Event event) {
+        if (event.submit()) {
+            eventPublisher.publishEvent(new EventSubmitted(event.getId(), event.getRevision()));
+        }
+    }
+
+    @Transactional(readOnly = true)
+    List<OrganizedEvent> findOrganized(Long organizerId) {
+        return eventRepository.findByOrganizerIdOrderByCreatedAtDesc(organizerId).stream()
+                .map(OrganizedEvent::from)
+                .toList();
     }
 
     /** Locks the event, so saving the form and changing the cover at the same time can't undo each other. */
