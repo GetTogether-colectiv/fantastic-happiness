@@ -89,13 +89,19 @@ For local development only, every seeded user signs in at `/login` with the pass
 
 The large demo data set (60 users, about 300 events in eight cities) is generated. It sits at the end of `database/01_users.sql` to `07_notifications.sql`, below the line `-- >>> GENERATED DEMO DATA ... >>>`. Never edit that part by hand: change `database/tools/generate_seed.py` instead. `./gradlew bootRun` and `./gradlew test` (in `backend/`) rerun the generator first, or run it yourself with `python database/tools/generate_seed.py`. The photos used by seeded posts are committed in `backend/src/main/resources/demo-photos` (`demo-photo-<photographer>-<Pexels id>.jpg`, from Pexels); the generator only checks that they exist. The backend checks the configured uploads directory first, then serves bundled demo photos from the classpath. User uploads remain in `app.uploads.dir` (default `./uploads`, relative to the backend working directory).
 
+## End-to-end and real-model tests
+
+`npm run e2e` (in `frontend/`) drives the app in a browser. It needs Docker, Java and a free port 5433, 8180, 8199 and 4300, and starts its own seeded database, backend, frontend and a fake Gemini, so it needs no key and leaves your data alone. It uses the installed Edge on Windows; elsewhere run `npx playwright install chromium` once.
+
+When `GEMINI_API_KEY` is set, `./gradlew test` also runs the `RealGemini*Tests`, which ask the real model. They spend that key's quota and can take a few minutes.
+
 ## AI event moderation
 
 A new or changed event is `PENDING` and only its creator and the admins can see it. An AI model checks it in the background: an ordinary event becomes `PUBLISHED`, anything suspicious waits in the admins' **Review events** page with the reason. Admins approve or reject; the model never rejects. It uses the same providers as AI Wrapped (below), and `GEMINI_API_KEY` can also be set in `.env`.
 
 - Without a working model every event goes to the admins, so set up an admin account.
 - Only Gemini can look at cover pictures. An event with an uploaded picture that was checked by Ollama alone goes to the admins.
-- Changing anything but the capacity of an event checks it again, and hides it meanwhile. A rejected event can only be published again by an admin.
+- Changing anything but the capacity of an event, including its ticket link, checks it again, and hides it meanwhile. The model cannot open a link, so it only judges the address. A rejected event can only be published again by an admin.
 - Editing an event keeps the people who joined it, but they don't see it until it is published again.
 
 A database created before moderation existed needs this once, from the repository root (existing events count as published):
