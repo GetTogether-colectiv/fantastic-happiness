@@ -16,6 +16,7 @@ public record EventDetails(
         Double latitude,
         Double longitude,
         String imageUrl,
+        String ticketUrl,
         Integer capacity,
         Long organizerId,
         Instant createdAt) {

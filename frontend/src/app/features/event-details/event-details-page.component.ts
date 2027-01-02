@@ -28,6 +28,7 @@ import { EventFriendsComponent } from './sections/event-friends/event-friends.co
 import { EventJoinComponent } from './sections/event-join/event-join.component';
 import { EventMapComponent } from './sections/event-map/event-map.component';
 import { EventPostsComponent } from './sections/event-posts/event-posts.component';
+import { ticketLabel } from './ticket-label';
 
 type DetailsState =
   | { status: 'loading' }
@@ -64,6 +65,7 @@ export class EventDetailsPageComponent {
   private readonly users = inject(UsersService);
   private readonly retryCount = signal(0);
 
+  protected readonly ticketLabel = ticketLabel;
   protected readonly currentUserId = computed(() => this.auth.currentUser()?.id);
 
   protected readonly state = toSignal(

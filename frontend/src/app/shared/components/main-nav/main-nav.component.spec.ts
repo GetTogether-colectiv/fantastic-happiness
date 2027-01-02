@@ -17,6 +17,15 @@ describe('MainNavComponent', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
+  it('links to the day planner after My events', () => {
+    const links = Array.from(render(false).querySelectorAll<HTMLAnchorElement>('.links a'));
+    const labels = links.map((link) => link.textContent?.trim());
+    const planner = links[labels.indexOf('Plan my day')];
+
+    expect(planner.getAttribute('href')).toBe('/planner');
+    expect(labels.indexOf('Plan my day')).toBe(labels.indexOf('My events') + 1);
+  });
+
   it('offers Review events to an admin', () => {
     expect(render(true).querySelector('a[href="/admin/review"]')?.textContent).toContain(
       'Review events',

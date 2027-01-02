@@ -69,6 +69,14 @@ export const routes: Routes = [
             ),
         },
         {
+          path: 'wrapped',
+          data: { title: 'AI Wrapped' },
+          loadComponent: () =>
+            import('./features/wrapped/wrapped-page.component').then(
+              (m) => m.WrappedPageComponent,
+            ),
+        },
+        {
           path: 'swipe',
           data: { title: 'Swipe' },
           loadComponent: () =>
@@ -79,6 +87,14 @@ export const routes: Routes = [
           data: { title: 'Map' },
           loadComponent: () =>
             import('./features/map/map-page.component').then((m) => m.MapPageComponent),
+        },
+        {
+          path: 'planner',
+          data: { title: 'Plan my day' },
+          loadComponent: () =>
+            import('./features/planner/planner-page.component').then(
+              (m) => m.PlannerPageComponent,
+            ),
         },
         {
           path: 'my-events',

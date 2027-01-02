@@ -12,6 +12,7 @@ import { CATEGORY_ICONS, EventSummary } from '../../../core/models/event.model';
 export class CompactEventCardComponent {
   readonly event = input.required<EventSummary>();
   readonly showDate = input(false);
+  readonly showEndTime = input(false);
 
   protected readonly icons = CATEGORY_ICONS;
 }
