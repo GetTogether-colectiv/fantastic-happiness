@@ -106,7 +106,7 @@ docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U gettogether -d gettogeth
 
 ## AI Wrapped (test feature)
 
-The **Your Wrapped** button in the header opens a story about the events you attended this calendar year, written by an AI model from your statistics and the titles and descriptions of a few of your events. You need to have attended at least 3 events this year (the demo accounts have).
+The **Your Wrapped** button in the header opens a story about the events you attended this calendar year (during January, the year that just ended), written by an AI model from your statistics and the titles and descriptions of a few of your events. You need to have attended at least 3 events in that year (the demo accounts have).
 
 The feature stays off, and the endpoint answers `503`, until a model is configured. Set these environment variables before starting the backend:
 
