@@ -10,7 +10,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.Year;
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,7 +33,7 @@ class WrappedService {
     private static final String DISABLED_MESSAGE = "AI Wrapped is not enabled on this server";
     private static final String FAILED_MESSAGE = "AI Wrapped could not be generated right now, try again later";
     private static final String NOT_ENOUGH_EVENTS_MESSAGE =
-            "Attend at least " + StatsService.MIN_EVENTS_TO_UNLOCK + " events this year to get your AI Wrapped";
+            "Attend at least " + StatsService.MIN_EVENTS_TO_UNLOCK + " events in %d to get your AI Wrapped";
 
     private final RecapDataLoader dataLoader;
     private final EventsApi eventsApi;
@@ -68,6 +69,11 @@ class WrappedService {
     }
 
     private record Prepared(int year, RecapStats stats, List<EventSummary> picked, WrappedPrompt prompt) {
+    }
+
+    /** The current year, except in January, when the year that just ended is the one worth looking back on. */
+    static int wrappedYear(LocalDate today) {
+        return today.getMonth() == Month.JANUARY ? today.getYear() - 1 : today.getYear();
     }
 
     /** Starts writing the user's wrapped, or joins the job already running or finished and still fresh. */
@@ -126,13 +132,13 @@ class WrappedService {
     }
 
     private Prepared prepare(Long userId) {
-        int year = Year.now(StatsCalculator.EVENTS_TIME_ZONE).getValue();
+        int year = wrappedYear(LocalDate.now(StatsCalculator.EVENTS_TIME_ZONE));
         RecapData data = dataLoader.load(userId, Instant.now());
         List<EventSummary> events = data.attendedEvents().stream()
                 .filter(event -> event.startsAt().atZone(StatsCalculator.EVENTS_TIME_ZONE).getYear() == year)
                 .toList();
         if (events.size() < StatsService.MIN_EVENTS_TO_UNLOCK) {
-            throw new BadRequestException(NOT_ENOUGH_EVENTS_MESSAGE);
+            throw new BadRequestException(NOT_ENOUGH_EVENTS_MESSAGE.formatted(year));
         }
         Map<Long, Integer> ratings = data.ratings().entrySet().stream()
                 .filter(entry -> events.stream().anyMatch(event -> event.id().equals(entry.getKey())))
