@@ -283,7 +283,7 @@ class EventManagementTests {
                 .andReturn();
         Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
 
-        mockMvc.perform(get("/events/{id}", id).header(HttpHeaders.AUTHORIZATION, tokens.bearer(ORGANIZER)))
+        mockMvc.perform(get("/events/{id}", id).header(HttpHeaders.AUTHORIZATION, tokens.bearer(OTHER_USER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ticketUrl").value(TICKET_URL));
     }
