@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+.map {
+  height: 18rem;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  isolation: isolate;
+}

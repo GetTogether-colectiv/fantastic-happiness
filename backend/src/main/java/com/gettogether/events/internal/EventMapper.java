@@ -61,6 +61,7 @@ final class EventMapper {
                 event.getLatitude(),
                 event.getLongitude(),
                 event.getImageUrl(),
+                event.getTicketUrl(),
                 event.getCapacity(),
                 event.getOrganizerId(),
                 event.getCreatedAt(),

@@ -43,6 +43,8 @@ public class Event {
 
     private String imageUrl;
 
+    private String ticketUrl;
+
     private Integer capacity;
 
     private Long organizerId;
@@ -160,6 +162,7 @@ public class Event {
         this.latitude = request.latitude();
         this.longitude = request.longitude();
         this.capacity = request.capacity();
+        this.ticketUrl = request.ticketUrl();
     }
 
     public Long getId() {
@@ -204,6 +207,10 @@ public class Event {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getTicketUrl() {
+        return ticketUrl;
     }
 
     public Integer getCapacity() {

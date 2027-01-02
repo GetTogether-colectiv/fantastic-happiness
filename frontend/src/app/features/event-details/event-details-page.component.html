@@ -82,6 +82,13 @@
           </div>
         </dl>
 
+        @if (details.event.ticketUrl; as ticketUrl) {
+          <a class="ticket-button" [href]="ticketUrl" target="_blank" rel="noopener noreferrer">
+            <mat-icon aria-hidden="true">confirmation_number</mat-icon>
+            {{ ticketLabel(ticketUrl) }}
+          </a>
+        }
+
         @if (details.event.description) {
           <section aria-labelledby="description-title">
             <h3 id="description-title">About this event</h3>

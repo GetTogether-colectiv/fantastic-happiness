@@ -73,6 +73,7 @@ const EVENT: EventDetails = {
   capacity: 30,
   goingCount: 0,
   description: 'Live music.\nEveryone is welcome.',
+  ticketUrl: null,
   organizerId: 3,
   createdAt: '2026-11-01T12:00:00Z',
 };
@@ -131,6 +132,26 @@ describe('Event details navigation', () => {
     expect(page.querySelectorAll('time')[0].getAttribute('datetime')).toBe(EVENT.startsAt);
     expect(page.querySelectorAll('time')[1].getAttribute('datetime')).toBe(EVENT.endsAt);
     expect(page.querySelector('.organizer app-avatar img')?.getAttribute('src')).toBe('/alex.jpg');
+  });
+
+  it('links to the tickets in a new tab, naming a known platform', async () => {
+    const ticketUrl = 'https://www.eventim.ro/event/7';
+    const harness = await RouterTestingHarness.create();
+    await loadEvent(harness, { ...EVENT, ticketUrl });
+
+    const button = harness.routeNativeElement!.querySelector('.ticket-button')!;
+    expect(button.textContent).toContain('Buy tickets on Eventim');
+    expect(button.getAttribute('href')).toBe(ticketUrl);
+    expect(button.getAttribute('target')).toBe('_blank');
+    expect(button.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('shows no ticket button for an event without a ticket link', async () => {
+    const harness = await RouterTestingHarness.create();
+    await loadEvent(harness);
+
+    expect(harness.routeNativeElement!.querySelector('.ticket-button')).toBeNull();
+    expect(harness.routeNativeElement!.textContent).not.toContain('Buy tickets');
   });
 
   it('loads another event when only the route id changes', async () => {

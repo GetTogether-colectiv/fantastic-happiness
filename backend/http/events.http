@@ -43,10 +43,11 @@ Authorization: Bearer {{token}}
   "endsAt": "2030-01-10T21:00:00Z",
   "locationName": "Game Cafe",
   "city": "Cluj-Napoca",
-  "capacity": 20
+  "capacity": 20,
+  "ticketUrl": "https://www.eventim.ro/"
 }
 
-### Edit an event (only its organizer, otherwise 403)
+### Edit an event (only its organizer, otherwise 403; a null ticketUrl removes the ticket link)
 PUT {{baseUrl}}/events/1
 Content-Type: application/json
 Authorization: Bearer {{token}}
@@ -59,7 +60,8 @@ Authorization: Bearer {{token}}
   "endsAt": "2030-01-10T21:00:00Z",
   "locationName": "Game Cafe",
   "city": "Cluj-Napoca",
-  "capacity": null
+  "capacity": null,
+  "ticketUrl": null
 }
 
 ### Upload or replace the cover photo (only the organizer; JPG, PNG or WebP up to 5 MB)

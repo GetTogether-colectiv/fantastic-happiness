@@ -46,6 +46,12 @@ export class EventsService {
     return this.http.get<string[]>(`${API_BASE_URL}/events/cities`);
   }
 
+  /** Cities with events that have not started yet. */
+  getUpcomingCities(): Observable<string[]> {
+    const params = new HttpParams().set('upcoming', true);
+    return this.http.get<string[]>(`${API_BASE_URL}/events/cities`, { params });
+  }
+
   getEvent(id: number): Observable<EventDetails> {
     return this.http.get<EventDetails>(`${API_BASE_URL}/events/${id}`);
   }

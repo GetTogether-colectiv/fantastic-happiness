@@ -32,6 +32,9 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
             + "and e.status = com.gettogether.events.EventStatus.PUBLISHED order by e.city")
     List<String> findCities();
 
+    @Query("select distinct e.city from Event e where e.city is not null and e.startsAt > :now order by e.city")
+    List<String> findCitiesWithEventsStartingAfter(Instant now);
+
     @Modifying(flushAutomatically = true)
     @Query(value = "UPDATE events SET going_count = :goingCount WHERE id = :id", nativeQuery = true)
     void updateGoingCount(Long id, int goingCount);

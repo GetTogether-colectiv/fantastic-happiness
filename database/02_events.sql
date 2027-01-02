@@ -15,6 +15,7 @@ CREATE TABLE events (
     latitude      DOUBLE PRECISION,
     longitude     DOUBLE PRECISION,
     image_url     VARCHAR(500),
+    ticket_url    VARCHAR(500),
     capacity      INT CHECK (capacity > 0),
     organizer_id  BIGINT           NOT NULL,
     going_count   INT              NOT NULL DEFAULT 0 CHECK (going_count >= 0),
