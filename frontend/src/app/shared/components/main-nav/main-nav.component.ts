@@ -1,5 +1,6 @@
 import { Component, ElementRef, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-main-nav',
@@ -14,6 +15,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 export class MainNavComponent {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly isAdmin = inject(AuthService).isAdmin;
   protected readonly menuOpen = signal(false);
 
   protected toggle(): void {
