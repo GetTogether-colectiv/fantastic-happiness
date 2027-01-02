@@ -68,6 +68,14 @@ export const routes: Routes = [
             ),
         },
         {
+          path: 'wrapped',
+          data: { title: 'AI Wrapped' },
+          loadComponent: () =>
+            import('./features/wrapped/wrapped-page.component').then(
+              (m) => m.WrappedPageComponent,
+            ),
+        },
+        {
           path: 'swipe',
           data: { title: 'Swipe' },
           loadComponent: () =>

@@ -36,6 +36,37 @@
     gap: var(--space-xs);
   }
 
+  .wrapped-link {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    color: var(--on-primary-color);
+    background: linear-gradient(135deg, var(--palette-burgundy), var(--palette-teal));
+    border-radius: var(--radius-pill);
+    transition: transform 0.2s;
+
+    &:hover {
+      transform: scale(1.08);
+    }
+
+    &.active {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
   .profile-shortcut {
     display: grid;
     flex: none;
